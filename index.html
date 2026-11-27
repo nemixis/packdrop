@@ -235,6 +235,15 @@
       <!-- The shelf: the booster rack this screen is built around. Filled by
            renderShelf() from the same EXPANSIONS data as the legacy list, so
            picking a set is browsing a rack instead of opening a dropdown. -->
+      <!-- Series filter + carousel arrows. The chips are the same series
+           grouping the legacy list uses (curated series, or by year for sets
+           without one); the shelf just shows the chosen group. -->
+      <div class="shelf-head">
+        <div class="shelf-series" id="shelf-series" role="group" aria-label="Series"></div>
+        <button class="shelf-arrow" id="shelf-prev" type="button" aria-label="Previous boosters">‹</button>
+        <button class="shelf-arrow" id="shelf-next" type="button" aria-label="Next boosters">›</button>
+      </div>
+
       <div class="shelf" id="shelf" role="listbox" aria-label="Boosters"></div>
 
         <!-- Mobile-only compact switcher. Above 1099px this whole block is
@@ -11890,12 +11899,48 @@ function classifyTlaMainSet(cards){
   // one goes through selectExpansion(), which already owns unlock, weekly gate
   // and pool loading. Rendered from renderExpansionSwitcher() so it can never
   // disagree with the list behind it.
+  // Which series the rack is showing. null = every set of the current game.
+  let shelfSeries = null;
+  let lastShelfKey = null;
+  let shelfTween = 0;
+  let shelfPos = 0;
+  let shelfBusy = false;
+
   function renderShelf(){
     const host = document.getElementById('shelf');
     if(!host) return;
-    const codes = Object.keys(EXPANSIONS)
+    const all = Object.keys(EXPANSIONS)
       .filter(k=>EXPANSIONS[k].game===currentGame && EXPANSIONS[k].openable!==false)
       .sort((a,b)=> new Date(EXPANSIONS[b].releaseDate) - new Date(EXPANSIONS[a].releaseDate));
+
+    // Groups come from the same helper the legacy list uses, so a Magic set
+    // groups by year and a curated Pokémon series groups by its name.
+    const byGroup = {}; const groupOrder = [];
+    all.forEach(code=>{
+      const key = groupKeyOf(code);
+      if(!byGroup[key]){ byGroup[key] = []; groupOrder.push(key); }
+      byGroup[key].push(code);
+    });
+    if(shelfSeries && !byGroup[shelfSeries]) shelfSeries = null;
+    const codes = shelfSeries ? byGroup[shelfSeries] : all;
+
+    const chipHost = document.getElementById('shelf-series');
+    if(chipHost){
+      const chip = (key, label, count) => {
+        const on = (key || null) === shelfSeries;
+        return `<button class="shelf-chip${on?' active':''}" type="button" data-series="${key}" aria-pressed="${on}">${label}<i>${count}</i></button>`;
+      };
+      // "Mega Evolution Series" is the list's label; on a chip the word
+      // "Series" is dead weight and eats the row on a phone.
+      const short = (k) => groupLabel(k).replace(/\s*Series$/i,'').replace(/^The\s+/i,'').trim();
+      chipHost.innerHTML = chip('', uiLang==='fr' ? 'Toutes' : 'All', all.length)
+        + groupOrder.map(k=>chip(k, short(k), byGroup[k].length)).join('');
+      const onChip = chipHost.querySelector('.shelf-chip.active');
+      if(onChip && chipHost.scrollWidth > chipHost.clientWidth){
+        chipHost.scrollLeft = Math.max(0, onChip.offsetLeft - chipHost.clientWidth/2 + onChip.offsetWidth/2);
+      }
+    }
+
     host.innerHTML = codes.map(code=>{
       const exp = EXPANSIONS[code];
       const gated = !isExpansionUnlocked(code);
@@ -11922,12 +11967,92 @@ function classifyTlaMainSet(cards){
         <span class="sc-name">${expLabel(code)}</span>
       </button>`;
     }).join('');
-    // Centre the active pack only when the rack actually overflows — on a wide
-    // screen every sleeve fits, and centring scrolled the first one out of view.
-    const act = host.querySelector('.shelf-card.active');
-    if(act && host.scrollWidth > host.clientWidth + 8){
-      host.scrollLeft = Math.max(0, act.offsetLeft - host.clientWidth/2 + act.offsetWidth/2);
+    // Only re-seat the rack when the group (or the game) actually changed:
+    // every selection re-runs this function and used to yank the row back to
+    // the start under the player's thumb.
+    const rackKey = (currentGame || '') + '|' + (shelfSeries || '');
+    if(rackKey !== lastShelfKey){
+      lastShelfKey = rackKey;
+      const prevBehavior = host.style.scrollBehavior;
+      host.style.scrollBehavior = 'auto';
+      host.scrollLeft = 0;
+      // Centre the active pack only when the rack actually overflows — on a wide
+      // screen every sleeve fits, and centring scrolled the first one out of view.
+      const act = host.querySelector('.shelf-card.active');
+      if(act && host.scrollWidth > host.clientWidth + 8){
+        host.scrollLeft = Math.max(0, act.offsetLeft - host.clientWidth/2 + act.offsetWidth/2);
+      }
+      host.style.scrollBehavior = prevBehavior;
+      shelfPos = host.scrollLeft;
+      shelfBusy = false;
     }
+    // layout has not run yet at this point, so scrollWidth is still 0 — the
+    // arrow state has to be read on the next frame, and again once any eased
+    // scroll from a previous render has settled
+    requestAnimationFrame(updateShelfArrows);
+    setTimeout(updateShelfArrows, 480);
+  }
+
+  function updateShelfArrows(){
+    const host = document.getElementById('shelf');
+    const prev = document.getElementById('shelf-prev');
+    const next = document.getElementById('shelf-next');
+    if(!host || !prev || !next) return;
+    const max = host.scrollWidth - host.clientWidth;
+    prev.disabled = host.scrollLeft <= 2;
+    next.disabled = host.scrollLeft >= max - 2;
+  }
+
+  // Ease the rack by hand. CSS `scroll-behavior:smooth` and scrollBy({behavior})
+  // are both no-ops in some embedded webviews (and in a headless probe), so the
+  // tween is driven from rAF — it also lets reduced-motion skip it cleanly.
+  function shelfScrollTo(target){
+    const host = document.getElementById('shelf');
+    if(!host) return;
+    const id = ++shelfTween;          // a newer tween cancels this one
+    shelfBusy = true;
+    shelfPos = target;
+    const done = () => {
+      if(id !== shelfTween) return;
+      shelfBusy = false;
+      host.scrollLeft = target;
+      updateShelfArrows();
+    };
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(target - host.scrollLeft) < 4){
+      done();
+      return;
+    }
+    const from = host.scrollLeft;
+    const dist = target - from;
+    const t0 = performance.now();
+    const dur = 300;
+    // setInterval, not rAF: a backgrounded tab — and every headless probe —
+    // throttles rAF to nothing, which parked the rack mid-slide forever.
+    const timer = setInterval(() => {
+      if(id !== shelfTween){ clearInterval(timer); return; }
+      const k = Math.min(1, (performance.now() - t0) / dur);
+      const e = 1 - Math.pow(1 - k, 3);
+      host.scrollLeft = from + dist * e;
+      if(k >= 1){ clearInterval(timer); done(); }
+    }, 16);
+  }
+
+  function shelfStep(dir){
+    const host = document.getElementById('shelf');
+    if(!host) return;
+    const card = host.querySelector('.shelf-card');
+    const step = card ? (card.getBoundingClientRect().width + 12) : 110;
+    const max = Math.max(0, host.scrollWidth - host.clientWidth);
+    // Page from the INTENDED offset, not from wherever the last tween happens
+    // to be this frame: two quick clicks must move two cards.
+    const base = (shelfBusy || shelfTween) ? shelfPos : host.scrollLeft;
+    shelfPos = Math.max(0, Math.min(max, base + dir * step * 2));
+    shelfScrollTo(shelfPos);
+    const prev = document.getElementById('shelf-prev');
+    const next = document.getElementById('shelf-next');
+    if(prev) prev.disabled = shelfPos <= 2;
+    if(next) next.disabled = shelfPos >= max - 2;
+    vibrate(6);
   }
 
   function expansionRowHtml(code){
@@ -12216,6 +12341,25 @@ function classifyTlaMainSet(cards){
     vibrate(8);
     selectExpansion(card.dataset.exp);
   });
+  $('#shelf').addEventListener('scroll', ()=>{
+    const host = document.getElementById('shelf');
+    if(!shelfBusy && host) shelfPos = host.scrollLeft;
+    updateShelfArrows();
+  }, { passive:true });
+
+  $('#shelf-series').addEventListener('click', (e)=>{
+    const chip = e.target.closest('[data-series]');
+    if(!chip) return;
+    shelfSeries = chip.dataset.series || null;
+    renderShelf();
+    vibrate(8);
+  });
+  $('#shelf-prev').addEventListener('click', ()=> shelfStep(-1));
+  $('#shelf-next').addEventListener('click', ()=> shelfStep(1));
+  // a swipe or a wheel cancels a running tween instead of fighting the finger
+  ['touchstart','wheel'].forEach(ev => $('#shelf').addEventListener(ev, ()=>{
+    shelfTween++; shelfBusy = false;
+  }, { passive:true }));
 
   $('#expansion-switcher').addEventListener('click', async (e)=>{
     const chip = e.target.closest('[data-series-chip]');

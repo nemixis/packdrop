@@ -216,6 +216,7 @@ body:has(#packs-screen.active) #app .worth-row{ display:none !important; }
     "toggle"
     "pack"
     "cta"
+    "rackhead"
     "rack"
     "spec"
     "railh"
@@ -375,7 +376,7 @@ body:has(#packs-screen.active) #app .worth-row{ display:none !important; }
 #app #packs-screen .pack-workspace{
   grid-area:pack;
   position:relative;
-  --pack-h:clamp(226px,32vh,304px);
+  --pack-h:clamp(220px,30vh,284px);
   display:grid;
   place-items:center;
   margin:2px 0 0;
@@ -716,7 +717,8 @@ body:has(#packs-screen.active) #app .worth-row{ display:none !important; }
   padding:16px var(--shop-pad) 10px;
   overflow-x:auto;
   overflow-y:hidden;
-  scroll-snap-type:x proximity;
+  /* no scroll snap: the paging arrows need exact steps, and proximity snapping
+     kept pulling a programmatic scroll off its target */
   scrollbar-width:none;
   -webkit-overflow-scrolling:touch;
   border-top:2.5px solid var(--shop-line);
@@ -1012,6 +1014,7 @@ body:has(#packs-screen.active) .coach{ display:none !important; }
     grid-template-areas:
       "game   side"
       "pack   side"
+      "rackhead rackhead"
       "rack   rack"
       "railh  railh"
       "rail   rail"
@@ -1947,3 +1950,95 @@ body:has(#packs-screen.active) .tab:nth-child(n+6){ animation-delay:.44s; }
   #app #packs-screen .booster-lang{ transition:none !important; }
   #app #packs-screen .pd-cta:hover{ background-position:132% 0; }
 }
+
+
+/* ============================================================================
+   THE RACK, part 2 — series filter + carousel controls
+   ========================================================================== */
+
+#app #packs-screen .shelf-head{
+  grid-area:rackhead;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:16px 0 0;
+  padding:0 var(--shop-pad);
+}
+#app #packs-screen .shelf-series{
+  display:flex;
+  gap:6px;
+  flex:1 1 auto;
+  min-width:0;
+  overflow-x:auto;
+  /* the row bleeds off the right edge behind the arrows instead of ending on a
+     sliced chip */
+  -webkit-mask-image:linear-gradient(90deg, #000 0, #000 calc(100% - 14px), transparent 100%);
+  mask-image:linear-gradient(90deg, #000 0, #000 calc(100% - 14px), transparent 100%);
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  padding:2px 0;
+}
+#app #packs-screen .shelf-series::-webkit-scrollbar{ display:none; }
+
+#app #packs-screen .shelf-chip{
+  flex:0 0 auto;
+  display:inline-flex; align-items:center; gap:5px;
+  font-family:var(--shop-mono);
+  font-size:8.5px; font-weight:700; letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--shop-paper-2);
+  background:var(--shop-ink-2);
+  border:2px solid var(--shop-line);
+  border-radius:99px;
+  padding:5px 9px;
+  box-shadow:2px 2px 0 rgba(0,0,0,.55);
+  transition:transform .12s var(--m-move), background .18s, color .18s;
+}
+#app #packs-screen .shelf-chip i{
+  font-style:normal;
+  font-size:7px;
+  opacity:.55;
+  font-variant-numeric:tabular-nums;
+}
+#app #packs-screen .shelf-chip:hover{ color:var(--shop-paper); }
+#app #packs-screen .shelf-chip:active{ transform:translate(1px,1px); box-shadow:1px 1px 0 rgba(0,0,0,.55); }
+#app #packs-screen .shelf-chip.active{
+  background:var(--shop-red);
+  color:var(--shop-paper);
+  box-shadow:2px 2px 0 var(--shop-line);
+}
+#app #packs-screen .shelf-chip.active i{ opacity:.9; }
+#app #packs-screen .shelf-chip:focus-visible{ outline:3px solid var(--shop-gold); outline-offset:2px; }
+
+#app #packs-screen .shelf-arrow{
+  flex:0 0 auto;
+  width:29px; height:29px;
+  display:grid; place-items:center;
+  padding:0 0 3px;
+  background:var(--shop-paper);
+  color:var(--shop-ink);
+  border:2px solid var(--shop-line);
+  border-radius:50%;
+  box-shadow:2px 2px 0 var(--shop-line);
+  font-family:var(--shop-display);
+  font-size:17px; line-height:1;
+  transition:transform .12s var(--m-move), box-shadow .12s, opacity .18s, background .18s;
+}
+#app #packs-screen .shelf-arrow:hover{ background:#fffaf0; }
+#app #packs-screen .shelf-arrow:active{ transform:translate(2px,2px); box-shadow:0 0 0 var(--shop-line); }
+#app #packs-screen .shelf-arrow:disabled{ opacity:.28; box-shadow:0 0 0 var(--shop-line); cursor:default; }
+#app #packs-screen .shelf-arrow:focus-visible{ outline:3px solid var(--shop-gold); outline-offset:2px; }
+
+/* the rack sits a little tighter under its new header */
+#app #packs-screen .shelf{ margin-top:8px; }
+
+@media (min-width:1100px){
+  #app #packs-screen .shelf-head{ margin-top:20px; padding:0; }
+  #app #packs-screen .shelf-arrow{ width:34px; height:34px; font-size:18px; }
+  #app #packs-screen .shelf-chip{ font-size:9px; padding:6px 11px; }
+}
+
+
+/* no CSS scroll-behavior here: the arrow tween is driven from rAF in JS, and a
+   smooth-scroll property on the container makes direct offset writes inert in
+   embedded webviews */
