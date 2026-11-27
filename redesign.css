@@ -1,462 +1,1097 @@
 /* ============================================================================
-   PackDrop V1.1 — main screen redesign
+   PACKDROP — "CARD SHOP" main screen
    ----------------------------------------------------------------------------
-   Loaded after styles.css. The legacy `.pack-stage` is a 3-column grid
-   (sets | pack | detail) with named areas. Re-skinning its children *on top*
-   of that grid produced a narrow cream strip around the pack and read worse
-   than the original, so this file RE-LAYS THE GRID: the pack gets its own
-   band, the spec sheet sits beside it, and the set list becomes a shelf.
+   A different screen, not a reskin. The old composition was a dashboard: a
+   masthead, panels of stats and a sidebar. This one is a shop counter:
+
+     · the set name is a POSTER, not a panel title
+     · the booster stands on a lit counter inside the shop, with a mascot, a
+       sunburst plate, a paper language tag and halftone print texture
+     · the spec panel DISSOLVES (display:contents) — its facts become stickers,
+       its odds become a receipt strip, its CTA becomes a 64px red slab
+     · the set list becomes a RACK of miniature boosters you swipe
+     · navigation is a game dock, not a website tab bar
+
+   Presentation only: every host (#pack-el, #pack-detail, #pd-open, …) and every
+   handler binding is untouched.
    ========================================================================== */
 
 :root{
-  --pd-red:#E94B43;
-  --pd-red-deep:#C63A33;
-  --pd-yellow:#F3C94F;
-  --pd-cream:#F3EBD9;
-  --pd-cream-2:#E7DCC4;
-  --pd-ink:#24252D;
-  --pd-blue:#527EAA;
-  --pd-display:'Dela Gothic One','Fraunces',Georgia,serif;
-  --pd-rule:2px solid var(--pd-ink);
+  --shop-ink:#141319;
+  --shop-ink-2:#1E1C26;
+  --shop-ink-3:#2A2733;
+  --shop-paper:#F6EEDC;
+  --shop-paper-2:#E8DAB9;
+  --shop-red:#F0452F;
+  --shop-red-2:#C42F1B;
+  --shop-gold:#FFC63D;
+  --shop-teal:#1E7F76;
+  --shop-line:#000;
+  --shop-display:'Dela Gothic One','Fraunces',Georgia,serif;
+  --shop-mono:'JetBrains Mono',ui-monospace,monospace;
+  --shop-pad:18px;
 }
+
+/* ---------- the room ------------------------------------------------------ */
+
+#app{ background:var(--shop-ink); color:var(--shop-paper); }
+
+#app #packs-screen{
+  position:relative;
+  padding:0 0 calc(84px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(240,69,47,.30), transparent 62%),
+    radial-gradient(90% 50% at 50% 42%, rgba(255,198,61,.10), transparent 70%),
+    var(--shop-ink);
+  overflow-x:hidden;
+}
+/* One halftone plate over the screen: the print texture that makes flat colour
+   read as packaging rather than as a web gradient. */
+#app #packs-screen::before{
+  content:'';
+  position:absolute; inset:0;
+  background-image:url('./assets/design/halftone.svg');
+  background-size:9px 9px;
+  opacity:.05;
+  pointer-events:none;
+  z-index:0;
+}
+#app #packs-screen > *{ position:relative; z-index:1; }
 
 /* ---------- masthead ------------------------------------------------------ */
 
 #app .topbar{
-  background:var(--pd-cream);
-  border-bottom:var(--pd-rule);
-  box-shadow:none;
+  background:var(--shop-ink);
+  border:0;
+  border-bottom:3px solid var(--shop-line);
+  padding:calc(10px + var(--safe-top)) var(--shop-pad) 10px;
+  gap:10px;
+  min-height:0;
+  display:flex;
+  flex-wrap:nowrap;
+  align-items:center;
+  justify-content:space-between;
+  position:relative;
+  z-index:6;
 }
-#app .topbar .word{
-  font-family:var(--pd-display);
-  font-size:18px;
-  letter-spacing:-0.01em;
-  color:var(--pd-ink);
-  text-transform:none;
+/* zigzag tear along the bottom edge — packaging, not a nav bar */
+#app .topbar::after{
+  content:'';
+  position:absolute; left:0; right:0; bottom:-8px; height:8px;
+  background-image:
+    linear-gradient(135deg, var(--shop-ink) 50%, transparent 50%),
+    linear-gradient(45deg,  var(--shop-ink) 50%, transparent 50%);
+  background-size:14px 8px;
+  background-repeat:repeat-x;
+  pointer-events:none;
 }
+
+#app .topbar .brand{ display:flex; flex-direction:row !important; align-items:center; gap:8px; min-width:0; flex:0 0 auto; overflow:visible; }
 #app .topbar .brand-mark{
-  background:var(--pd-red);
-  border:2px solid var(--pd-ink);
+  width:31px; height:31px; flex:0 0 auto;
+  border-radius:9px;
+  background:var(--shop-red);
+  border:2.5px solid var(--shop-line);
+  box-shadow:3px 3px 0 var(--shop-line);
+  color:var(--shop-paper);
+  transform:rotate(-4deg);
+  display:grid; place-items:center;
+}
+#app .topbar .brand-mark svg{ width:19px; height:19px; stroke-width:2; }
+#app .topbar .word{
+  display:block !important;
+  flex:0 0 auto;
+  font-family:var(--shop-display);
+  font-size:17px; line-height:1;
+  letter-spacing:-.01em;
+  text-transform:uppercase;
+  color:var(--shop-paper);
+  background:none !important;
+  -webkit-background-clip:border-box !important;
+  background-clip:border-box !important;
+  -webkit-text-fill-color:var(--shop-paper) !important;
+  position:relative;
+  overflow:visible !important;
+  padding-bottom:1px;
+}
+#app .topbar .word::after{
+  content:'パックドロップ';
+  display:block;
+  font-family:var(--shop-display);
+  font-size:8px;
+  letter-spacing:.06em;
+  line-height:1;
+  white-space:nowrap;
+  color:var(--shop-gold);
+  margin-top:3px;
+  opacity:.9;
+}
+
+#app .topbar-right{ display:flex; align-items:center; gap:6px; flex:0 0 auto; }
+#app .topbar .shard-chip,
+#app .topbar .packs-left{
+  background:var(--shop-paper);
+  border:2px solid var(--shop-line);
+  border-radius:8px;
+  box-shadow:2px 2px 0 var(--shop-line);
+  color:var(--shop-ink);
+  font-family:var(--shop-mono);
+  font-size:11px; font-weight:700;
+  height:29px; padding:0 8px;
+  display:flex; align-items:center; gap:4px;
+}
+#app .topbar .shard-chip .shard-icon{ color:var(--shop-red); font-size:12px; }
+#app .topbar .packs-left .dot{ background:var(--shop-teal); }
+#app .topbar .bell-btn,
+#app .topbar .ui-lang-btn{
+  width:29px; height:29px;
+  border:2px solid var(--shop-ink-3);
+  border-radius:8px;
+  background:var(--shop-ink-2);
+  color:var(--shop-paper);
+  font-size:10px; font-weight:700;
+  display:grid; place-items:center;
+  flex:0 0 auto;
+}
+#app .topbar .bell-badge{ background:var(--shop-red); border:2px solid var(--shop-ink); }
+#app .topbar .dev-btn{ display:none; }
+
+@media (max-width:430px){
+  #app .topbar{ padding-left:14px; padding-right:14px; gap:6px; }
+  #app .topbar .brand{ gap:7px; }
+  #app .topbar .word{ font-size:15.5px; }
+  #app .topbar .word::after{ font-size:6.5px; letter-spacing:.02em; }
+  #app .topbar .brand-mark{ width:28px; height:28px; border-width:2px; }
+  #app .topbar-right{ gap:4px; }
+  #app .topbar .shard-chip,
+  #app .topbar .packs-left{ height:27px; padding:0 6px; font-size:10px; border-width:2px; }
+  #app .topbar .bell-btn,
+  #app .topbar .ui-lang-btn{ width:26px; height:27px; border-width:2px; }
+}
+
+/* ---------- level strip --------------------------------------------------- */
+
+#app .level-row{
+  background:var(--shop-ink-2);
+  border-bottom:2px solid var(--shop-line);
+  padding:5px var(--shop-pad) 6px;
+  gap:9px;
+  min-height:26px;
+}
+#app .level-row .level-tag{
+  font-family:var(--shop-display);
+  font-size:11px;
+  background:var(--shop-gold);
+  color:var(--shop-ink);
+  border:2px solid var(--shop-line);
   border-radius:6px;
-  color:var(--pd-cream);
-  transform:rotate(-6deg);
+  padding:1px 6px;
+  line-height:1.4;
 }
-#app .topbar .xp-chip,
-#app .topbar .level-chip{
-  background:var(--pd-yellow);
-  border:2px solid var(--pd-ink);
-  color:var(--pd-ink);
-  font-weight:700;
+#app .level-row .level-track{
+  height:7px;
+  background:#0b0a0f;
+  border:2px solid var(--shop-line);
+  border-radius:99px;
+  overflow:hidden;
 }
+#app .level-row .level-fill{ background:linear-gradient(90deg,var(--shop-red),var(--shop-gold)); }
+#app .level-row .level-xp{
+  font-family:var(--shop-mono);
+  font-size:9.5px; letter-spacing:.04em;
+  color:var(--shop-paper-2);
+}
+#app .level-row .level-caret{ color:var(--shop-gold); }
+body:has(#packs-screen.active) #app .worth-row{ display:none !important; }
 
-/* ---------- the stage is re-laid, not re-skinned -------------------------- */
-
-/* A dead 370px column beside a 155px pack is the worst thing on this screen for
-   a new account. It goes on the packs screen only; every other screen keeps it. */
-body:has(#packs-screen.active) .desk-sidebar{ display:none; }
-/* #app is the shell grid: 88px rail | content | 340px sidebar. Hiding the aside
-   left its track behind as a black band, so the track goes too. Scoped to the
-   packs screen — every other screen still wants the sidebar. */
-body:has(#packs-screen.active) #app{
-  grid-template-columns:88px minmax(0,1fr) !important;
-}
-
-#app #packs-screen{
-  background:radial-gradient(120% 80% at 50% -10%, #1d1e26 0%, #14151b 55%, #0d0e13 100%);
-}
+/* ---------- the stage: one poster column ---------------------------------- */
 
 #app #packs-screen .pack-stage{
-  margin:0 auto;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-areas:
+    "game"
+    "head"
+    "toggle"
+    "pack"
+    "cta"
+    "facts"
+    "odds"
+    "rack"
+    "railh"
+    "rail"
+    "weekly"
+    "stats";
+  align-items:stretch;
+  justify-items:stretch;
+  gap:0;
   width:100%;
+  max-width:none;
+  padding:0;
+  margin:0;
   height:auto;
   max-height:none;
-  display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(280px,340px);
-  grid-template-rows:auto auto auto auto auto auto auto auto auto;
-  /* EVERY child must be placed. The first version named six areas and left the
-     rest (toggle row, odds hint, rail head, rail, stats) unplaced — they
-     auto-placed into implicit columns, which is why the pack track measured
-     298px and the computed template came back as four tracks instead of two. */
-  grid-template-areas:
-    "game    game"
-    "weekly  weekly"
-    "toggle  toggle"
-    "pack    detail"
-    "hint    detail"
-    "railh   railh"
-    "rail    rail"
-    "stats   stats"
-    "sets    sets";
-  column-gap:22px;
-  row-gap:16px;
-  align-items:start;
-  padding:0 0 24px;
 }
 
-/* --- band: the pack ------------------------------------------------------- */
+#app #packs-screen .game-switcher{
+  grid-area:game;
+  display:flex; gap:0;
+  margin:14px var(--shop-pad) 0;
+  padding:3px;
+  width:auto;
+  background:var(--shop-ink-2);
+  border:2px solid var(--shop-line);
+  border-radius:10px;
+  box-shadow:3px 3px 0 rgba(0,0,0,.55);
+}
+#app #packs-screen .game-switcher .game-chip{
+  flex:1;
+  font-family:var(--shop-mono);
+  font-size:10px; font-weight:700; letter-spacing:.06em;
+  text-transform:uppercase;
+  color:#9d94a6;
+  border-radius:7px;
+  padding:7px 8px;
+  background:none;
+  border:0;
+}
+#app #packs-screen .game-switcher .game-chip.active{
+  background:var(--shop-paper) !important;
+  background-image:none !important;
+  color:var(--shop-ink) !important;
+  box-shadow:inset 0 0 0 2px var(--shop-line);
+}
+
+/* The legacy set list and its chips are replaced by the rack on this screen;
+   the sheet they feed (#exp-sheet) still works from its own trigger. */
+#app #packs-screen .expansion-switcher,
+#app #packs-screen #exp-chipstrip,
+#app #packs-screen #odds-hint,
+#app #packs-screen #open-cue{ display:none !important; }
+
+/* ---------- poster head --------------------------------------------------- */
+
+#app #packs-screen .pack-detail-col{ display:contents; }
+
+#app #packs-screen .pd-head{
+  grid-area:head;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:center;
+  gap:12px;
+  padding:16px var(--shop-pad) 10px;
+}
+#app #packs-screen .pd-seal{
+  width:52px; height:52px;
+  border-radius:50%;
+  background:var(--shop-red);
+  border:2.5px solid var(--shop-line);
+  box-shadow:3px 3px 0 var(--shop-line);
+  color:var(--shop-paper);
+  font-family:var(--shop-display);
+  font-size:11px; letter-spacing:.02em;
+  display:grid; place-items:center;
+  transform:rotate(-7deg);
+  flex:0 0 auto;
+}
+#app #packs-screen .pd-id{ min-width:0; }
+#app #packs-screen .pd-name{
+  display:inline-block;
+  font-family:var(--shop-display);
+  font-size:clamp(22px,6.6vw,30px);
+  line-height:.98;
+  letter-spacing:-.015em;
+  text-transform:uppercase;
+  color:var(--shop-paper);
+  background:var(--shop-red);
+  box-shadow:4px 4px 0 var(--shop-line);
+  border:2.5px solid var(--shop-line);
+  border-radius:4px;
+  padding:7px 11px 8px;
+  transform:rotate(-1.4deg);
+  max-width:100%;
+  white-space:normal !important;
+  overflow:visible !important;
+  text-overflow:clip !important;
+  overflow-wrap:anywhere;
+  -webkit-line-clamp:none;
+}
+#app #packs-screen .pd-sub{
+  font-family:var(--shop-mono);
+  font-size:9.5px; font-weight:700;
+  letter-spacing:.09em; text-transform:uppercase;
+  color:var(--shop-gold);
+  margin:9px 0 0 3px;
+}
+
+/* ---------- play / collector toggle -------------------------------------- */
+
+#app #packs-screen .toggle-row{
+  grid-area:toggle;
+  display:flex;
+  justify-content:flex-end;
+  padding:2px var(--shop-pad) 0;
+  height:auto;
+}
+#app #packs-screen .booster-toggle{
+  display:flex; gap:0;
+  background:var(--shop-ink-2);
+  border:2px solid var(--shop-line);
+  border-radius:9px;
+  padding:2px;
+}
+#app #packs-screen .bt-opt{
+  font-family:var(--shop-mono);
+  font-size:9.5px; font-weight:700; letter-spacing:.05em;
+  text-transform:uppercase;
+  color:#9d94a6;
+  border:0; border-radius:7px;
+  padding:6px 9px;
+  background:none;
+}
+#app #packs-screen .bt-opt.active{
+  background:var(--shop-gold);
+  background-image:none;
+  color:var(--shop-ink);
+  box-shadow:inset 0 0 0 2px var(--shop-line);
+}
+#app #packs-screen .bt-cost{
+  font-size:8.5px;
+  background:var(--shop-red);
+  color:var(--shop-paper);
+  border-radius:99px;
+  padding:1px 4px;
+  margin-left:2px;
+}
+
+/* ---------- the counter --------------------------------------------------- */
 
 #app #packs-screen .pack-workspace{
   grid-area:pack;
   position:relative;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  gap:16px;
-  min-height:430px;
-  width:100%;
-  max-width:none;
-  justify-self:stretch;
-  margin:0;
-  padding:26px 28px;
-  background:var(--pd-cream);
-  border:var(--pd-rule);
-  border-radius:4px;
-  box-shadow:7px 7px 0 rgba(0,0,0,.55);
-  overflow:hidden;
+  display:grid;
+  place-items:center;
+  margin:2px 0 0;
+  padding:12px 0 38px;
+  min-height:clamp(262px,34vh,330px);
+  overflow:visible;
+  isolation:isolate;
+  background-image:
+    linear-gradient(180deg,
+      transparent 0 calc(78% - 3px),
+      var(--shop-gold) calc(78% - 3px) 78%,
+      var(--shop-red) 78% 100%);
 }
+/* sunburst print plate behind the product */
 #app #packs-screen .pack-workspace::before{
-  content:''; position:absolute; right:-2px; bottom:-2px;
-  width:190px; height:130px;
-  background:url('./assets/design/halftone.svg') repeat;
-  opacity:.10; pointer-events:none;
+  content:'';
+  position:absolute;
+  left:50%; top:46%;
+  width:min(560px,150vw); height:min(560px,150vw);
+  transform:translate(-50%,-50%) rotate(0deg);
+  background:url('./assets/design/rays.svg') center/contain no-repeat;
+  opacity:.5;
+  -webkit-mask-image:radial-gradient(circle at 50% 50%, #000 38%, transparent 72%);
+  mask-image:radial-gradient(circle at 50% 50%, #000 38%, transparent 72%);
+  z-index:0;
+  animation:shop-spin 90s linear infinite;
 }
+/* the shopkeeper */
 #app #packs-screen .pack-workspace::after{
-  content:''; position:absolute; left:50%; top:50%;
-  width:560px; height:560px;
-  transform:translate(-50%,-50%) rotate(6deg);
-  background:url('./assets/design/burst.svg') center/contain no-repeat;
-  opacity:.09; pointer-events:none;
+  content:'';
+  position:absolute;
+  right:0; bottom:64px;
+  width:96px; height:96px;
+  background:url('./assets/design/mascot.webp') center/contain no-repeat;
+  transform:rotate(5deg);
+  filter:drop-shadow(0 6px 10px rgba(0,0,0,.5));
+  z-index:3;
+  pointer-events:none;
 }
-#app #packs-screen .pack{
-  flex:0 0 auto;
-  width:258px; height:368px;
-  max-width:none;
-  border-radius:6px;
-  box-shadow:0 24px 40px -20px rgba(0,0,0,.85), 0 3px 0 rgba(0,0,0,.35);
+#app #packs-screen .pack-workspace .pack{
+  position:relative;
   z-index:2;
+  width:auto;
+  height:clamp(226px,32vh,304px);
+  aspect-ratio:200 / 282;
+  max-width:none; max-height:none;
+  flex:0 0 auto;
+  filter:drop-shadow(0 24px 28px rgba(0,0,0,.62));
+  transition:transform .35s cubic-bezier(.2,.8,.3,1);
 }
-#app #packs-screen #pack-el{ z-index:2; }
+#app #packs-screen .pack-workspace .pack:hover{ transform:translateY(-6px) rotate(-1deg); }
+#app #packs-screen .pack-workspace .pack:active{ transform:translateY(1px) scale(.99); }
 
-#app #packs-screen #pd-open{
-  background:var(--pd-red);
-  border:2px solid var(--pd-ink);
-  color:var(--pd-cream) !important;
-  font-family:var(--pd-display);
-  font-size:12.5px;
-  letter-spacing:.03em;
-  min-height:50px;
-  width:100%;
-  border-radius:4px;
-  box-shadow:4px 4px 0 var(--pd-ink);
-  transition:transform .12s ease, box-shadow .12s ease, background .12s ease;
+/* the language control reads as a paper tag tied to the product */
+#app #packs-screen .booster-lang{
+  position:absolute;
+  left:calc(50% - 100px); bottom:6px;
+  max-width:170px;
+  z-index:4;
+  display:flex; align-items:center; gap:5px;
+  background:var(--shop-paper);
+  border:2px solid var(--shop-line);
+  border-radius:3px;
+  box-shadow:3px 3px 0 var(--shop-line);
+  padding:3px 7px 3px 12px;
+  white-space:nowrap;
+  transform:rotate(-3deg);
 }
-#app #packs-screen #pd-open:hover{
-  background:var(--pd-red-deep);
-  transform:translate(-1px,-1px);
-  box-shadow:6px 6px 0 var(--pd-ink);
+#app #packs-screen .booster-lang::before{
+  content:'';
+  position:absolute; left:4px; top:50%;
+  width:4px; height:4px; margin-top:-2px;
+  border-radius:50%;
+  background:var(--shop-ink);
 }
-#app #packs-screen #pd-open:active{
-  transform:translate(2px,2px);
-  box-shadow:2px 2px 0 var(--pd-ink);
-}
-/* the cue is now a whisper under the pack, not a competing button */
-#app #packs-screen .open-cue{
-  background:none;
-  border:none;
-  box-shadow:none;
-  color:var(--pd-ink);
-  font-family:'JetBrains Mono',monospace;
-  font-size:10px;
-  letter-spacing:.14em;
+#app #packs-screen .booster-lang .bl-label{
+  font-family:var(--shop-mono);
+  font-size:8px; font-weight:700; letter-spacing:.08em;
   text-transform:uppercase;
+  color:#6c6357;
+  line-height:1;
+}
+#app #packs-screen .booster-lang .lang-pill{
+  font-family:var(--shop-mono);
+  font-size:10px; font-weight:700;
+  color:var(--shop-ink);
+  background:none; border:0;
+  padding:0 0 0 2px;
   min-height:0;
-  padding:0;
-  opacity:.62;
 }
 
+/* ---------- the CTA slab -------------------------------------------------- */
 
-#app #packs-screen .toggle-row{ grid-area:toggle; margin:0; }
-#app #packs-screen #exp-chipstrip{ grid-area:game; }   /* mobile strip; hidden on desktop */
-#app #packs-screen #weekly-banner{ grid-area:weekly; }
-#app #packs-screen .tap-hint{ grid-area:hint; }
+#app #packs-screen .pd-cta{
+  grid-area:cta;
+  position:relative;
+  bottom:auto !important;
+  top:auto !important;
+  white-space:nowrap;
+  width:auto !important;
+  justify-self:stretch;
+  margin:14px var(--shop-pad) 0;
+  min-height:64px;
+  border:3px solid var(--shop-line);
+  border-radius:12px;
+  background:var(--shop-red);
+  background-image:none;
+  color:var(--shop-paper);
+  box-shadow:6px 6px 0 var(--shop-line);
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:2px;
+  font-family:var(--shop-display);
+  font-size:18px; letter-spacing:.01em;
+  text-transform:uppercase;
+  transform:rotate(-.6deg);
+  transition:transform .16s ease, box-shadow .16s ease, background .16s ease;
+  white-space:nowrap;
+}
+#app #packs-screen .pd-cta::after{
+  content:'';
+  position:absolute; right:14px; top:50%;
+  width:26px; height:26px; margin-top:-13px;
+  background:url('./assets/design/burst.svg') center/contain no-repeat;
+  opacity:.9;
+}
+#app #packs-screen .pd-cta .pd-tag{
+  font-family:var(--shop-mono);
+  font-size:9px; font-weight:700; letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--shop-gold);
+  background:none;
+  padding:0;
+  border:0;
+}
+#app #packs-screen .pd-cta:hover{ background:var(--shop-red); transform:translate(-1px,-2px) rotate(-.6deg); box-shadow:7px 8px 0 var(--shop-line); }
+#app #packs-screen .pd-cta:active{ transform:translate(4px,4px) rotate(-.6deg); box-shadow:1px 1px 0 var(--shop-line); }
+#app #packs-screen .pd-cta.locked{ background:var(--shop-ink-3); color:var(--shop-paper-2); }
+#app #packs-screen .pd-cta.load{ background:var(--shop-paper); color:var(--shop-ink); }
+#app #packs-screen .pd-cta:disabled{ cursor:not-allowed; }
+
+/* ---------- facts as stickers --------------------------------------------- */
+
 #app #packs-screen #pull-rail-head{ grid-area:railh; }
 #app #packs-screen .pull-rail{ grid-area:rail; }
-#app #packs-screen .stats-row{ grid-area:stats; }
 
-/* --- band: the spec sheet ------------------------------------------------- */
+#app #packs-screen .pd-facts{
+  grid-area:facts;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:6px;
+  margin:18px var(--shop-pad) 0;
+}
+#app #packs-screen .pd-fact{
+  background:var(--shop-paper);
+  border:2px solid var(--shop-line);
+  border-radius:9px;
+  box-shadow:3px 3px 0 var(--shop-line);
+  color:var(--shop-ink);
+  padding:7px 6px 6px;
+  display:flex; flex-direction:column; gap:1px;
+  min-height:0;
+  text-align:center;
+  transform:rotate(-.8deg);
+}
+#app #packs-screen .pd-fact:nth-child(even){ transform:rotate(.9deg); }
+#app #packs-screen .pd-fact b{
+  font-family:var(--shop-display);
+  font-size:17px; line-height:1;
+  letter-spacing:-.02em;
+  color:var(--shop-ink) !important;
+}
+#app #packs-screen .pd-fact span{
+  font-family:var(--shop-mono);
+  font-size:8px; font-weight:700; letter-spacing:.06em;
+  text-transform:uppercase;
+  color:#5d5549;
+  line-height:1.15;
+}
+#app #packs-screen .pd-fact.ok b{ color:var(--shop-teal) !important; }
+#app #packs-screen .pd-fact.hot b{ color:var(--shop-red) !important; }
 
-#app #packs-screen .pack-detail-col{
-  grid-area:detail;
-  align-self:stretch;
-  background:var(--pd-cream-2);
-  border:var(--pd-rule);
+/* ---------- odds as a receipt --------------------------------------------- */
+
+#app #packs-screen .pd-odds{
+  grid-area:odds;
+  margin:16px var(--shop-pad) 0;
+  padding:11px 13px 14px;
+  background:var(--shop-paper);
+  background-image:none;
+  border:2px solid var(--shop-line);
+  border-bottom:0;
+  border-radius:8px 8px 0 0;
+  box-shadow:4px 4px 0 var(--shop-line);
+  color:var(--shop-ink);
+  position:relative;
+}
+#app #packs-screen .pd-odds::after{
+  content:'';
+  position:absolute; left:-2px; right:-2px; bottom:-9px; height:9px;
+  background-image:
+    linear-gradient(135deg, var(--shop-paper) 50%, transparent 50%),
+    linear-gradient(45deg,  var(--shop-paper) 50%, transparent 50%);
+  background-size:12px 9px;
+  background-repeat:repeat-x;
+  filter:drop-shadow(0 2px 0 var(--shop-line));
+}
+#app #packs-screen .pd-odds-cap{
+  width:100%;
+  display:flex; align-items:center; gap:8px;
+  background:none; border:0; padding:0;
+  color:var(--shop-ink);
+  font-family:var(--shop-mono);
+  font-size:9px; font-weight:700; letter-spacing:.1em;
+  text-transform:uppercase;
+  min-height:0;
+}
+#app #packs-screen .pd-odds-guar{
+  margin-left:auto;
+  background:var(--shop-gold);
+  border:2px solid var(--shop-line);
+  border-radius:99px;
+  color:var(--shop-ink);
+  font-size:8px; font-weight:700;
+  padding:2px 6px;
+  letter-spacing:.04em;
+}
+#app #packs-screen .pd-odds-chev{ font-size:12px; }
+#app #packs-screen .pd-odds-row{ margin-top:7px; }
+#app #packs-screen .pd-odds-name{
+  font-family:var(--shop-mono);
+  font-size:8.5px; font-weight:700;
+  text-transform:uppercase; letter-spacing:.05em;
+  color:#4c453b;
+}
+#app #packs-screen .pd-odds-bar{
+  height:8px;
+  background:#ded2b6;
+  border:1.5px solid var(--shop-line);
+  border-radius:99px;
+}
+#app #packs-screen .pd-odds-val{
+  font-family:var(--shop-mono);
+  font-size:10px; font-weight:700;
+  color:var(--shop-ink);
+}
+
+/* ---------- weekly limited slip ------------------------------------------- */
+
+#app #packs-screen .weekly-banner{
+  grid-area:weekly;
+  width:auto !important;
+  margin:16px var(--shop-pad) 18px;
+  background:var(--shop-gold) !important;
+  background-image:none !important;
+  border:2.5px solid var(--shop-line) !important;
+  border-radius:10px !important;
+  box-shadow:4px 4px 0 var(--shop-line) !important;
+  color:var(--shop-ink) !important;
+  transform:rotate(.7deg);
+}
+#app #packs-screen .weekly-banner *{ color:var(--shop-ink) !important; }
+/* the legacy row pushed its Open button off the right edge on a phone; give the
+   slip a real 3-column anatomy so name, clock and action each own a cell */
+#app #packs-screen .weekly-banner{
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-areas:"badge body open" "badge body clock";
+  align-items:center;
+  column-gap:10px; row-gap:1px;
+  padding:10px 12px;
+  overflow:hidden;
+}
+#app #packs-screen .weekly-banner .wb-badge{
+  grid-area:badge;
+  writing-mode:vertical-rl;
+  text-orientation:mixed;
+  background:var(--shop-ink);
+  color:var(--shop-paper) !important;
+  font-family:var(--shop-mono);
+  font-size:8px; font-weight:700; letter-spacing:.14em;
+  padding:6px 3px;
   border-radius:4px;
-  color:var(--pd-ink);
-  box-shadow:7px 7px 0 rgba(0,0,0,.45);
-  padding:16px 16px 18px;
+  align-self:stretch;
+  text-align:center;
 }
-#app #packs-screen .pack-detail-col,
-#app #packs-screen .pack-detail-col *{ color:var(--pd-ink); }
-#app #packs-screen .pack-detail-col .pdet-title,
-#app #packs-screen .pack-detail-col .pd-set,
-#app #packs-screen .pack-detail-col h1,
-#app #packs-screen .pack-detail-col h2{
-  font-family:var(--pd-display);
-  letter-spacing:0;
+#app #packs-screen .weekly-banner .wb-body{ grid-area:body; min-width:0; display:flex; flex-direction:column; gap:1px; }
+#app #packs-screen .weekly-banner .wb-name{
+  font-family:var(--shop-display);
+  font-size:15px; line-height:1.1;
+}
+#app #packs-screen .weekly-banner .wb-sub{
+  font-family:var(--shop-mono);
+  font-size:9px; font-weight:700;
+  letter-spacing:.03em;
+}
+#app #packs-screen .weekly-banner .wb-game{
+  font-family:var(--shop-mono);
+  font-size:7.5px; font-weight:700;
+  letter-spacing:.06em; text-transform:uppercase;
+  opacity:.7;
+}
+#app #packs-screen .weekly-banner .wb-clock{
+  grid-area:clock;
+  font-family:var(--shop-mono);
+  font-size:9px; font-weight:700;
+  text-align:right;
+  letter-spacing:.04em;
+}
+#app #packs-screen .weekly-banner .wb-open{
+  grid-area:open;
+  justify-self:end;
+  font-family:var(--shop-mono);
+  font-size:10px; font-weight:700;
+  padding:5px 12px;
+  line-height:1.2;
+}
+#app #packs-screen .weekly-banner button{
+  background:var(--shop-ink) !important;
+  color:var(--shop-paper) !important;
+  border:2px solid var(--shop-line) !important;
+  border-radius:7px !important;
 }
 
-/* --- band: the shelf ------------------------------------------------------ */
+/* ---------- the rack ------------------------------------------------------ */
 
-/* The set list becomes a shelf you scroll sideways, rather than a column that
-   pushes the pack into a corner. */
-#app #packs-screen .expansion-switcher{
-  grid-area:sets;
+#app #packs-screen .shelf{
+  grid-area:rack;
   display:flex;
-  gap:12px;
+  gap:9px;
+  margin:22px 0 0;
+  padding:16px var(--shop-pad) 10px;
   overflow-x:auto;
   overflow-y:hidden;
-  max-height:none;
-  height:auto;
-  padding:4px 2px 12px;
-  scrollbar-width:thin;
+  scroll-snap-type:x proximity;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  border-top:2.5px solid var(--shop-line);
+  border-bottom:2.5px solid var(--shop-line);
+  position:relative;
+  background:url('./assets/design/shop.webp') 50% 32%/cover no-repeat;
 }
-#app #packs-screen .expansion-switcher > *{
+#app #packs-screen .shelf::-webkit-scrollbar{ display:none; }
+/* the illustrated shelves sit behind the row as a dim plate, so the rack reads
+   as a display in the shop rather than as a carousel on a page */
+#app #packs-screen .shelf::before{
+  content:'';
+  position:absolute; inset:0;
+  background:linear-gradient(180deg, rgba(20,19,25,.82), rgba(20,19,25,.64));
+  pointer-events:none;
+}
+#app #packs-screen .shelf-card{
+  position:relative;
   flex:0 0 auto;
-  width:300px;
-  max-width:300px;
-  scroll-snap-align:start;
+  width:92px;
+  scroll-snap-align:center;
+  display:flex; flex-direction:column; gap:5px;
+  background:none; border:0; padding:6px 0 4px;
+  color:var(--shop-paper);
+  z-index:1;
 }
-#app #packs-screen .expansion-switcher::-webkit-scrollbar{ height:8px; }
-#app #packs-screen .expansion-switcher::-webkit-scrollbar-thumb{
-  background:rgba(243,235,217,.28); border-radius:4px;
+#app #packs-screen .sc-sleeve{
+  position:relative;
+  display:block;
+  width:92px; height:126px;
+  border-radius:5px 5px 3px 3px;
+  border:2px solid var(--shop-line);
+  background:linear-gradient(160deg, color-mix(in srgb, var(--exp-c) 78%, #fff) 0%, var(--exp-c) 42%, color-mix(in srgb, var(--exp-c) 55%, #000) 100%);
+  box-shadow:3px 3px 0 rgba(0,0,0,.65);
+  overflow:hidden;
+  transition:transform .2s cubic-bezier(.2,.8,.3,1), box-shadow .2s;
 }
+#app #packs-screen .sc-ray{
+  position:absolute; left:-30%; right:-30%; top:-20%;
+  height:150%;
+  background:url('./assets/design/rays.svg') center/contain no-repeat;
+  opacity:.32;
+  mix-blend-mode:screen;
+}
+#app #packs-screen .sc-seal{
+  position:absolute; top:5px; left:5px;
+  font-family:var(--shop-display);
+  font-size:8px;
+  background:var(--shop-ink);
+  color:var(--shop-paper);
+  border-radius:3px;
+  padding:1px 3px;
+  letter-spacing:.02em;
+}
+#app #packs-screen .sc-word{
+  position:absolute; left:0; right:0; top:36%;
+  display:flex; flex-direction:column; align-items:center; gap:1px;
+  text-align:center;
+  padding:0 5px;
+}
+#app #packs-screen .sc-word b{
+  font-family:var(--shop-display);
+  font-size:9.5px; line-height:1.02;
+  letter-spacing:-.01em;
+  color:#fff;
+  text-shadow:1px 1px 0 rgba(0,0,0,.65);
+}
+#app #packs-screen .sc-word i{
+  font-family:var(--shop-mono);
+  font-style:normal;
+  font-size:6.5px; font-weight:700;
+  letter-spacing:.08em;
+  color:rgba(255,255,255,.9);
+}
+#app #packs-screen .sc-strip{
+  position:absolute; left:0; right:0; bottom:0; height:13px;
+  background:var(--shop-ink);
+  border-top:2px solid var(--shop-line);
+}
+#app #packs-screen .sc-flag{
+  position:absolute; right:3px; top:4px;
+  font-family:var(--shop-mono);
+  font-size:7.5px; font-weight:700;
+  background:var(--shop-gold);
+  color:var(--shop-ink);
+  border:1.5px solid var(--shop-line);
+  border-radius:99px;
+  padding:1px 4px;
+  line-height:1.3;
+}
+#app #packs-screen .sc-name{
+  font-family:var(--shop-mono);
+  font-size:8.5px; font-weight:700;
+  letter-spacing:.02em;
+  text-transform:uppercase;
+  color:var(--shop-paper-2);
+  line-height:1.15;
+  display:block;
+  height:24px;
+  overflow:hidden;
+  text-align:center;
+}
+#app #packs-screen .shelf-card.active .sc-sleeve{
+  border-color:var(--shop-gold);
+  box-shadow:0 0 0 2px var(--shop-gold), 4px 4px 0 rgba(0,0,0,.7);
+  transform:translateY(-4px) scale(1.04);
+}
+#app #packs-screen .shelf-card.active .sc-name{ color:var(--shop-gold); }
+#app #packs-screen .shelf-card.gated .sc-sleeve{ filter:saturate(.45) brightness(.8); }
+#app #packs-screen .shelf-card:focus-visible{ outline:3px solid var(--shop-gold); outline-offset:2px; }
 
-/* stats strip: mono numbers, no chips */
+/* ---------- ledger -------------------------------------------------------- */
+
 #app #packs-screen .stats-row{
-  display:flex; gap:26px;
-  margin-top:14px; padding:12px 2px 0;
-  border-top:2px dashed rgba(243,235,217,.20);
+  grid-area:stats;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:0;
+  margin:20px var(--shop-pad) 0;
+  padding:0 46px 0 0;
+  border-top:2px solid var(--shop-ink-3);
 }
 #app #packs-screen .stat-chip{
-  background:none; border:none; padding:0;
-  display:flex; align-items:baseline; gap:8px;
+  background:none;
+  border:0;
+  border-radius:0;
+  padding:9px 6px 4px;
+  text-align:left;
+  display:flex; flex-direction:column-reverse; gap:2px;
 }
+#app #packs-screen .stat-chip + .stat-chip{ border-left:1px solid var(--shop-ink-3); padding-left:10px; }
 #app #packs-screen .stat-chip .num{
-  font-family:'JetBrains Mono',monospace; font-size:26px; font-weight:700;
-  color:var(--pd-cream); line-height:1;
+  font-family:var(--shop-display);
+  font-size:22px; line-height:1;
+  color:var(--shop-paper);
+  font-variant-numeric:tabular-nums;
 }
 #app #packs-screen .stat-chip .lbl{
-  font-size:9px; letter-spacing:.16em; text-transform:uppercase;
-  color:rgba(243,235,217,.55);
-}
-
-/* ---------- tablet / mobile: one column, pack first ----------------------- */
-
-@media (max-width:1099px){
-  #app #packs-screen .pack-stage{
-    grid-template-columns:minmax(0,1fr);
-    grid-template-areas:
-      "game"
-      "weekly"
-      "toggle"
-      "pack"
-      "hint"
-      "detail"
-      "railh"
-      "rail"
-      "stats"
-      "sets";
-    row-gap:12px;
-    padding:0 0 20px;
-  }
-  #app #packs-screen .pack-workspace{
-    flex-direction:column;
-    gap:16px;
-    min-height:0;
-    padding:18px 14px 20px;
-  }
-  #app #packs-screen .pack{ width:190px; height:270px; }
-  #app #packs-screen .pack-workspace::after{ width:380px; height:380px; opacity:.08; }
-  #app #packs-screen .open-cue{ width:100%; max-width:330px; min-height:52px; font-size:13.5px; }
-  #app #packs-screen .stats-row{ gap:16px; }
-  #app #packs-screen .stat-chip .num{ font-size:21px; }
-}
-
-@media (prefers-reduced-motion:reduce){
-  #app #packs-screen .open-cue{ transition:none; }
-}
-
-/* ---------- clashes with the legacy skin -------------------------------- */
-
-/* The coach bubble is positioned over the pack it describes — the one thing on
-   this screen that must be visible. Park it under the hero instead. */
-body > .coach .coach-bubble, .coach .coach-bubble{
-  left:50% !important; right:auto !important;
-  top:auto !important; bottom:18px !important;
-  transform:translateX(-50%) !important;
-  margin:0 !important;
-  width:min(340px, 86vw);
-  background:var(--pd-cream);
-  border:2px solid var(--pd-ink);
-  border-radius:4px;
-  color:var(--pd-ink);
-  box-shadow:5px 5px 0 rgba(0,0,0,.5);
-}
-.coach .coach-text{ color:var(--pd-ink); }
-.coach .coach-got{
-  background:var(--pd-red); border:2px solid var(--pd-ink);
-  color:var(--pd-cream); border-radius:3px; font-weight:700;
-}
-.coach .coach-hole{ display:none; }
-
-/* Game switcher: the legacy gradient pill fights the paper vocabulary. */
-#app #packs-screen .game-switcher{
-  background:var(--pd-cream);
-  border:var(--pd-rule);
-  border-radius:4px;
-  padding:4px;
-  gap:4px;
-  box-shadow:5px 5px 0 rgba(0,0,0,.45);
-  justify-self:start;
-  width:auto;
-}
-#app #packs-screen .game-switcher > *{
-  border-radius:2px;
-  font-family:'JetBrains Mono',monospace;
-  font-size:10.5px;
-  letter-spacing:.12em;
+  font-family:var(--shop-mono);
+  font-size:8px; font-weight:700; letter-spacing:.1em;
   text-transform:uppercase;
-  color:var(--pd-ink);
-  background:transparent;
-  box-shadow:none;
-}
-#app #packs-screen .game-switcher > .active,
-#app #packs-screen .game-switcher > .on{
-  background:var(--pd-red) !important;
-  color:var(--pd-cream) !important;
-  background-image:none !important;
-  box-shadow:none !important;
+  color:#8d8598;
 }
 
-/* ---------- hero heading -------------------------------------------------- */
-/* The hero had a pack and a language pill, then empty paper. A drawn heading
-   gives the band a subject and uses the typography the brief asks for. */
-#app #packs-screen .pack-workspace .hero-title{
-  position:relative; z-index:2;
-  margin:0; max-width:280px;
-  font-family:var(--pd-display);
-  font-size:30px; line-height:1.02;
-  letter-spacing:-0.01em;
-  text-transform:uppercase;
-  color:var(--pd-ink);
-  transform:rotate(-2.5deg);
-}
-#app #packs-screen .pack-workspace .hero-kicker{
-  position:relative; z-index:2;
-  font-family:'JetBrains Mono',monospace;
-  font-size:9px; letter-spacing:.24em; text-transform:uppercase;
-  color:rgba(36,37,45,.62);
-  margin:0 0 6px;
-}
-@media (max-width:1099px){
-  #app #packs-screen .pack-workspace .hero-title{ font-size:23px; max-width:none; text-align:center; }
-  #app #packs-screen .pack-workspace .hero-kicker{ text-align:center; }
-}
+/* ---------- navigation: the dock ------------------------------------------ */
 
-/* ---------- masthead wordmark --------------------------------------------- */
-/* .brand .word paints a gradient through background-clip:text, so `color` alone
-   leaves a transparent glyph — measured as cream-on-cream and effectively
-   invisible. Kill the clip and fill it with ink. */
-#app .topbar .brand .word{
-  background:none !important;
-  -webkit-background-clip:border-box !important;
-  background-clip:border-box !important;
-  color:var(--pd-ink) !important;
-  -webkit-text-fill-color:var(--pd-ink) !important;
+#app .tabbar{
+  background:var(--shop-ink);
+  border-top:3px solid var(--shop-line);
+  padding:0 6px calc(6px + env(safe-area-inset-bottom));
+  height:auto;
+  min-height:66px;
+  align-items:flex-end;
+  z-index:60;
 }
-
-/* ---------- nav rail ------------------------------------------------------ */
-/* The left rail is still the dark legacy shell; next to a paper hero it reads as
-   a different app. Turn the rail itself paper and the items ink. */
-body:has(#packs-screen.active) :has(> .tab){
-  background:var(--pd-cream) !important;
-  background-image:none !important;
-  border-right:2px solid var(--pd-ink) !important;
+#app .tabbar::before{
+  content:'';
+  position:absolute; left:0; right:0; top:-11px; height:11px;
+  background-image:
+    linear-gradient(135deg, var(--shop-ink) 50%, transparent 50%),
+    linear-gradient(45deg,  var(--shop-ink) 50%, transparent 50%);
+  background-size:16px 11px;
+  background-repeat:repeat-x;
+  pointer-events:none;
 }
 #app .tab{
-  color:var(--pd-ink) !important;
+  position:relative;
+  background:none; border:0;
+  color:#9a92a6;
+  padding:8px 4px 7px;
+  gap:4px;
+  min-width:0;
 }
-#app .tab .t-lbl,
+#app .tab svg{ width:19px; height:19px; stroke-width:2; color:inherit; stroke:currentColor; }
 #app .tab span{
-  color:var(--pd-ink) !important;
-  font-family:'JetBrains Mono',monospace !important;
-  font-size:8.5px !important;
-  letter-spacing:.14em !important;
+  font-family:var(--shop-mono);
+  font-size:9px; font-weight:700; letter-spacing:.04em;
+  text-transform:uppercase;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  max-width:100%;
 }
-#app .tab svg{ stroke:var(--pd-ink) !important; color:var(--pd-ink) !important; }
 #app .tab.active{
-  background:var(--pd-ink) !important;
+  color:var(--shop-paper) !important;
+  background:var(--shop-red) !important;
   background-image:none !important;
+  border:2.5px solid var(--shop-line);
+  border-radius:12px 12px 8px 8px;
+  box-shadow:0 -4px 0 var(--shop-gold), 3px 3px 0 var(--shop-line);
+  transform:translateY(-4px);
+  padding-top:9px;
 }
-#app .tab.active .t-lbl,
-#app .tab.active span,
-#app .tab.active svg{ color:var(--pd-cream) !important; stroke:var(--pd-cream) !important; }
+#app .tab.active svg{ color:var(--shop-paper) !important; stroke:var(--shop-paper) !important; }
+#app .tab:focus-visible{ outline:3px solid var(--shop-gold); outline-offset:-2px; }
 
-/* weekly banner: paper, not a black slab above a paper hero */
-#app #packs-screen #weekly-banner{
-  background:var(--pd-yellow) !important;
-  background-image:none !important;
-  border:var(--pd-rule) !important;
-  border-radius:4px !important;
-  color:var(--pd-ink) !important;
-  box-shadow:5px 5px 0 rgba(0,0,0,.45);
-  padding:10px 14px !important;
-}
-#app #packs-screen #weekly-banner *{ color:var(--pd-ink) !important; }
-#app #packs-screen #weekly-banner button{
-  background:var(--pd-ink) !important; color:var(--pd-cream) !important;
-  border:none !important; border-radius:3px !important;
+/* the feedback pencil sat on top of the last nav item — and here it landed on
+   the OPEN BOOSTER slab. It keeps every other screen; this one is a poster. */
+body:has(#packs-screen.active) #pd-fb-btn,
+body:has(#packs-screen.active) #pd-fb-btn:hover{ display:none !important; }
+
+@media (max-width:380px){
+  #app #packs-screen .pd-cta{ margin-top:10px; }
+  #app #packs-screen .pd-head{ padding-bottom:6px; }
 }
 
-/* the burst has to do compositional work, not whisper */
-#app #packs-screen .pack-workspace::after{ opacity:0.16; }
-
-/* The coach bubble collides with the booster-language pill and the intro screen
-   already explains the first action. Silence it on this screen. */
+/* the intro already explains the first action; the tip bubble points at a
+   layout that no longer exists, so it stays off this screen */
 body:has(#packs-screen.active) .coach{ display:none !important; }
 
-/* ---------- phone: the CTA must clear the fold ---------------------------- */
-@media (max-width:700px){
-  /* 261x369 of booster plus padding pushed OPEN BOOSTER under the tab bar; the
-     whole point of the screen is that button, so the hero gets shorter. */
-  #app #packs-screen .pack{ width:168px; height:240px; }
-  #app #packs-screen .pack-workspace{
-    padding:12px 12px 14px;
+/* ---------- motion -------------------------------------------------------- */
+
+@keyframes shop-spin{ from{ transform:translate(-50%,-50%) rotate(0deg); } to{ transform:translate(-50%,-50%) rotate(360deg); } }
+@keyframes shop-pop{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:none; } }
+
+#app #packs-screen .pd-head,
+#app #packs-screen .pd-cta,
+#app #packs-screen .shelf{ animation:shop-pop .5s cubic-bezier(.2,.8,.3,1) both; }
+#app #packs-screen .pd-cta{ animation-delay:.06s; }
+
+@media (prefers-reduced-motion: reduce){
+  #app #packs-screen .pack-workspace::before{ animation:none; }
+  #app #packs-screen .pd-head,
+  #app #packs-screen .pd-cta,
+  #app #packs-screen .shelf{ animation:none; }
+  #app #packs-screen .pack-workspace .pack,
+  #app #packs-screen .pd-cta,
+  #app #packs-screen .shelf-card .sc-sleeve{ transition:none; }
+}
+
+/* ============================================================================
+   WIDE: the same shop, laid out as a shop window
+   ========================================================================== */
+
+@media (min-width:1100px){
+  /* the aside is a dashboard column of zeros on this screen — it goes, and so
+     does its track, or the stage keeps a 340px black band on its right */
+  body:has(#packs-screen.active) .desk-sidebar{ display:none; }
+  body:has(#packs-screen.active) #app{ grid-template-columns:88px minmax(0,1fr) !important; }
+
+  #app #packs-screen{
+    padding:0 0 40px;
+    background:
+      radial-gradient(90% 70% at 18% 0%, rgba(240,69,47,.34), transparent 58%),
+      radial-gradient(70% 60% at 92% 12%, rgba(255,198,61,.16), transparent 62%),
+      var(--shop-ink);
+  }
+  #app #packs-screen .pack-stage{
+    position:relative;
+    max-width:1420px;
+    margin:0 auto;
+    padding:26px 40px 30px;
+    grid-template-columns:minmax(0,1fr) 396px;
+    grid-template-areas:
+      "game   side"
+      "pack   side"
+      "rack   rack"
+      "railh  railh"
+      "rail   rail"
+      "weekly weekly"
+      "stats  stats";
+    grid-template-rows:auto auto auto auto auto auto auto;
+    column-gap:38px;
+    row-gap:0;
+    align-content:start;
+    align-items:start;
+  }
+  /* The ticket column is ONE stack (facts, odds, checkout) instead of separate
+     grid rows: rows sized by the hero left a 250px hole between the receipt and
+     the button. As a flex column the receipt and the CTA sit where they belong,
+     and margin-top:auto pins the CTA to the bottom of the window. */
+  #app #packs-screen .pack-detail-col{
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    grid-area:side;
+    align-self:stretch;
+  }
+  #app #packs-screen .pd-cta{ margin-top:auto !important; }
+  /* The ticket column opens with the poster: name, then the facts, then the
+     odds receipt, then the checkout at the bottom. Reading order = buy order. */
+  #app #packs-screen .pd-head{
+    grid-area:auto;
+    padding:0;
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr);
+    align-items:center;
     gap:10px;
-    min-height:0;
-  }
-  #app #packs-screen .pack-workspace::after{ width:280px; height:280px; opacity:.14; }
-  #app #packs-screen .pack-detail-col{ padding:12px 12px 14px; }
-  #app #packs-screen #pd-open{ min-height:48px; }
-
-  /* the wordmark is hidden by legacy mobile CSS; identity should not vanish */
-  #app .topbar .brand .word{ display:block !important; font-size:15px !important; }
-
-  /* tab labels collided at 390 (EXCHANGE over MORE) */
-  #app .tabbar .tab, #app .tabbar .t-lbl{
-    font-size:7.5px !important;
-    letter-spacing:.06em !important;
-    max-width:44px;
-    overflow:hidden;
-    text-overflow:ellipsis;
-    white-space:nowrap;
+    pointer-events:none;
   }
 
-  /* the feedback pencil sat on top of the last nav item */
-  #app #pd-fb-btn, #pd-fb-btn{
-    bottom:calc(74px + env(safe-area-inset-bottom)) !important;
-    width:38px !important; height:38px !important;
-    font-size:15px !important;
+  #app .topbar{ min-height:70px; padding-bottom:20px; }
+  #app #packs-screen .game-switcher{ grid-area:game; margin:0; max-width:460px; align-self:start; height:44px; padding:3px; }
+  #app #packs-screen .pd-head{ padding:8px 0 6px; gap:16px; }
+  #app #packs-screen .pd-seal{ width:64px; height:64px; font-size:13px; }
+  #app #packs-screen .pd-name{
+    font-size:28px;
+    line-height:1;
+    padding:8px 11px 9px;
+    box-shadow:5px 5px 0 var(--shop-line);
   }
+  #app #packs-screen .pd-seal{ width:54px; height:54px; font-size:12px; }
+  #app #packs-screen .pd-sub{ font-size:10.5px; margin-top:12px; }
+
+  /* Play / Collector rides the top row beside the game sign, not below the hero */
+  #app #packs-screen .toggle-row{ grid-area:game; justify-self:end; align-self:start; padding:0; }
+  #app #packs-screen .bt-opt{ font-size:10.5px; padding:7px 12px; }
+
+  #app #packs-screen .pack-workspace{
+    grid-area:pack;
+    width:100% !important;
+    max-width:none !important;
+    justify-self:stretch;
+    align-self:stretch;
+    margin:14px 0 0;
+    padding-top:12px;
+    min-height:566px;
+    padding:10px 0 54px;
+    border-radius:18px;
+    border:2.5px solid var(--shop-line);
+    background-image:
+      linear-gradient(180deg, rgba(20,19,25,.30), rgba(20,19,25,.02) 42%, rgba(20,19,25,.45) 76%, var(--shop-red) 76%, var(--shop-red-2) 100%),
+      url('./assets/design/shop.webp');
+    background-size:cover, cover;
+    background-position:center, 50% 46%;
+    box-shadow:8px 8px 0 var(--shop-line);
+  }
+  #app #packs-screen .pack-workspace::before{ width:620px; height:620px; top:44%; opacity:.42; }
+  #app #packs-screen .pack-workspace::after{ width:132px; height:132px; right:16px; bottom:26px; }
+  #app #packs-screen .pack-workspace .pack{ width:268px; height:377px; }
+  #app #packs-screen .booster-lang{ left:18px; bottom:16px; padding:5px 10px 5px 15px; }
+  #app #packs-screen .booster-lang .bl-label{ font-size:9px; }
+  #app #packs-screen .booster-lang .lang-pill{ font-size:12px; }
+
+  #app #packs-screen .pd-cta{
+    grid-area:cta;
+    margin:16px 0 0;
+    width:100% !important;
+    min-height:76px;
+    font-size:22px;
+    align-self:start;
+  }
+
+  #app #packs-screen .pd-facts{ margin:0 0 16px; gap:8px; }
+  #app #packs-screen .pd-fact{ padding:11px 8px 9px; }
+  #app #packs-screen .pd-fact b{ font-size:21px; }
+  #app #packs-screen .pd-fact span{ font-size:8.5px; }
+
+  #app #packs-screen .pd-odds{ margin:0; padding:14px 16px 18px; align-self:start; }
+  #app #packs-screen .pd-odds-cap{ font-size:10px; }
+  #app #packs-screen .pd-odds-row{ margin-top:10px; }
+  #app #packs-screen .pd-odds-name{ font-size:9.5px; }
+  #app #packs-screen .pd-odds-val{ font-size:11px; }
+
+  #app #packs-screen .weekly-banner{ margin:20px 0 0; }
+  #app #packs-screen .shelf{ margin-top:26px; padding:16px 0 14px; gap:14px; }
+  #app #packs-screen .shelf-card{ width:118px; }
+  #app #packs-screen .sc-sleeve{ width:118px; height:164px; }
+  #app #packs-screen .sc-word b{ font-size:12px; }
+  #app #packs-screen .sc-word i{ font-size:8px; }
+  #app #packs-screen .sc-name{ font-size:9.5px; height:24px; }
+  #app #packs-screen .sc-flag{ font-size:9px; top:6px; right:5px; }
+
+  #app #packs-screen .stats-row{ margin:20px 0 0; padding:10px 0 0; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #app #packs-screen .stat-chip .num{ font-size:28px; }
+
+  /* desktop rail keeps 88px but becomes shop signage */
+  #app .tabbar{ padding:14px 6px; }
+  #app .tabbar::before{ display:none; }
+  #app .tab{ border-radius:12px; padding:10px 2px 8px; }
+  #app .tab.active{ transform:none; box-shadow:3px 3px 0 var(--shop-line); border-radius:12px; }
+  #app .tab span{ font-size:8px; letter-spacing:.02em; }
+}
+
+/* ---------- tablet: same poster, a touch more air ------------------------- */
+
+@media (max-width:1099px){
+  /* the shell caps the whole app at a 460px phone column; the shop wants the
+     tablet's real width, so the cap lifts on this screen only */
+  body:has(#packs-screen.active) #app{ max-width:min(100%,760px); }
+  #app .tabbar .tab[data-more]{ display:none; }
+  /* the four secondary tabs move behind More instead of vanishing */
+  #app .tabbar #tab-more{ display:flex !important; }
+}
+
+@media (min-width:700px) and (max-width:1099px){
+  #app #packs-screen .pack-stage{ max-width:660px; margin:0 auto; }
+  #app #packs-screen .pack-workspace{ min-height:clamp(380px,42vh,440px); }
+  #app #packs-screen .pack-workspace .pack{ height:clamp(300px,38vh,342px); width:auto; }
+  #app #packs-screen .shelf-card{ width:108px; }
+  #app #packs-screen .sc-sleeve{ width:108px; height:148px; }
+  #app #packs-screen .pd-cta{ font-size:20px; }
+  #app #packs-screen .pd-facts{ grid-template-columns:repeat(4,minmax(0,1fr)); }
 }

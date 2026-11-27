@@ -41,8 +41,9 @@
 <link rel="dns-prefetch" href="https://cards.scryfall.net">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600..900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600..900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Dela+Gothic+One&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./redesign.css">
 </head>
 <body>
 <div id="auth-screen">
@@ -230,6 +231,11 @@
       <div class="game-switcher" id="game-switcher"></div>
       <div class="expansion-switcher" id="expansion-switcher"></div>
       <div class="weekly-banner" id="weekly-banner" hidden></div>
+
+      <!-- The shelf: the booster rack this screen is built around. Filled by
+           renderShelf() from the same EXPANSIONS data as the legacy list, so
+           picking a set is browsing a rack instead of opening a dropdown. -->
+      <div class="shelf" id="shelf" role="listbox" aria-label="Boosters"></div>
 
         <!-- Mobile-only compact switcher. Above 1099px this whole block is
              display:none and the grouped list in #expansion-switcher is used
@@ -11874,6 +11880,48 @@ function classifyTlaMainSet(cards){
   }
   // One set row, shared by the desktop rail, the phone sheet and the chip view
   // so the three can never drift apart.
+
+  // The shelf: every set of the current game as a miniature booster on a rack.
+  // It is a second VIEW of EXPANSIONS, not a second source of truth — selecting
+  // one goes through selectExpansion(), which already owns unlock, weekly gate
+  // and pool loading. Rendered from renderExpansionSwitcher() so it can never
+  // disagree with the list behind it.
+  function renderShelf(){
+    const host = document.getElementById('shelf');
+    if(!host) return;
+    const codes = Object.keys(EXPANSIONS)
+      .filter(k=>EXPANSIONS[k].game===currentGame && EXPANSIONS[k].openable!==false)
+      .sort((a,b)=> new Date(EXPANSIONS[b].releaseDate) - new Date(EXPANSIONS[a].releaseDate));
+    host.innerHTML = codes.map(code=>{
+      const exp = EXPANSIONS[code];
+      const gated = !isExpansionUnlocked(code);
+      const weeklyLocked = isWeeklyExpansion(code) && !weeklyAvailable(code);
+      const loaded = !!pools[code];
+      const wm = EXPANSION_WORDMARK[code] || {};
+      const top = (wm.top || expLabel(code)).toUpperCase();
+      const bottom = (wm.bottom || '').toUpperCase();
+      const seal = top.replace(/[^A-Z0-9]/g,'').slice(0,3) || '•••';
+      let meta = (uiLang==='fr' ? 'prêt' : 'ready');
+      if(weeklyLocked) meta = '⏳';
+      else if(gated) meta = '◆' + exp.unlockCost;
+      else if(!loaded) meta = '↓';
+      else { const c = expansionCompletion(code); meta = c ? c.pct + '%' : (uiLang==='fr' ? 'prêt' : 'ready'); }
+      return `<button class="shelf-card${code===currentExpansion?' active':''}${gated?' gated':''}" data-exp="${code}"
+        role="option" aria-selected="${code===currentExpansion?'true':'false'}" style="--exp-c:${exp.accent}">
+        <span class="sc-sleeve">
+          <span class="sc-ray"></span>
+          <span class="sc-seal">${seal}</span>
+          <span class="sc-word"><b>${top}</b>${bottom?`<i>${bottom}</i>`:''}</span>
+          <span class="sc-strip"></span>
+          <span class="sc-flag">${meta}</span>
+        </span>
+        <span class="sc-name">${expLabel(code)}</span>
+      </button>`;
+    }).join('');
+    const act = host.querySelector('.shelf-card.active');
+    if(act) host.scrollLeft = Math.max(0, act.offsetLeft - host.clientWidth/2 + act.offsetWidth/2);
+  }
+
   function expansionRowHtml(code){
     const exp = EXPANSIONS[code];
     const loaded = !!pools[code];
@@ -11969,6 +12017,7 @@ function classifyTlaMainSet(cards){
     const wrap = $('#expansion-switcher');
     const codes = Object.keys(EXPANSIONS).filter(k=>EXPANSIONS[k].game===currentGame && EXPANSIONS[k].openable!==false);
     renderWeeklyBanner();
+    try{ renderShelf(); }catch(e){ window.__shelfErr = String((e&&e.stack)||e); }
 
     const order = []; // group keys in first-seen order
     const bySeries = {};
@@ -12152,6 +12201,13 @@ function classifyTlaMainSet(cards){
     vibrate(12);
     return true;
   }
+
+  $('#shelf').addEventListener('click', (e)=>{
+    const card = e.target.closest('[data-exp]');
+    if(!card) return;
+    vibrate(8);
+    selectExpansion(card.dataset.exp);
+  });
 
   $('#expansion-switcher').addEventListener('click', async (e)=>{
     const chip = e.target.closest('[data-series-chip]');
