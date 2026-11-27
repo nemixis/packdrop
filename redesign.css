@@ -326,6 +326,11 @@ body:has(#packs-screen.active) #app .worth-row{ display:none !important; }
 
 /* ---------- play / collector toggle -------------------------------------- */
 
+/* the toggle is hidden by JS for Pokémon sets; when it is, the row is dead
+   space — 2px of padding under the poster — so it goes too */
+#app #packs-screen .toggle-row:has(.booster-toggle[style*="display: none"]),
+#app #packs-screen .toggle-row:has(.booster-toggle[style*="display:none"]){ display:none !important; }
+
 #app #packs-screen .toggle-row{
   grid-area:toggle;
   display:flex;
@@ -335,6 +340,7 @@ body:has(#packs-screen.active) #app .worth-row{ display:none !important; }
 }
 #app #packs-screen .booster-toggle{
   display:flex; gap:0;
+  width:100%;
   background:var(--shop-ink-2);
   border:2px solid var(--shop-line);
   border-radius:9px;
@@ -1056,6 +1062,7 @@ body:has(#packs-screen.active) .coach{ display:none !important; }
 
   /* Play / Collector rides the top row beside the game sign, not below the hero */
   #app #packs-screen .toggle-row{ grid-area:game; justify-self:end; align-self:start; padding:0; }
+  #app #packs-screen .booster-toggle{ width:auto; min-width:262px; }
   #app #packs-screen .bt-opt{ font-size:10.5px; padding:7px 12px; }
 
   #app #packs-screen .pack-workspace{
@@ -1698,4 +1705,245 @@ body:has(#packs-screen.active) .coach{ display:none !important; }
   #app #packs-screen .pd-odds-row{ grid-template-columns:92px minmax(0,1fr) 40px; margin-top:10px; }
   #app #packs-screen .pd-spec-foot{ padding:10px 14px 11px; }
   #app #packs-screen .pd-spec-legal{ font-size:6.8px; }
+}
+
+/* ============================================================================
+   MOTION + FEEDBACK
+   ----------------------------------------------------------------------------
+   The shop is printed, so nothing here eases like a website: things stamp, drop,
+   swing and settle. Three rules keep it from becoming noise:
+     · only transform / opacity / background-position animate (no layout, no blur)
+     · press states are physical — the element moves toward the light and its
+       offset shadow collapses
+     · every effect is switched off by prefers-reduced-motion
+   ========================================================================== */
+
+:root{
+  --m-stamp:cubic-bezier(.2,.9,.28,1.18);   /* settles with a little overshoot */
+  --m-move:cubic-bezier(.2,.8,.3,1);
+  --m-quick:.16s;
+  --m-state:.26s;
+  --m-enter:.48s;
+}
+
+/* ---------- screens: a printed page laid down ----------------------------- */
+
+/* a switch lays the new page down from the bottom edge, like a sheet of stock
+   being pulled onto the counter — not a crossfade */
+@keyframes screen-in{
+  from{ opacity:.35; clip-path:inset(0 0 100% 0); transform:translateY(8px); }
+  to{ opacity:1; clip-path:inset(0 0 0 0); transform:none; }
+}
+#app .screen.active{ animation:screen-in .3s var(--m-move) both; }
+
+/* ---------- packs screen entrance: stamp, rise, lay down ------------------ */
+
+@keyframes stamp-in{
+  0%{ opacity:0; transform:translateY(-8px) scale(1.06) rotate(-3deg); }
+  60%{ opacity:1; }
+  100%{ opacity:1; transform:none; }
+}
+@keyframes rise-in{
+  0%{ opacity:0; transform:translateY(18px) scale(.97); }
+  100%{ opacity:1; transform:none; }
+}
+@keyframes lay-in{
+  0%{ opacity:0; transform:translateY(14px); }
+  100%{ opacity:1; transform:none; }
+}
+@keyframes tag-drop{
+  0%{ opacity:0; transform:translateY(-10px) rotate(-12deg); }
+  70%{ opacity:1; }
+  100%{ opacity:1; transform:none; }
+}
+
+body:has(#packs-screen.active) .topbar .brand-mark{ animation:tag-drop .5s var(--m-stamp) both .02s; }
+#packs-screen.active .pd-head{ animation:stamp-in .5s var(--m-stamp) both .04s; }
+#packs-screen.active .pack-workspace{ animation:rise-in .62s var(--m-move) both .08s; }
+#packs-screen.active .pd-cta{ animation:stamp-in .46s var(--m-stamp) both .18s; }
+#packs-screen.active .shelf{ animation:lay-in .5s var(--m-move) both .22s; }
+#packs-screen.active .pd-spec{ animation:lay-in .5s var(--m-move) both .26s; }
+#packs-screen.active .game-switcher,
+#packs-screen.active .toggle-row{ animation:lay-in .4s var(--m-move) both .02s; }
+#packs-screen.active .stats-row{ animation:lay-in .45s var(--m-move) both .3s; }
+body:has(#packs-screen.active) .tab{ animation:tag-drop .42s var(--m-stamp) both; }
+body:has(#packs-screen.active) .tab:nth-child(1){ animation-delay:.24s; }
+body:has(#packs-screen.active) .tab:nth-child(2){ animation-delay:.28s; }
+body:has(#packs-screen.active) .tab:nth-child(3){ animation-delay:.32s; }
+body:has(#packs-screen.active) .tab:nth-child(4){ animation-delay:.36s; }
+body:has(#packs-screen.active) .tab:nth-child(5){ animation-delay:.4s; }
+body:has(#packs-screen.active) .tab:nth-child(n+6){ animation-delay:.44s; }
+
+/* a new set = a new wrapper going on: the print registers again */
+@keyframes ink-in{
+  0%{ opacity:0; transform:translateY(4px); filter:blur(2px); }
+  100%{ opacity:1; transform:none; filter:blur(0); }
+}
+#app #packs-screen #pack-el .set-word{ animation:ink-in .38s var(--m-move) both; }
+#app #packs-screen #pack-el .set-sub{ animation:ink-in .38s var(--m-move) both .05s; }
+#app #packs-screen #pack-el .sleeve-series{ animation:ink-in .38s var(--m-move) both .08s; }
+#app #packs-screen #pack-el .sleeve-strip{ animation:ink-in .38s var(--m-move) both .1s; }
+
+/* the poster re-stamps whenever renderPackDetail rebuilds the head */
+@keyframes poster-stamp{
+  0%{ opacity:0; transform:rotate(-3deg) scale(1.08); }
+  100%{ opacity:1; transform:rotate(-1.4deg); }
+}
+#app #packs-screen .pd-name{ animation:poster-stamp .42s var(--m-stamp) both; }
+
+/* ---------- the checkout slab: shine, press, ink flash -------------------- */
+
+#app #packs-screen .pd-cta{
+  background-image:linear-gradient(100deg, transparent 42%, rgba(255,255,255,.34) 50%, transparent 58%);
+  background-size:260% 100%;
+  background-position:132% 0;
+  background-repeat:no-repeat;
+  transition:transform var(--m-quick) ease, box-shadow var(--m-quick) ease,
+             background-position .55s var(--m-move);
+}
+#app #packs-screen .pd-cta:hover{ background-position:-30% 0; }
+#app #packs-screen .pd-cta::before{
+  content:'';
+  position:absolute; inset:0;
+  border-radius:inherit;
+  background:radial-gradient(circle at 50% 55%, rgba(255,255,255,.55), transparent 62%);
+  opacity:0;
+  pointer-events:none;
+  transform:scale(.6);
+}
+#app #packs-screen .pd-cta:active::before{ animation:ink-flash .5s ease-out; }
+@keyframes ink-flash{
+  0%{ opacity:.85; transform:scale(.55); }
+  100%{ opacity:0; transform:scale(1.7); }
+}
+#app #packs-screen .pd-cta:active{ transform:translate(5px,5px) rotate(-.6deg) scale(.995); box-shadow:0 0 0 var(--shop-line); }
+#app #packs-screen .pd-cta:focus-visible{ outline:3px solid var(--shop-gold); outline-offset:3px; }
+#app #packs-screen .pd-cta:hover::after{ animation:burst-pop .6s var(--m-stamp); }
+@keyframes burst-pop{
+  0%{ transform:scale(1) rotate(0); }
+  45%{ transform:scale(1.35) rotate(18deg); }
+  100%{ transform:scale(1) rotate(0); }
+}
+
+/* ---------- toggle: the gold plate slides between options ----------------- */
+
+#app #packs-screen .booster-toggle{ position:relative; isolation:isolate; }
+#app #packs-screen .booster-toggle::before{
+  content:'';
+  position:absolute;
+  top:2px; bottom:2px; left:2px;
+  width:calc(50% - 2px);
+  background:var(--shop-gold);
+  border-radius:7px;
+  box-shadow:inset 0 0 0 2px var(--shop-line);
+  transition:transform var(--m-state) var(--m-move);
+  z-index:0;
+}
+#app #packs-screen .booster-toggle:has(.bt-opt:nth-child(2).active)::before{ transform:translateX(100%); }
+#app #packs-screen .bt-opt{ flex:1 1 0; position:relative; z-index:1; background:transparent !important; }
+#app #packs-screen .bt-opt.active{ background:transparent !important; box-shadow:none !important; }
+#app #packs-screen .bt-opt:not(.active):hover{ color:var(--shop-paper); }
+#app #packs-screen .bt-opt:active{ transform:scale(.96); }
+
+/* ---------- game chips, language tag, odds caption ------------------------ */
+
+#app #packs-screen .game-switcher .game-chip{ transition:transform var(--m-quick), background var(--m-quick), color var(--m-quick); }
+#app #packs-screen .game-switcher .game-chip:active{ transform:scale(.97); }
+#app #packs-screen .game-switcher .game-chip:not(.active):hover{ color:var(--shop-paper-2); }
+
+#app #packs-screen .booster-lang{ transition:transform var(--m-state) var(--m-stamp); }
+#app #packs-screen .booster-lang:hover{ transform:rotate(-6deg) translateY(-2px); }
+#app #packs-screen .lang-pill:active{ transform:scale(.94); }
+
+#app #packs-screen .pd-odds-cap{ transition:opacity var(--m-quick); }
+#app #packs-screen .pd-odds-cap:hover{ opacity:.7; }
+#app #packs-screen .pd-odds-chev{ transition:transform var(--m-quick); display:inline-block; }
+#app #packs-screen .pd-odds-cap:hover .pd-odds-chev{ transform:translateX(3px); }
+
+/* ---------- rack: pick a pack up, put it down ----------------------------- */
+
+#app #packs-screen .sc-name{ transition:color var(--m-state); }
+#app #packs-screen .shelf-card:active .sc-sleeve{ transform:translateY(5px) rotate(1deg) scale(.96); box-shadow:0 4px 6px -4px rgba(0,0,0,.9); }
+#app #packs-screen .shelf-card:active .sc-name{ color:var(--shop-paper); }
+#app #packs-screen .shelf-card.active .sc-sleeve{ animation:pack-pull .42s var(--m-stamp); }
+@keyframes pack-pull{
+  0%{ transform:translateY(0) rotate(0) scale(.98); }
+  55%{ transform:translateY(-10px) rotate(-2.5deg) scale(1.07); }
+  100%{ transform:translateY(-7px) rotate(-1.4deg) scale(1.05); }
+}
+/* the ledge takes the weight when you tap */
+#app #packs-screen .shelf:active::after{ box-shadow:0 1px 0 rgba(255,198,61,.45) inset, 0 6px 12px -6px rgba(0,0,0,.95); }
+
+/* ---------- dock: tags swing on the hook ---------------------------------- */
+
+#app .tab svg{ transform-origin:50% 0%; transition:transform var(--m-state) var(--m-stamp), background var(--m-quick), box-shadow var(--m-quick); }
+#app .tab:hover svg{ transform:rotate(4deg) translateY(-2px); }
+#app .tab:active svg{ transform:rotate(-9deg) translateY(2px) scale(.94); }
+#app .tab.active::before{ animation:hook-drop .4s var(--m-stamp); }
+@keyframes hook-drop{
+  0%{ transform:scaleY(0); transform-origin:top; opacity:0; }
+  100%{ transform:scaleY(1); opacity:1; }
+}
+#app .tab.active span::after{ animation:underline-in .35s var(--m-move) both .05s; transform-origin:left; }
+@keyframes underline-in{ from{ transform:scaleX(0); } to{ transform:scaleX(1); } }
+
+/* ---------- toast: a paper slip dropped on the counter -------------------- */
+
+#toast{
+  background:var(--shop-paper) !important;
+  color:var(--shop-ink) !important;
+  border:2px solid var(--shop-line) !important;
+  border-radius:4px !important;
+  box-shadow:4px 4px 0 rgba(0,0,0,.75) !important;
+  font-family:var(--shop-mono) !important;
+  font-size:10.5px !important;
+  font-weight:700 !important;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  padding:9px 14px !important;
+  backdrop-filter:none !important;
+  transition:transform .32s var(--m-stamp) !important;
+}
+#toast.show{ transform:translateX(-50%) translateY(0) rotate(-1deg) !important; }
+#toast:not(.show){ transform:translateX(-50%) translateY(-160%) rotate(4deg) !important; }
+
+/* ---------- focus: keyboard players get a printed ring -------------------- */
+
+#app #packs-screen .pd-cta:focus-visible,
+#app #packs-screen .bt-opt:focus-visible,
+#app #packs-screen .game-chip:focus-visible,
+#app #packs-screen .booster-lang:focus-visible,
+#app #packs-screen .pd-odds-cap:focus-visible{
+  outline:3px solid var(--shop-gold);
+  outline-offset:2px;
+}
+
+/* ---------- reduced motion: the shop goes still --------------------------- */
+
+@media (prefers-reduced-motion: reduce){
+  #app .screen.active,
+  #packs-screen.active .topbar .brand-mark,
+  #packs-screen.active .pd-head,
+  #packs-screen.active .pack-workspace,
+  #packs-screen.active .pd-cta,
+  #packs-screen.active .shelf,
+  #packs-screen.active .pd-spec,
+  #packs-screen.active .game-switcher,
+  #packs-screen.active .toggle-row,
+  #packs-screen.active .stats-row,
+  #packs-screen.active .tab,
+  #app #packs-screen .pd-name,
+  #app #packs-screen #pack-el .set-word,
+  #app #packs-screen #pack-el .set-sub,
+  #app #packs-screen #pack-el .sleeve-series,
+  #app #packs-screen #pack-el .sleeve-strip,
+  #app #packs-screen .shelf-card.active .sc-sleeve,
+  #app .tab.active::before,
+  #app .tab.active span::after{ animation:none !important; }
+  #app #packs-screen .pd-cta,
+  #app .tab svg,
+  #app #packs-screen .bt-opt,
+  #app #packs-screen .shelf-card .sc-sleeve,
+  #app #packs-screen .booster-lang{ transition:none !important; }
+  #app #packs-screen .pd-cta:hover{ background-position:132% 0; }
 }

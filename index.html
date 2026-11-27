@@ -11922,8 +11922,12 @@ function classifyTlaMainSet(cards){
         <span class="sc-name">${expLabel(code)}</span>
       </button>`;
     }).join('');
+    // Centre the active pack only when the rack actually overflows — on a wide
+    // screen every sleeve fits, and centring scrolled the first one out of view.
     const act = host.querySelector('.shelf-card.active');
-    if(act) host.scrollLeft = Math.max(0, act.offsetLeft - host.clientWidth/2 + act.offsetWidth/2);
+    if(act && host.scrollWidth > host.clientWidth + 8){
+      host.scrollLeft = Math.max(0, act.offsetLeft - host.clientWidth/2 + act.offsetWidth/2);
+    }
   }
 
   function expansionRowHtml(code){
