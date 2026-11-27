@@ -428,7 +428,8 @@ body:has(#packs-screen.active) #app .worth-row{ display:none !important; }
   left:calc(50% - 100px); bottom:6px;
   max-width:170px;
   z-index:4;
-  display:flex; align-items:center; gap:5px;
+  display:flex; flex-direction:row !important; flex-wrap:nowrap;
+  align-items:center; gap:5px;
   background:var(--shop-paper);
   border:2px solid var(--shop-line);
   border-radius:3px;
