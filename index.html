@@ -254,7 +254,11 @@
         </div>
       </div>
       <div class="pack-workspace">
+        <div class="hero-floor" aria-hidden="true"></div>
+        <div class="hero-motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div class="pack" id="pack-el"></div>
+        <div class="pack-shadow" aria-hidden="true"></div>
+        <div class="pack-glow" aria-hidden="true"></div>
         <!-- The language control sits ON the booster, not in the page header:
              it chooses the language the cards print in, which is a property of
              this pack rather than of the site. -->
@@ -11907,7 +11911,7 @@ function classifyTlaMainSet(cards){
       else if(!loaded) meta = '↓';
       else { const c = expansionCompletion(code); meta = c ? c.pct + '%' : (uiLang==='fr' ? 'prêt' : 'ready'); }
       return `<button class="shelf-card${code===currentExpansion?' active':''}${gated?' gated':''}" data-exp="${code}"
-        role="option" aria-selected="${code===currentExpansion?'true':'false'}" style="--exp-c:${exp.accent}">
+        data-series="${exp.series||''}" role="option" aria-selected="${code===currentExpansion?'true':'false'}" style="--exp-c:${exp.accent}">
         <span class="sc-sleeve">
           <span class="sc-ray"></span>
           <span class="sc-seal">${seal}</span>
@@ -12445,9 +12449,18 @@ function classifyTlaMainSet(cards){
       cta = `<button class="pd-cta" id="pd-open"><span>${L('Open booster','Ouvrir le booster')}</span><span class="pd-tag">${freeTxt}</span></button>`;
     }
 
+    // Facts + odds are ONE printed product card (a pack back), not four tiles
+    // and a bar chart: a printed head, a spec ledger, then the odds as a table.
+    const specHead = `<div class="pd-spec-head">
+        <span class="pd-spec-kicker">${uiLang==='fr'?'FICHE PRODUIT':'PRODUCT DATA'}</span>
+        <span class="pd-spec-ref">PD · ${String(code).toUpperCase()}</span>
+      </div>`;
     host.innerHTML = head
+      + `<section class="pd-spec">${specHead}`
       + `<div class="pd-facts">${facts}</div>`
       + (odds ? `<div class="pd-odds"><button class="pd-odds-cap" id="pd-odds-more" type="button"><span>${oddsCap}</span>${oddsGuar ? `<span class="pd-odds-guar">${oddsGuar}</span>` : ''}<span class="pd-odds-chev">›</span></button>${odds}</div>` : '')
+      + `<div class="pd-spec-foot" aria-hidden="true"><span class="pd-barcode"></span><span class="pd-spec-legal">${uiLang==='fr'?'TIRAGE RÉEL · MESURÉ SUR LE GÉNÉRATEUR':'REAL PRINT RUN · MEASURED FROM THE GENERATOR'}</span></div>`
+      + `</section>`
       + cta;
 
     const openBtn = $('#pd-open');
@@ -22375,5 +22388,37 @@ function classifyTlaMainSet(cards){
 </script>
 
 <script src="./boot.js" defer></script>
+
+<!-- Counter light: a pointer-driven tilt on the booster so it reads as an object
+     standing on the counter rather than an image pasted over it. Pointer-fine
+     and motion-safe only; touch devices get the static composition. -->
+<script>
+(function(){
+  try{
+    if(!matchMedia('(pointer:fine)').matches) return;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var ws = document.querySelector('#packs-screen .pack-workspace');
+    if(!ws) return;
+    var raf = 0, tx = 0, ty = 0;
+    function apply(){
+      raf = 0;
+      ws.style.setProperty('--tilt-x', tx.toFixed(2) + 'deg');
+      ws.style.setProperty('--tilt-y', ty.toFixed(2) + 'deg');
+    }
+    ws.addEventListener('pointermove', function(e){
+      var r = ws.getBoundingClientRect();
+      var x = (e.clientX - r.left) / r.width - 0.5;
+      var y = (e.clientY - r.top) / r.height - 0.5;
+      tx = y * -4.5; ty = x * 7;
+      ws.style.setProperty('--light-x', ((x + 0.5) * 100).toFixed(1) + '%');
+      if(!raf) raf = requestAnimationFrame(apply);
+    }, { passive:true });
+    ws.addEventListener('pointerleave', function(){
+      tx = 0; ty = 0;
+      if(!raf) raf = requestAnimationFrame(apply);
+    });
+  }catch(e){}
+})();
+</script>
 </body>
 </html>
