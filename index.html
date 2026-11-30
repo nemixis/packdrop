@@ -49,6 +49,7 @@
 <link rel="stylesheet" href="./rewards.css">
 <link rel="stylesheet" href="./exchange.css">
 <link rel="stylesheet" href="./atelier.css">
+<link rel="stylesheet" href="./profile.css">
 </head>
 <body>
 <div id="auth-screen">
@@ -852,6 +853,9 @@
          second pair of cards under the level card, which is what made the top of
          this screen read as four competing widgets. Nesting it here is a
          container change only — every id the renderers touch is untouched. -->
+    <!-- The ID card and its display case travel together: the wrapper is the
+         grid item, so the two can never be placed into the same cell. -->
+    <div class="pf-idwrap">
     <div class="ls-hero" id="ls-hero">
       <div class="ls-hero-clip">
       <img class="ls-heroart" id="ls-hero-art" alt="">
@@ -886,6 +890,12 @@
       </div>
       </div><!-- /ls-hero-clip -->
     </div>
+    <!-- The display case. Five cards off the shelf, derived from the save —
+         not a second catalogue: this is the "what do I actually have" answer
+         a visitor wants in the first screen of a profile. -->
+    <section class="pf-case" id="pf-case" aria-label="Showcase"></section>
+    </div><!-- /pf-idwrap -->
+
     <div class="stats-row">
       <div class="stat-chip"><div class="num" id="profile-stat-opened">0</div><div class="lbl" data-i18n="packsOpened">Packs opened</div></div>
       <div class="stat-chip"><div class="num" id="profile-stat-owned">0</div><div class="lbl" data-i18n="cardsOwned">Cards owned</div></div>
@@ -17405,6 +17415,15 @@ function classifyTlaMainSet(cards){
   }
   $('#sheet-close').addEventListener('click', closeDetailSheet);
   $('#detail-sheet').addEventListener('click', (e)=>{ if(e.target.id==='detail-sheet') closeDetailSheet(); });
+  // Display case: a card on the shelf opens the same sheet as everywhere else.
+  document.addEventListener('click', function(e){
+    const t = e.target.closest && e.target.closest('[data-pfcase]');
+    if(!t) return;
+    const key = t.dataset.pfcase;
+    const card = ownedCardByKey(key);
+    if(!card) return;
+    openDetail(card, /::foil/.test(key), card.rarity, collection[key]);
+  });
 
   // ---------------- binder ----------------
   // Registry of games and their expansions this app knows about. Adding a
@@ -21927,6 +21946,50 @@ function classifyTlaMainSet(cards){
   });
 
   // ---------------- Profile screen (Collector Level + progression stats) ----------------
+  // The case is ranked, not filtered: foil first, then rarity, then depth.
+  // Everything comes out of `collection`, so no save ever needs migrating.
+  function renderProfileCase(){
+    const host = $('#pf-case');
+    if(!host) return;
+    const fr = uiLang === 'fr';
+    const rankOf = function(c){
+      const i = RARITY_ORDER.indexOf(rarityKeyFor(c));
+      return i < 0 ? 0 : i;
+    };
+    let entries = [];
+    Object.keys(collection).forEach(function(k){
+      const e = collection[k];
+      if(!e || !e.card) return;
+      entries.push({ key:k, card:e.card, foil:(e.foilCount||0) > 0, qty:e.count||1 });
+    });
+    if(!entries.length){ host.hidden = true; host.innerHTML = ''; return; }
+    host.hidden = false;
+    entries.sort(function(a,b){
+      if(a.foil !== b.foil) return a.foil ? -1 : 1;
+      const d = rankOf(b.card) - rankOf(a.card);
+      if(d) return d;
+      return (b.qty||0) - (a.qty||0);
+    });
+    const total = entries.length;
+    const top = entries.slice(0, 5);
+    host.innerHTML = '<div class="pf-case-head">'
+        + '<span class="pf-case-k">' + (fr ? 'Sur l\'étagère' : 'On the shelf') + '</span>'
+        + '<span class="pf-case-n">' + total + (fr ? (total > 1 ? ' cartes' : ' carte') : (total > 1 ? ' cards' : ' card')) + '</span>'
+      + '</div>'
+      + '<div class="pf-case-row">'
+      + top.map(function(e){
+          const art = cardArt(e.card);
+          const rk  = rarityKeyFor(e.card);
+          return '<button class="pf-case-card rk-' + esc(rk) + (e.foil ? ' is-foil' : '') + '" type="button"'
+            + ' data-pfcase="' + esc(e.key) + '" title="' + esc(e.card.name || '') + '">'
+            + (art ? '<img src="' + art + '" alt="" loading="lazy" decoding="async">' : '')
+            + '<span class="pf-case-rk">' + esc(rarityAbbr(e.card)) + '</span>'
+            + (e.foil ? '<span class="pf-case-foil">FOIL</span>' : '')
+            + '</button>';
+        }).join('')
+      + '</div>';
+  }
+
   async function renderProfileScreen(){
     // The hero takes its theme and banner card from the showcase, so never
     // render it from a default that is still on its way from the server.
@@ -21942,6 +22005,7 @@ function classifyTlaMainSet(cards){
     $('#profile-stat-rares').textContent = raresPulledTotal;
     $('#profile-stat-badges').textContent = achievementsEarned() + '/' + achievementsTotal();
     renderDeepStats();
+    renderProfileCase();
 
     const unclaimed = unclaimedLevels();
     // Level rewards live on the Rewards screen now; Profile only advertises how

@@ -1,0 +1,505 @@
+/* ============================================================================
+   PACKDROP — PROFILE, "THE COLLECTOR'S CARD"
+   ----------------------------------------------------------------------------
+   A laminated collector's ID, not an account dashboard: cream card, red spine,
+   the avatar as a real card portrait, the name set like a nameplate, the level
+   pressed on as a stamp, XP as a printed rule, and a display case of five cards
+   taken off the shelf.
+
+     · .ls-hero  → the ID card (avatar, name, level, XP rule, wallet ledger)
+     · .stats-row → one ruled ledger band, not four competing boxes
+     · .pf-case  → five miniature cards, foil first, rarity next
+     · panels    → cream stock with ink rules, section labels in mono
+   ========================================================================== */
+
+:root{
+  --pfk-paper:#F6EEDC;
+  --pfk-paper-2:#E9D8B4;
+  --pfk-ink:#141319;
+  --pfk-ink-2:#1E1C26;
+  --pfk-red:#F0452F;
+  --pfk-gold:#FFC63D;
+  --pfk-teal:#1E7F76;
+  --pfk-disp:'Dela Gothic One','Fraunces',Georgia,serif;
+  --pfk-mono:'JetBrains Mono',ui-monospace,monospace;
+  --pfk-ui:'Inter',system-ui,sans-serif;
+}
+
+/* ============================== 1. THE ROOM ============================== */
+
+#app #profile-screen{
+  position:relative;
+  padding:14px 14px calc(96px + var(--tabbar-clearance));
+  overflow-x:hidden;
+  background:
+    radial-gradient(100% 42% at 50% -8%, rgba(240,69,47,.20), transparent 64%),
+    var(--pfk-ink);
+}
+#app #profile-screen::before{
+  content:''; position:absolute; inset:0;
+  background-image:url('./assets/design/halftone.svg');
+  background-size:10px 10px; opacity:.05; pointer-events:none; z-index:0;
+}
+#app #profile-screen > *{ position:relative; z-index:1; }
+
+@media (min-width:1100px){
+  body:has(#profile-screen.active) #app{ grid-template-columns:88px minmax(0,1fr) !important; }
+  body:has(#profile-screen.active) .desk-sidebar{ display:none !important; }
+}
+@media (min-width:700px) and (max-width:1099px){
+  body:has(#profile-screen.active) #app{ max-width:min(100%, 1100px); }
+}
+
+/* the screen's own title bar */
+#app #profile-screen > .binder-head{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  margin:0 0 12px;
+  padding:0;
+  background:none; border:0;
+}
+#app #profile-screen .binder-title{
+  font-family:var(--pfk-disp);
+  font-size:clamp(18px,4.6vw,24px);
+  line-height:1;
+  text-transform:uppercase;
+  color:var(--pfk-paper);
+}
+#app #profile-screen .title-sep{ opacity:.35; }
+#app #profile-screen .title-scope{
+  display:inline-block; margin-left:4px; padding:2px 6px 1px;
+  background:var(--pfk-red); color:var(--pfk-paper);
+  border-radius:3px;
+  font-family:var(--pfk-mono);
+  font-size:9px; letter-spacing:.1em;
+  vertical-align:middle;
+}
+#app #profile-screen .binder-title{ margin-right:auto; min-width:0; }
+#app #profile-screen .binder-head-actions{ display:flex; align-items:center; gap:6px; }
+/* ensureCosButton() injects a plain .btn here; it is the third tool, not a CTA */
+#app #profile-screen .cos-open.btn{
+  flex:0 0 auto;
+  width:auto;
+  min-width:0;
+  height:30px;
+  padding:0 9px;
+  margin:0;
+  background:transparent;
+  border:1.5px solid rgba(246,238,220,.3);
+  border-radius:6px;
+  box-shadow:none;
+  color:rgba(246,238,220,.85);
+  font-family:var(--pfk-mono);
+  font-size:8px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+  white-space:nowrap;
+}
+#app #profile-screen .pp-share-btn,
+#app #profile-screen .icon-gear{
+  height:30px;
+  padding:0 10px;
+  background:transparent;
+  border:1.5px solid rgba(246,238,220,.3);
+  border-radius:6px;
+  color:rgba(246,238,220,.85);
+  font-family:var(--pfk-mono);
+  font-size:8px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+}
+#app #profile-screen .icon-gear{ width:30px; padding:0; justify-content:center; font-size:12px; }
+
+/* ============================= 2. THE ID CARD ============================ */
+
+#app #profile-screen .pf-idwrap{
+  display:flex; flex-direction:column; gap:10px;
+  min-width:0;
+  margin:0 0 12px;
+}
+@media (min-width:900px){
+  #app #profile-screen > .pf-idwrap{ grid-column:1 / -1; }
+}
+#app #profile-screen .pf-idwrap{ grid-column:1 / -1; }
+
+#app #profile-screen .ls-hero{
+  position:relative;
+  margin:0 0 12px;
+  border-radius:12px;
+  border:3px solid var(--pfk-ink);
+  background:var(--pfk-paper);
+  box-shadow:5px 6px 0 rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.04);
+  overflow:hidden;
+  color:var(--pfk-ink);
+}
+/* the red spine */
+#app #profile-screen .ls-hero::before{
+  content:''; position:absolute; left:0; top:0; bottom:0; width:7px;
+  background:linear-gradient(180deg,var(--pfk-red),#B4281A);
+  z-index:3;
+}
+/* the punch hole, like a badge */
+#app #profile-screen .ls-hero::after{
+  content:''; position:absolute; left:15px; top:14px;
+  width:11px; height:11px; border-radius:50%;
+  background:var(--pfk-ink);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.9);
+  z-index:3;
+}
+
+#app #profile-screen .ls-hero-clip{
+  position:relative;
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/190px 190px,
+    linear-gradient(164deg,#FCF7EA,var(--pfk-paper) 58%,var(--pfk-paper-2));
+  background-blend-mode:multiply,normal;
+}
+/* Below 900 the card stacks; at >=900 the base sheet's flex row (identity |
+   wallet) is kept, so this only overrides the small screens. */
+@media (max-width:899px){
+  #app #profile-screen .ls-hero-clip{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:8px;
+    padding:14px 14px 12px 22px;
+  }
+}
+/* the banner card leaning out of the right edge */
+#app #profile-screen .ls-heroart{
+  position:absolute;
+  right:-26px; top:-14px;
+  width:150px; height:auto;
+  opacity:.9;
+  transform:rotate(9deg);
+  border-radius:6px;
+  box-shadow:-6px 8px 18px rgba(0,0,0,.35);
+  z-index:0;
+  pointer-events:none;
+}
+#app #profile-screen .ls-hero-main{ position:relative; z-index:1; min-width:0; }
+
+#app #profile-screen .ls-eyebrow{
+  font-family:var(--pfk-mono);
+  font-size:7px; font-weight:700; letter-spacing:.26em; text-transform:uppercase;
+  color:rgba(20,19,25,.42);
+  margin-bottom:4px;
+}
+
+#app #profile-screen .ls-hero-name{
+  display:flex; align-items:center; gap:9px;
+  min-width:0;
+}
+/* the avatar is a card portrait: 5:7, framed, with a foil edge */
+#app #profile-screen .pf-avatar{
+  position:relative;
+  flex:0 0 auto;
+  width:52px; height:52px;
+  border-radius:5px;
+  border:2px solid var(--pfk-ink);
+  background:var(--pfk-ink-2);
+  overflow:hidden;
+  box-shadow:2px 2px 0 rgba(0,0,0,.35);
+}
+#app #profile-screen .pf-avatar img{ width:100%; height:100%; object-fit:cover; display:block; }
+#app #profile-screen .pf-avatar-mono{
+  display:flex; align-items:center; justify-content:center;
+  width:100%; height:100%;
+  font-family:var(--pfk-disp);
+  font-size:22px; color:var(--pfk-paper);
+}
+#app #profile-screen .pf-avatar-edit{
+  position:absolute; right:1px; bottom:1px;
+  width:14px; height:14px;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--pfk-gold); color:var(--pfk-ink);
+  border-radius:3px;
+  font-size:8px;
+  opacity:.9;
+}
+#app #profile-screen #ls-player-name{
+  font-family:var(--pfk-disp);
+  font-size:clamp(19px,5.2vw,28px);
+  line-height:.96;
+  text-transform:uppercase;
+  letter-spacing:-.01em;
+  color:var(--pfk-ink);
+  min-width:0;
+  max-width:none;
+  overflow-wrap:anywhere;
+  line-height:.98;
+  /* the base stylesheet clips this to one line; a collector's name may wrap */
+  white-space:normal;
+  overflow:visible;
+  text-overflow:clip;
+}
+/* the base reserves 118px for the leaning card on every viewport */
+#app #profile-screen .ls-hero-main{ padding-right:64px; }
+@media (min-width:700px){ #app #profile-screen .ls-hero-main{ padding-right:130px; } }
+#app #profile-screen .ls-name-edit{
+  flex:0 0 auto;
+  width:22px; height:22px;
+  background:transparent;
+  border:1.5px solid rgba(20,19,25,.3);
+  border-radius:4px;
+  color:rgba(20,19,25,.55);
+  font-size:9px;
+}
+
+/* level: a stamp pressed under the name */
+#app #profile-screen .ls-hero-level{
+  display:inline-block;
+  margin:9px 0 0;
+  padding:2px 8px 1px;
+  background:var(--pfk-red);
+  color:var(--pfk-paper);
+  border:2px solid var(--pfk-ink);
+  border-radius:3px;
+  box-shadow:2px 2px 0 rgba(0,0,0,.3);
+  font-family:var(--pfk-disp);
+  font-size:12px; line-height:1.2;
+  text-transform:uppercase;
+  transform:rotate(-1.5deg);
+}
+#app #profile-screen .ls-hero-xp{
+  margin:8px 0 4px;
+  font-family:var(--pfk-mono);
+  font-size:8px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+  color:rgba(20,19,25,.5);
+}
+/* XP: a printed rule with tick marks, not a progress bar */
+#app #profile-screen .level-track{
+  position:relative;
+  height:10px;
+  background:
+    repeating-linear-gradient(90deg, rgba(20,19,25,.16) 0 1px, transparent 1px 10%),
+    rgba(20,19,25,.08);
+  border:1.5px solid var(--pfk-ink);
+  border-radius:2px;
+  overflow:hidden;
+}
+#app #profile-screen .level-fill{
+  height:100%;
+  background:linear-gradient(90deg,var(--pfk-red),#FF7043);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);
+}
+
+/* on a tablet the card has two halves: identity | ledger. At >=900 the base
+   sheet already lays this out (text left, wallet right) and is left alone. */
+@media (min-width:700px) and (max-width:899px){
+  #app #profile-screen .ls-hero-clip{
+    grid-template-columns:minmax(0,1fr) 200px;
+    align-items:start;
+    column-gap:18px;
+    padding:16px 18px 14px 24px;
+  }
+  #app #profile-screen .ls-wallet{
+    flex-direction:column;
+    gap:14px;
+    margin-top:0;
+    padding:2px 0 0 16px;
+    border-top:0;
+    border-left:1.5px dashed rgba(20,19,25,.25);
+  }
+}
+
+/* wallet: two ledger lines */
+#app #profile-screen .ls-wallet{
+  position:relative; z-index:1;
+  display:flex; gap:18px;
+  margin-top:10px;
+  padding-top:8px;
+  border-top:1.5px dashed rgba(20,19,25,.25);
+}
+#app #profile-screen .ls-wallet-num{
+  font-family:var(--pfk-mono);
+  font-weight:700;
+  font-size:17px; line-height:1;
+  color:var(--pfk-ink);
+  font-variant-numeric:tabular-nums;
+}
+#app #profile-screen .ls-wallet-lbl{
+  margin-top:2px;
+  font-family:var(--pfk-mono);
+  font-size:6.5px; font-weight:700; letter-spacing:.16em; text-transform:uppercase;
+  color:rgba(20,19,25,.5);
+}
+
+/* ============================= 3. THE LEDGER ============================ */
+
+#app #profile-screen .stats-row{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  margin:0 0 14px;
+  background:rgba(246,238,220,.05);
+  border:2px solid rgba(246,238,220,.16);
+  border-radius:8px;
+  overflow:hidden;
+}
+#app #profile-screen .stat-chip{
+  position:relative;
+  padding:9px 8px 8px;
+  text-align:left;
+}
+#app #profile-screen .stat-chip + .stat-chip{ border-left:1.5px solid rgba(246,238,220,.14); }
+#app #profile-screen .stat-chip .num{
+  font-family:var(--pfk-mono);
+  font-weight:700;
+  letter-spacing:-.02em;
+  font-size:clamp(15px,4vw,20px);
+  line-height:1;
+  color:var(--pfk-paper);
+  font-variant-numeric:tabular-nums;
+}
+#app #profile-screen .stat-chip .lbl{
+  margin-top:3px;
+  font-family:var(--pfk-mono);
+  font-size:6.5px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  color:rgba(246,238,220,.48);
+  line-height:1.25;
+}
+
+/* ============================ 4. THE DISPLAY CASE ======================== */
+
+#app #profile-screen .pf-case{
+  margin:0 0 14px;
+  padding:10px 10px 12px;
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/190px 190px,
+    linear-gradient(168deg,#FCF7EA,var(--pfk-paper) 60%,var(--pfk-paper-2));
+  background-blend-mode:multiply,normal;
+  color:var(--pfk-ink);
+  border:2px solid var(--pfk-ink);
+  border-radius:8px;
+  box-shadow:4px 5px 0 rgba(0,0,0,.5);
+}
+#app #profile-screen .pf-case[hidden]{ display:none; }
+@media (min-width:900px){
+  #app #profile-screen .pf-case{ margin-bottom:0; }
+}
+#app #profile-screen .pf-case-head{
+  display:flex; align-items:center; gap:8px;
+  margin:0 0 8px;
+}
+#app #profile-screen .pf-case-k{
+  font-family:var(--pfk-mono);
+  font-size:8px; font-weight:700; letter-spacing:.2em; text-transform:uppercase;
+  color:var(--pfk-ink);
+}
+#app #profile-screen .pf-case-n{
+  margin-left:auto;
+  font-family:var(--pfk-mono);
+  font-size:7px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+  color:rgba(20,19,25,.45);
+}
+#app #profile-screen .pf-case-head::after{ display:none; }
+
+#app #profile-screen .pf-case-row{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:6px;
+  max-width:760px;   /* five miniatures, not five posters */
+}
+#app #profile-screen .pf-case-card{
+  position:relative;
+  padding:0;
+  background:var(--pfk-ink-2);
+  border:1.5px solid var(--pfk-ink);
+  border-radius:4px;
+  overflow:visible;
+  aspect-ratio:5/7;
+  box-shadow:2px 2px 0 rgba(0,0,0,.35);
+  transition:transform .14s ease;
+}
+#app #profile-screen .pf-case-card:hover{ transform:translateY(-2px) rotate(-1deg); }
+#app #profile-screen .pf-case-card img{
+  width:100%; height:100%;
+  object-fit:cover;
+  border-radius:3px;
+  display:block;
+}
+#app #profile-screen .pf-case-card.is-foil{
+  box-shadow:2px 2px 0 rgba(0,0,0,.35), 0 0 0 1.5px var(--pfk-gold);
+}
+#app #profile-screen .pf-case-rk{
+  position:absolute; left:-3px; bottom:-6px;
+  padding:1px 4px 0;
+  background:var(--pfk-ink);
+  color:var(--pfk-paper);
+  border-radius:2px;
+  font-family:var(--pfk-mono);
+  font-size:6px; font-weight:700; letter-spacing:.08em;
+}
+#app #profile-screen .pf-case-foil{
+  position:absolute; right:-3px; top:-5px;
+  padding:1px 4px 0;
+  background:var(--pfk-gold);
+  color:var(--pfk-ink);
+  border-radius:2px;
+  font-family:var(--pfk-mono);
+  font-size:5.5px; font-weight:700; letter-spacing:.1em;
+  transform:rotate(3deg);
+}
+
+/* ============================== 5. PANELS =============================== */
+
+#app #profile-screen .ls-rewards-entry{
+  display:flex; align-items:center; gap:9px;
+  width:100%;
+  margin:0 0 12px;
+  padding:10px 12px;
+  background:var(--pfk-red);
+  color:var(--pfk-paper);
+  border:2px solid var(--pfk-ink);
+  border-radius:8px;
+  box-shadow:3px 4px 0 rgba(0,0,0,.5);
+  text-align:left;
+}
+#app #profile-screen .lre-ic{ font-size:13px; }
+#app #profile-screen .lre-label{
+  font-family:var(--pfk-mono);
+  font-size:9px; font-weight:700; letter-spacing:.16em; text-transform:uppercase;
+}
+#app #profile-screen .lre-count{
+  margin-left:6px;
+  padding:1px 6px;
+  background:var(--pfk-ink); color:var(--pfk-gold);
+  border-radius:3px;
+  font-family:var(--pfk-mono);
+  font-size:8px; font-weight:700;
+}
+#app #profile-screen .lre-arrow{ margin-left:auto; font-size:15px; opacity:.8; }
+
+#app #profile-screen .ls-section-title{
+  margin:14px 0 7px;
+  font-family:var(--pfk-mono);
+  font-size:8.5px; font-weight:700; letter-spacing:.2em; text-transform:uppercase;
+  color:var(--pfk-gold);
+  display:flex; align-items:center; gap:8px;
+}
+#app #profile-screen .ls-section-title::after{
+  content:''; flex:1 1 auto; height:1.5px;
+  background:linear-gradient(90deg, rgba(255,198,61,.6), rgba(255,198,61,.04));
+}
+#app #profile-screen .ls-panel{
+  padding:12px;
+  background:rgba(246,238,220,.045);
+  border:1.5px solid rgba(246,238,220,.16);
+  border-radius:9px;
+  color:var(--pfk-paper);
+}
+#app #profile-screen .ls-ratios{ display:flex; flex-wrap:wrap; gap:8px 14px; margin-top:10px; }
+#app #profile-screen .ls-sets{ display:flex; flex-direction:column; gap:9px; }
+
+/* =============================== 6. PHONE =============================== */
+
+@media (max-width:519px){
+  #app #profile-screen{ padding:12px 10px calc(96px + var(--tabbar-clearance)); }
+  #app #profile-screen .ls-hero-clip{ padding:12px 12px 10px 20px; }
+  #app #profile-screen .ls-heroart{ width:104px; right:-24px; top:-10px; opacity:.55; }
+  #app #profile-screen .pf-avatar{ width:46px; height:46px; }
+  #app #profile-screen #ls-player-name{ font-size:20px; }
+  #app #profile-screen .stat-chip{ padding:8px 6px 7px; }
+  #app #profile-screen .stat-chip .lbl{ font-size:6px; letter-spacing:.08em; }
+  #app #profile-screen .pf-case{ padding:9px 9px 11px; }
+  #app #profile-screen .pf-case-row{ gap:5px; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  #app #profile-screen .pf-case-card{ transition:none !important; }
+  #app #profile-screen .pf-case-card:hover{ transform:none; }
+}

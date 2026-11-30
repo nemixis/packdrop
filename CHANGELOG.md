@@ -5,6 +5,13 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
 ## Unreleased — playtest build
 
 ### Changed
+- **Profile — "the collector's card"**: the account panel is now a laminated ID
+  card (cream stock, red spine, punched hole, level pressed on as a stamp, XP as
+  a printed rule, wallet as a ledger) with a display case of five cards under it —
+  foil first, then rarity, taken from the save and opening the usual card sheet.
+  The four stat boxes became one ruled ledger band. Presentation only; the
+  renderers, the save and the progression maths are untouched. Spec:
+  `docs/profile-identity.md`.
 - **Atelier — "the workshop"**: the personalisation store rebuilt as a bench in a
   back room. Pegboard wall, the mascot standing at a cream bench with the
   station's lead, two station plates instead of tabs, and every catalogue item
