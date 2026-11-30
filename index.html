@@ -48,6 +48,7 @@
 <link rel="stylesheet" href="./binder.css">
 <link rel="stylesheet" href="./rewards.css">
 <link rel="stylesheet" href="./exchange.css">
+<link rel="stylesheet" href="./atelier.css">
 </head>
 <body>
 <div id="auth-screen">
@@ -509,17 +510,29 @@
   <!-- The Atelier: personalisation store. Replaces the grading mini-game, which
        is parked — see docs/atelier-standby.md. -->
   <div class="screen" id="atelier-shop">
-    <header class="binder-head">
-      <h1 class="binder-title">The Atelier // <span id="shop-scope">Profile</span></h1>
-      <div class="binder-actions">
-        <span class="at-bal"><i>◈</i><span id="shop-bal">0</span></span>
+    <header class="at-head">
+      <span class="at-kicker">Atelier <b class="jp">アトリエ</b></span>
+      <h1 class="at-title">The Atelier <span class="at-scope" id="shop-scope">Profile</span></h1>
+      <div class="at-wallet" title="Varnish">
+        <span class="at-wallet-k">Varnish</span>
+        <span class="at-wallet-v"><span id="shop-bal">0</span><i>◈</i></span>
       </div>
     </header>
-    <div class="at-tabs" id="shop-tabs" role="tablist">
-      <button class="at-tab is-on" data-shop-kind="profile" role="tab" aria-selected="true">Profile</button>
-      <button class="at-tab" data-shop-kind="binder" role="tab" aria-selected="false">Binders</button>
+    <!-- The bench. The mascot runs this room; the line under it is the lead
+         text renderShop() already writes. -->
+    <div class="at-bench">
+      <img class="at-bench-mascot" src="./assets/design/mascot.webp" alt="">
+      <p class="at-bench-txt at-lead" id="shop-lead"></p>
+      <span class="at-bench-peg" aria-hidden="true"></span>
     </div>
-    <p class="at-lead" id="shop-lead"></p>
+    <div class="at-tabs" id="shop-tabs" role="tablist">
+      <button class="at-tab is-on" data-shop-kind="profile" role="tab" aria-selected="true">
+        <span class="at-tab-k">Station 01</span><span class="at-tab-n">Profile</span>
+      </button>
+      <button class="at-tab" data-shop-kind="binder" role="tab" aria-selected="false">
+        <span class="at-tab-k">Station 02</span><span class="at-tab-n">Binders</span>
+      </button>
+    </div>
     <div class="at-grid" id="shop-grid"></div>
     <p class="at-empty" id="shop-empty" hidden></p>
   </div>
@@ -1756,22 +1769,28 @@
         act = '<button class="at-buy" data-shop-buy="' + esc(it.id) + '"' + (shards < it.price ? ' disabled' : '') + '>'
             + (fr?'Acheter':'Buy') + '</button>';
       }
-      return '<div class="at-card' + (worn?' is-on':'') + '">'
+      return '<article class="at-card' + (worn?' is-on':'') + (owned?' is-owned':'') + '">'
+        + '<div class="at-plate">'
         + (isName
             ? '<div class="at-swatch at-swatch-name" style="color:' + esc(pl.color) + '">Aa</div>'
             : '<div class="at-swatch" style="background:' + sw + '"></div>')
+        + '<span class="at-pin" aria-hidden="true"></span>'
+        + '</div>'
+        + '<div class="at-body">'
         + '<div class="at-name">' + esc(nm) + '</div>'
         + '<div class="at-blurb">' + esc(bl) + '</div>'
+        + '</div>'
         + '<div class="at-foot"><span class="at-price">'
-        + (owned ? '' : '◈ ' + it.price)
-        + '</span>' + act + '</div></div>';
+        + (owned ? '' : '<i class="at-cur">◈</i>' + it.price)
+        + '</span>' + act + '</div></article>';
     };
     const groups = {};
     items.forEach(function(it){ (groups[it.slot] = groups[it.slot] || []).push(it); });
     const slots = Object.keys(groups).sort(function(a,b){ return (ORDER[a]||9) - (ORDER[b]||9); });
     grid.innerHTML = slots.map(function(slot){
       const cards = groups[slot].sort(function(a,b){ return a.price - b.price; }).map(cardOf).join('');
-      return '<section class="at-group"><h3 class="at-gtitle">' + esc(LABEL[slot] || slot) + '</h3>'
+      return '<section class="at-group"><h3 class="at-gtitle"><i>' + esc(LABEL[slot] || slot) + '</i>'
+        + '<span>' + groups[slot].length + '</span></h3>'
         + '<div class="at-cards">' + cards + '</div></section>';
     }).join('');
     if(empty){
@@ -1780,6 +1799,13 @@
       empty.textContent = none ? (fr ? 'Rien ici pour le moment.' : 'Nothing here yet.') : '';
     }
   }
+
+  // Debug hook: the catalogue comes from the server, so a design pass (or a
+  // console) needs a way to put specimens on the bench. Writes shopCat only.
+  window.__pdAtelier = {
+    seed: function(payload){ shopCat = payload; try{ renderShop(); }catch(e){ console.warn(e); } },
+    read: function(){ return shopCat; }
+  };
 
   async function buyCosmetic(id, btn){
     if(!sb || !currentUserId){ return; }

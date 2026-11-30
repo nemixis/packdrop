@@ -5,6 +5,12 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
 ## Unreleased — playtest build
 
 ### Changed
+- **Atelier — "the workshop"**: the personalisation store rebuilt as a bench in a
+  back room. Pegboard wall, the mascot standing at a cream bench with the
+  station's lead, two station plates instead of tabs, and every catalogue item
+  pinned up as a specimen (board, brass pin, sample, price tag) with `Worn` as a
+  red stamp and `Owned` as an ink outline. Nothing about the catalogue, its
+  prices or the buy RPC changed. Spec: `docs/atelier-shop-redesign.md`.
 - **Exchange — "the trading counter"**: the marketplace rebuilt in the shop's own
   visual language instead of a product grid. Cream listings with a torn price tag
   hanging off the artwork, the seller printed under the name, rarity/print tags,

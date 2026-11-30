@@ -1,0 +1,434 @@
+/* ============================================================================
+   PACKDROP — ATELIER, "THE WORKSHOP"
+   ----------------------------------------------------------------------------
+   The room where the cards get dressed. Not a store grid: a bench with two
+   stations, a pegboard behind it, sample plates pinned up with brass pins, and
+   a hand-written price tag on each one.
+
+     · bench light: warm amber over ink, pegboard dots, one shelf line
+     · the mascot stands at the left of the bench and introduces the station
+     · Station 01 / Station 02 are physical plates, not tabs
+     · each item is a specimen: plate → pinned sample → name → price tag
+     · Worn is a red stamp pressed over the corner; Owned is an ink outline
+   ========================================================================== */
+
+:root{
+  --atk-paper:#F6EEDC;
+  --atk-paper-2:#E9D8B4;
+  --atk-ink:#141319;
+  --atk-ink-2:#201D1A;
+  --atk-red:#F0452F;
+  --atk-gold:#FFC63D;
+  --atk-brass:#C08A3E;
+  --atk-wood:#2A2118;
+  --atk-disp:'Dela Gothic One','Fraunces',Georgia,serif;
+  --atk-mono:'JetBrains Mono',ui-monospace,monospace;
+  --atk-ui:'Inter',system-ui,sans-serif;
+}
+
+/* ============================== 1. THE ROOM ============================== */
+
+#app #atelier-shop{
+  position:relative;
+  background:
+    radial-gradient(90% 40% at 50% -6%, rgba(255,198,61,.20), transparent 66%),
+    radial-gradient(120% 60% at 50% 104%, rgba(42,33,24,.9), transparent 70%),
+    var(--atk-ink);
+  color:var(--atk-paper);
+  padding:14px 14px calc(96px + var(--tabbar-clearance));
+  overflow-x:hidden;
+}
+/* pegboard: the halftone grid, hung behind everything */
+#app #atelier-shop::before{
+  content:''; position:absolute; inset:0;
+  background-image:url('./assets/design/halftone.svg');
+  background-size:11px 11px;
+  opacity:.07;
+  pointer-events:none;
+  z-index:0;
+}
+/* the shelf the bench sits on: a brass rule under its shadow, not a page-wide
+   line (an absolutely-placed line landed across the station plates at 1440) */
+#app #atelier-shop .at-bench{
+  box-shadow:
+    4px 5px 0 rgba(0,0,0,.5),
+    0 12px 0 -7px rgba(192,138,62,.55),
+    0 22px 30px -18px rgba(0,0,0,.6);
+}
+#app #atelier-shop > *{ position:relative; z-index:1; }
+
+@media (min-width:1100px){
+  body:has(#atelier-shop.active) #app{ grid-template-columns:88px minmax(0,1fr) !important; }
+  body:has(#atelier-shop.active) .desk-sidebar{ display:none !important; }
+}
+@media (min-width:700px) and (max-width:1099px){
+  body:has(#atelier-shop.active) #app{ max-width:min(100%, 1200px); }
+}
+
+#app #atelier-shop .at-grid,
+#app #atelier-shop .at-head,
+#app #atelier-shop .at-bench,
+#app #atelier-shop .at-tabs{ width:100%; max-width:1240px; margin-inline:auto; }
+
+/* ============================== 2. THE SIGN ============================== */
+
+#app #atelier-shop .at-head{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:start;
+  gap:4px 10px;
+  margin-bottom:10px;
+}
+#app #atelier-shop .at-kicker{
+  grid-column:1;
+  display:block;
+  font-family:var(--atk-mono);
+  font-size:8px; font-weight:700; letter-spacing:.22em; text-transform:uppercase;
+  color:var(--atk-gold);
+}
+#app #atelier-shop .at-kicker .jp{
+  font-family:var(--atk-disp) !important;
+  font-size:1.25em; letter-spacing:.06em; text-transform:none;
+  vertical-align:-1px;
+}
+#app #atelier-shop .at-title{
+  grid-column:1;
+  margin:2px 0 0;
+  font-family:var(--atk-disp);
+  font-size:clamp(24px,6.4vw,36px);
+  line-height:.95;
+  text-transform:uppercase;
+  color:var(--atk-paper);
+  white-space:nowrap;
+}
+#app #atelier-shop .at-title .at-scope{
+  display:inline-block;
+  margin-left:8px;
+  padding:3px 7px 2px;
+  background:var(--atk-gold);
+  color:var(--atk-ink);
+  border-radius:3px;
+  font-family:var(--atk-mono);
+  font-size:9px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  vertical-align:middle;
+}
+
+/* the wallet: a brass ring tag */
+#app #atelier-shop .at-wallet{
+  grid-column:2; grid-row:1 / span 2;
+  display:flex; flex-direction:column; align-items:flex-end; gap:1px;
+  padding:6px 10px 5px;
+  background:var(--atk-paper);
+  color:var(--atk-ink);
+  border:2px solid var(--atk-ink);
+  border-radius:4px;
+  box-shadow:3px 3px 0 rgba(0,0,0,.55);
+  transform:rotate(2deg);
+  transform-origin:right center;
+  margin-right:3px;
+}
+#app #atelier-shop .at-wallet-k{
+  font-family:var(--atk-mono);
+  font-size:6.5px; font-weight:700; letter-spacing:.2em; text-transform:uppercase;
+  color:rgba(20,19,25,.5);
+}
+#app #atelier-shop .at-wallet-v{
+  font-family:var(--atk-disp);
+  font-size:16px; line-height:1;
+  color:var(--atk-red);
+  font-variant-numeric:tabular-nums;
+}
+#app #atelier-shop .at-wallet-v i{ font-size:9px; font-style:normal; opacity:.75; }
+
+/* ============================== 3. THE BENCH ============================= */
+
+#app #atelier-shop .at-bench{
+  display:grid;
+  grid-template-columns:64px minmax(0,1fr);
+  align-items:center;
+  gap:10px;
+  margin:0 0 12px;
+  padding:10px 12px 10px 10px;
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/180px 180px,
+    linear-gradient(168deg,#FBF5E6,var(--atk-paper) 58%,var(--atk-paper-2));
+  background-blend-mode:multiply,normal;
+  color:var(--atk-ink);
+  border:2px solid var(--atk-ink);
+  border-radius:8px;
+  box-shadow:4px 5px 0 rgba(0,0,0,.5);
+}
+#app #atelier-shop .at-bench-mascot{
+  width:64px; height:64px;
+  object-fit:contain;
+  filter:drop-shadow(0 3px 0 rgba(0,0,0,.18));
+}
+#app #atelier-shop .at-bench-txt{
+  margin:0;
+  min-width:0;
+  font-family:var(--atk-ui);
+  font-size:11.5px; line-height:1.45;
+  color:rgba(20,19,25,.72);
+}
+#app #atelier-shop .at-bench-peg{
+  display:none;
+}
+/* desktop: the bench is wider and the mascot bigger */
+@media (min-width:900px){
+  #app #atelier-shop .at-bench{
+    grid-template-columns:88px minmax(0,1fr);
+    padding:12px 16px 12px 12px;
+  }
+  #app #atelier-shop .at-bench-mascot{ width:88px; height:88px; }
+  #app #atelier-shop .at-bench-txt{ font-size:13px; max-width:70ch; }
+}
+
+/* ============================ 4. THE STATIONS =========================== */
+
+#app #atelier-shop .at-tabs{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin:0 0 14px;
+}
+/* on a wide bench they are two signs hung on the wall, not a full-width bar */
+@media (min-width:900px){
+  #app #atelier-shop .at-tabs{
+    grid-template-columns:repeat(2, minmax(0, 300px));
+    justify-content:start;
+  }
+  #app #atelier-shop .at-tab{ padding:9px 14px 10px; }
+  #app #atelier-shop .at-tab-n{ font-size:17px; }
+}
+#app #atelier-shop .at-tab{
+  display:flex; flex-direction:column; align-items:flex-start; gap:2px;
+  padding:8px 12px 9px;
+  background:rgba(246,238,220,.04);
+  color:rgba(246,238,220,.62);
+  border:2px solid rgba(246,238,220,.18);
+  border-radius:8px;
+  text-align:left;
+  transition:transform .14s ease, box-shadow .14s ease;
+}
+#app #atelier-shop .at-tab-k{
+  font-family:var(--atk-mono);
+  font-size:6.5px; font-weight:700; letter-spacing:.2em; text-transform:uppercase;
+  color:var(--atk-brass);
+}
+#app #atelier-shop .at-tab-n{
+  font-family:var(--atk-disp);
+  font-size:15px; line-height:1.1;
+  text-transform:uppercase;
+  color:inherit;
+}
+#app #atelier-shop .at-tab.is-on{
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/180px 180px,
+    linear-gradient(160deg,#FFD86B,var(--atk-gold) 62%,#E9A81F);
+  background-blend-mode:multiply,normal;
+  color:var(--atk-ink);
+  border-color:var(--atk-ink);
+  box-shadow:3px 3px 0 rgba(0,0,0,.55);
+}
+#app #atelier-shop .at-tab.is-on .at-tab-k{ color:rgba(20,19,25,.55); }
+
+/* ============================ 5. THE SPECIMENS ========================== */
+
+#app #atelier-shop .at-grid{
+  display:flex; flex-direction:column; gap:18px;
+}
+
+#app #atelier-shop .at-group{ display:flex; flex-direction:column; gap:9px; }
+/* the shelf label: a painted rule with the slot name hung on it */
+#app #atelier-shop .at-gtitle{
+  display:flex; align-items:center; gap:8px;
+  margin:0;
+  font-family:var(--atk-mono);
+  font-size:9px; font-weight:700; letter-spacing:.18em; text-transform:uppercase;
+  color:var(--atk-paper);
+}
+#app #atelier-shop .at-gtitle i{
+  font-style:normal;
+  padding:2px 7px 1px;
+  background:var(--atk-ink-2);
+  border:1.5px solid rgba(246,238,220,.28);
+  border-radius:3px;
+}
+#app #atelier-shop .at-gtitle span{
+  display:inline-flex; align-items:center; justify-content:center;
+  min-width:17px; height:17px; padding:0 4px;
+  background:var(--atk-brass);
+  color:var(--atk-ink);
+  border-radius:9px;
+  font-size:8px;
+}
+#app #atelier-shop .at-gtitle::after{
+  content:''; flex:1 1 auto; height:2px;
+  background:linear-gradient(90deg, rgba(192,138,62,.65), rgba(192,138,62,.05));
+}
+
+#app #atelier-shop .at-cards{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+@media (min-width:620px){ #app #atelier-shop .at-cards{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (min-width:1000px){ #app #atelier-shop .at-cards{ grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; } }
+@media (min-width:1320px){ #app #atelier-shop .at-cards{ grid-template-columns:repeat(5,minmax(0,1fr)); } }
+
+/* the specimen: a board, a pin, a sample, a tag */
+#app #atelier-shop .at-card{
+  position:relative;
+  display:flex; flex-direction:column;
+  padding:8px 8px 9px;
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/180px 180px,
+    linear-gradient(170deg,#FBF5E6,var(--atk-paper) 56%,var(--atk-paper-2));
+  background-blend-mode:multiply,normal;
+  color:var(--atk-ink);
+  border:2px solid var(--atk-ink);
+  border-radius:8px;
+  box-shadow:3px 4px 0 rgba(0,0,0,.5);
+  transition:transform .15s ease, box-shadow .15s ease;
+}
+#app #atelier-shop .at-card:hover{ transform:translateY(-3px); box-shadow:4px 8px 0 rgba(0,0,0,.45); }
+
+#app #atelier-shop .at-plate{
+  position:relative;
+  padding:6px;
+  background:rgba(20,19,25,.06);
+  border:1.5px solid rgba(20,19,25,.25);
+  border-radius:4px;
+}
+#app #atelier-shop .at-swatch{
+  position:relative;
+  height:74px;
+  border-radius:3px;
+  border:1.5px solid var(--atk-ink);
+  background:#14141c;
+  overflow:hidden;
+}
+@media (min-width:1000px){ #app #atelier-shop .at-swatch{ height:86px; } }
+#app #atelier-shop .at-swatch-name{
+  display:flex; align-items:center; justify-content:center;
+  background:var(--atk-paper);
+  font-family:var(--atk-disp);
+  font-size:30px; line-height:1;
+  letter-spacing:-.02em;
+}
+/* the brass pin */
+#app #atelier-shop .at-pin{
+  position:absolute; top:1px; left:50%;
+  width:9px; height:9px; margin-left:-4.5px;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #FFE9A8, var(--atk-brass) 62%, #6B4A1D);
+  border:1px solid rgba(20,19,25,.6);
+  box-shadow:0 1px 2px rgba(0,0,0,.5);
+}
+
+#app #atelier-shop .at-body{
+  display:flex; flex-direction:column; gap:3px;
+  padding:8px 2px 0;
+  min-width:0;
+}
+#app #atelier-shop .at-name{
+  font-family:var(--atk-ui);
+  font-size:12.5px; font-weight:800; line-height:1.2;
+  color:var(--atk-ink);
+}
+#app #atelier-shop .at-blurb{
+  font-family:var(--atk-ui);
+  font-size:10px; line-height:1.35;
+  color:rgba(20,19,25,.6);
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+
+#app #atelier-shop .at-foot{
+  display:flex; align-items:center; gap:6px;
+  margin-top:auto;
+  padding-top:9px;
+}
+#app #atelier-shop .at-price{
+  font-family:var(--atk-disp);
+  font-size:13px; line-height:1;
+  color:var(--atk-red);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+#app #atelier-shop .at-price .at-cur{
+  /* the display face has no ◆/◈ in it: the mark stays in the mono face */
+  font-family:var(--atk-mono);
+  font-style:normal; font-size:9px; margin-right:3px; opacity:.8;
+  vertical-align:1px;
+}
+#app #atelier-shop .at-wallet-v i{ font-family:var(--atk-mono); }
+#app #atelier-shop .at-buy{
+  margin-left:auto;
+  height:28px; padding:0 12px;
+  background:var(--atk-red); color:var(--atk-paper);
+  border:2px solid var(--atk-ink);
+  border-radius:5px;
+  box-shadow:2px 2px 0 rgba(0,0,0,.4);
+  font-family:var(--atk-mono);
+  font-size:8.5px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  white-space:nowrap;
+}
+#app #atelier-shop .at-buy:active{ transform:translate(1px,1px); box-shadow:1px 1px 0 rgba(0,0,0,.4); }
+#app #atelier-shop .at-buy[disabled]{
+  background:rgba(20,19,25,.1); color:rgba(20,19,25,.38);
+  border-color:rgba(20,19,25,.28); box-shadow:none;
+}
+
+/* state stamps */
+#app #atelier-shop .at-state{
+  margin-left:auto;
+  padding:2px 7px 1px;
+  border:1.5px solid rgba(20,19,25,.45);
+  border-radius:3px;
+  font-family:var(--atk-mono);
+  font-size:7.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
+  color:rgba(20,19,25,.62);
+  transform:rotate(-2deg);
+}
+#app #atelier-shop .at-state.is-on{
+  background:var(--atk-red);
+  border-color:var(--atk-ink);
+  color:var(--atk-paper);
+  transform:rotate(-4deg);
+}
+#app #atelier-shop .at-card.is-on{ box-shadow:4px 5px 0 rgba(240,69,47,.35); }
+#app #atelier-shop .at-card.is-on .at-plate{ background:rgba(240,69,47,.1); border-color:rgba(240,69,47,.5); }
+
+#app #atelier-shop .at-empty{
+  margin:0;
+  padding:34px 18px;
+  text-align:center;
+  font-family:var(--atk-mono);
+  font-size:10px; letter-spacing:.1em; text-transform:uppercase;
+  color:rgba(246,238,220,.55);
+  border:2px dashed rgba(246,238,220,.18);
+  border-radius:10px;
+}
+
+/* =============================== 6. PHONE =============================== */
+
+@media (max-width:519px){
+  #app #atelier-shop{ padding:12px 10px calc(96px + var(--tabbar-clearance)); }
+  #app #atelier-shop .at-title{ font-size:22px; }
+  #app #atelier-shop .at-bench{ grid-template-columns:54px minmax(0,1fr); gap:9px; padding:9px 10px; }
+  #app #atelier-shop .at-bench-mascot{ width:54px; height:54px; }
+  #app #atelier-shop .at-bench-txt{ font-size:10.5px; }
+  #app #atelier-shop .at-tab{ padding:7px 9px 8px; }
+  #app #atelier-shop .at-tab-n{ font-size:13px; }
+  #app #atelier-shop .at-swatch{ height:64px; }
+  #app #atelier-shop .at-name{ font-size:11.5px; }
+  #app #atelier-shop .at-blurb{ display:none; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  #app #atelier-shop .at-card,
+  #app #atelier-shop .at-tab,
+  #app #atelier-shop .at-buy{ transition:none !important; }
+  #app #atelier-shop .at-card:hover{ transform:none; }
+}
