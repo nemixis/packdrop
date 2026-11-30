@@ -5,6 +5,14 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
 ## Unreleased — playtest build
 
 ### Changed
+- **Leaderboard — "the arena board"**: the ranking is an arcade scoreboard now.
+  A red glow over three placards, #1 lifted and ringed in gold on a red step,
+  #2 silver, #3 bronze; underneath, a scored board with the rank numeral in its
+  own tab, the player line and the score at the edge. Your own row is red with a
+  taped rank, and when your rank is off the page a pinned bar carries it. Also
+  fixed two base-sheet traps: the tab row was rendering 4px tall (clipped), and
+  at >=900 the podium and the list were being laid out as two side-by-side
+  columns. Presentation only. Spec: `docs/leaderboard-arena.md`.
 - **Profile — "the collector's card"**: the account panel is now a laminated ID
   card (cream stock, red spine, punched hole, level pressed on as a stamp, XP as
   a printed rule, wallet as a ledger) with a display case of five cards under it —

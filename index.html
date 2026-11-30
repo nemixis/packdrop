@@ -50,6 +50,7 @@
 <link rel="stylesheet" href="./exchange.css">
 <link rel="stylesheet" href="./atelier.css">
 <link rel="stylesheet" href="./profile.css">
+<link rel="stylesheet" href="./leaderboard.css">
 </head>
 <body>
 <div id="auth-screen">
@@ -22949,6 +22950,12 @@ function classifyTlaMainSet(cards){
       }
     }
   }
+
+  // Debug hook: the ranking is server-side. Writes LB.data and repaints, nothing else.
+  window.__pdLeaderboard = {
+    seed: function(data){ LB.data = data; try{ paintLeaderboard(); }catch(e){ console.warn(e); } },
+    read: function(){ return LB.data; }
+  };
 
   async function renderLeaderboard(force){
     const fr = uiLang === 'fr';
