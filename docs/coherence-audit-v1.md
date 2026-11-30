@@ -54,6 +54,26 @@ the `Sign up` control rendered as a ~30×30 filled box with clipped text. Both
 now use the collector's-card grammar: cream stock card with an ink rule, mono
 labels, one red slab, and the switch rendered as an underlined link.
 
+## The sign-in wall (added after review)
+
+Behind the sign-in card the surface is now a binder page drifting past: three
+rows of sleeve pockets, alternating direction, carrying eight local Pokémon
+scans and six MTG thumbnails from Scryfall's CDN, with empty pockets that state
+what PackDrop is ("Open a booster / 5 cards · real drop odds", "Build your
+binder", "Trade cards"). Built by `boot.js` (it needs nothing from the game
+closure beyond the saved UI language, read-only) and animated in `chrome.css`
+with one `translateX` keyframe per row — no JavaScript per frame.
+
+- The rows travel **left to right**; the middle row runs the other way so the
+  wall reads as one page moving past rather than three independent tickers.
+- Two identical sequences per row and a `-50%` slide, so the loop has no seam.
+- A radial veil (`.84` centre → transparent) keeps the cream card the subject.
+- `prefers-reduced-motion: reduce` stops the drift and leaves the wall still.
+- Cost: 14 unique images (~300 KB, lazy + `fetchpriority=low`), 32 pockets of
+  DOM, transform-only animation with `will-change`.
+- A dead image URL leaves its pocket empty, which is the same object the tips
+  use — the wall degrades to "empty binder page", never to a hole.
+
 ## Deliberately not changed
 
 - **The MAGIC / POKÉMON switcher** looked like a dark slab beside the cream

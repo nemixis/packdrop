@@ -352,7 +352,97 @@
 #auth-screen .bd-back{ color:var(--cx-paper); }
 
 
+/* ===================== 10. THE SIGN-IN BINDER WALL ===================== */
+/* Behind the sign-in card: a big binder page drifting past the counter. Three
+   rows of sleeve pockets holding real cards from both games, with empty pockets
+   that say what PackDrop is. Built by boot.js (#auth-binder); animated here so
+   it costs no JavaScript per frame. */
+
+#auth-screen{ overflow:hidden; }
+#auth-binder{
+  position:absolute; inset:-14% -10%;
+  z-index:0; pointer-events:none;
+  transform:rotate(-2.6deg) scale(1.06);
+  overflow:hidden;
+  opacity:.72;
+  filter:saturate(.92) contrast(.98);
+}
+.ab-rail{
+  position:absolute; left:0;
+  display:flex; width:max-content;
+  animation:ab-slide var(--ab-dur, 80s) linear infinite;
+  will-change:transform;
+}
+.ab-rev{ animation-direction:reverse; }
+.ab-rail:nth-child(1){ top:5%; }
+.ab-rail:nth-child(2){ top:38%; }
+.ab-rail:nth-child(3){ top:71%; }
+.ab-seq{ display:flex; gap:clamp(10px,1.1vw,18px); padding-right:clamp(10px,1.1vw,18px); }
+/* the page travels left to right; the alternating rows run the other way so the
+   wall reads as one binder drifting past instead of three tickers */
+@keyframes ab-slide{
+  from{ transform:translateX(-50%); }
+  to{ transform:translateX(0); }
+}
+
+/* a pocket: cream sleeve, ink rule, the same hard offset shadow as the shop */
+.ab-slot{
+  flex:0 0 auto;
+  width:clamp(92px, 9vw, 134px);
+  aspect-ratio:5/7;
+  border-radius:4px;
+  border:2px solid var(--cx-ink);
+  /* a POCKET, not a tile: the card sits inside a cream margin, the way a card
+     sits in a binder page */
+  padding:7px;
+  background:linear-gradient(160deg,#FFFCF2,var(--cx-paper) 58%,var(--cx-paper-2));
+  box-shadow:4px 5px 0 rgba(0,0,0,.45);
+  overflow:hidden;
+  position:relative;
+}
+.ab-slot img{
+  width:100%; height:100%; object-fit:cover; display:block;
+  border-radius:2px;
+  box-shadow:0 0 0 1.5px rgba(20,19,25,.55);
+}
+/* an empty pocket explains the game instead of showing a hole */
+.ab-tip{
+  display:flex; flex-direction:column; justify-content:flex-end; gap:3px;
+  padding:10px 9px;
+  border-style:dashed;
+  border-color:rgba(20,19,25,.55);
+  box-shadow:none;
+  font-family:var(--cx-mono);
+}
+.ab-tip b{
+  font-size:8.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--cx-ink); line-height:1.2;
+}
+.ab-tip i{
+  font-style:normal; font-size:7.5px; line-height:1.25;
+  color:rgba(20,19,25,.62);
+}
+/* the room darkens toward the middle so the cream card stays the subject */
+#auth-binder::after{
+  content:''; position:absolute; inset:0;
+  background:
+    radial-gradient(54% 40% at 50% 46%, rgba(20,19,25,.84), rgba(20,19,25,.50) 58%, rgba(20,19,25,0) 84%),
+    linear-gradient(180deg, rgba(20,19,25,.34), transparent 18% 82%, rgba(20,19,25,.34));
+  pointer-events:none;
+}
+#auth-screen .auth-box,
+#account-nudge-overlay .auth-box{ position:relative; z-index:2; }
+
+@media (max-width:600px){
+  #auth-binder{ inset:-12% -18%; opacity:.62; }
+  .ab-slot{ width:74px; }
+  .ab-tip b{ font-size:7.5px; }
+  .ab-tip i{ font-size:6.5px; }
+}
 @media (prefers-reduced-motion:reduce){
+  .ab-rail{ animation:none !important; }
   #app #binders-screen .new-binder-tile:hover,
   #app #profile-screen .ls-rewards-entry:hover{ transform:none; }
 }
+
+

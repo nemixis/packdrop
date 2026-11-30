@@ -237,3 +237,90 @@
     }catch(_){ done(false); }
   });
 })();
+
+/* ---- the sign-in screen's binder wall -----------------------------------
+   A big binder page drifting behind the sign-in card: three rows of pockets on
+   their way past the counter, holding real cards from both games and a few
+   empty pockets that say what PackDrop is. Presentation only, and deliberately
+   built here — it reads the save for the UI language and nothing else from the
+   game, so it can never break a flow.
+
+   Card art: eight local Pokémon scans plus six MTG thumbnails from Scryfall's
+   CDN (verified 200, ~13 KB each). A dead URL just leaves its pocket empty,
+   which is the same object the tips use. */
+(function(){
+  var AUTH = document.getElementById('auth-screen');
+  if(!AUTH || document.getElementById('auth-binder')) return;
+
+  var fr = false;
+  try{
+    var raw = localStorage.getItem('pd:packdrop-profile-v1');
+    if(raw){ var p = JSON.parse(raw); fr = !!(p && p.prefs && p.prefs.uiLang === 'fr'); }
+  }catch(_){}
+
+  var POKE = [
+    'assets/30c/002.webp','assets/30c/007.webp','assets/30c/013.webp','assets/30c/018.webp',
+    'assets/30c/025.webp','assets/30c/029.webp','assets/pop6/13.webp','assets/pop6/17.webp'
+  ];
+  var MTG = [
+    'https://cards.scryfall.io/small/front/4/0/40339715-22d0-4f99-822b-a00d9824f27a.jpg',
+    'https://cards.scryfall.io/small/front/f/5/f55606da-de3e-4375-925b-cc16b03b6365.jpg',
+    'https://cards.scryfall.io/small/front/0/6/06d47a3b-dc66-48d8-981b-dde0ccc34ad5.jpg',
+    'https://cards.scryfall.io/small/front/7/2/72c6d541-e2cb-4d6e-acac-90a8f53b7006.jpg',
+    'https://cards.scryfall.io/small/front/7/8/787eadf3-5005-4ae5-820f-4012a4d4e1a5.jpg',
+    'https://cards.scryfall.io/small/front/b/a/bad9e58e-c9a3-4a0d-9a59-71c20a3275b6.jpg'
+  ];
+
+  var TIPS = fr ? [
+    ['Ouvrir un booster','5 cartes · vraies cotes'],
+    ['Monter un classeur','Page par page, à votre main'],
+    ['Échanger','Le marché entre collectionneurs'],
+    ['PACKDROP','Ouvrir, collectionner, ranger']
+  ] : [
+    ['Open a booster','5 cards · real drop odds'],
+    ['Build your binder','Sleeve by sleeve, page by page'],
+    ['Trade cards','The collectors market'],
+    ['PACKDROP','Open, collect, arrange']
+  ];
+
+  function shuffled(a){
+    a = a.slice();
+    for(var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  var deck = shuffled(POKE.concat(MTG));
+  var layer = document.createElement('div');
+  layer.id = 'auth-binder';
+  layer.setAttribute('aria-hidden','true');
+
+  /* three rows, alternating direction so the page reads as one binder moving
+     past rather than three independent tickers */
+  var RAILS = [ { n:5, dur:78, rev:false }, { n:6, dur:103, rev:true }, { n:5, dur:66, rev:false } ];
+
+  RAILS.forEach(function(r, ri){
+    var rail = document.createElement('div');
+    rail.className = 'ab-rail' + (r.rev ? ' ab-rev' : '');
+    rail.style.setProperty('--ab-dur', r.dur + 's');
+
+    var seq = '';
+    for(var i = 0; i < r.n; i++){
+      if(i % 3 === 1){
+        var t = TIPS[(ri * 2 + i) % TIPS.length];
+        seq += '<div class="ab-slot ab-tip"><b>' + t[0] + '</b><i>' + t[1] + '</i></div>';
+      }else{
+        var src = deck[(ri * 4 + i) % deck.length];
+        seq += '<div class="ab-slot"><img src="' + src + '" alt="" loading="lazy" decoding="async" fetchpriority="low"></div>';
+      }
+    }
+    /* two identical sequences: the track slides exactly one sequence width, so
+       the loop has no seam */
+    rail.innerHTML = '<div class="ab-seq">' + seq + '</div><div class="ab-seq">' + seq + '</div>';
+    layer.appendChild(rail);
+  });
+
+  AUTH.insertBefore(layer, AUTH.firstElementChild);
+})();

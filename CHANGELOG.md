@@ -4,6 +4,15 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
 
 ## Unreleased — playtest build
 
+### Added
+- **Sign-in — the binder wall**: the sign-in screen's background is a binder
+  page drifting behind the card. Three alternating rows of sleeve pockets with
+  eight local Pokémon scans and six MTG thumbnails (Scryfall CDN, verified),
+  plus empty pockets that explain the game. Rows travel left to right on one
+  transform keyframe each, duplicated for a seamless loop; a radial veil keeps
+  the card the subject; reduced-motion stops the drift. Built in `boot.js`,
+  animated in `chrome.css`. Presentation only.
+
 ### Changed
 - **V1 coherence pass — shared chrome**: the screens each restyled their hero and
   left the shared furniture behind. One paper-chip family for secondary tabs
