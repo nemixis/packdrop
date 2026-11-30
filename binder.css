@@ -695,10 +695,10 @@ body.bd-dragging .bd-slot{ cursor:grabbing; }
    Smaller tools and a smaller name keep the full title instead of "RAICHU ...". */
 @media (max-width:519px){
   #app #binder-detail-overlay .bd-header{ gap:6px; }
-  #app #binder-detail-overlay .bd-name{ font-size:15px; }
+  #app #binder-detail-overlay .bd-name{ font-size:14px; }
   #app #binder-detail-overlay .bd-visibility,
   #app #binder-detail-overlay .bd-share,
-  #app #binder-detail-overlay .bd-menu{ width:30px; height:30px; font-size:12px; }
+  #app #binder-detail-overlay .bd-menu{ width:28px; height:28px; font-size:12px; }
   #app #binder-detail-overlay .bd-visibility svg{ width:14px; height:14px; }
   #app #binder-detail-overlay .bd-back{ width:34px; height:34px; font-size:18px; }
   #app #binder-detail-overlay .bd-page{ padding:12px 10px 20px 21px; }
