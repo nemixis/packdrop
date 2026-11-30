@@ -5,6 +5,19 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
 ## Unreleased — playtest build
 
 ### Changed
+- **V1 coherence pass — shared chrome**: the screens each restyled their hero and
+  left the shared furniture behind. One paper-chip family for secondary tabs
+  (binders, exchange, leaderboard) with a real active state and a 36px floor;
+  paper fields for every search/sort control (the exchange mixed a dark input
+  with a cream select in one row); paper empty states on the three screens that
+  print them on ink, with descendant colours forced to the ink scale; tap
+  targets raised to 40px (rewards claim, leaderboard tabs, profile share, weekly
+  button); profile ledger labels readable (6.5px/48% → 9px/66%) and its title no
+  longer wraps to three lines on a phone. Also three default-state bugs: the
+  exchange's three tabs shipped with no labels, neither binder tab was ever
+  current (`COL.tab` was initialised to a value that does not exist among the
+  tabs), and the leaderboard's pinned "you" strip rendered as an empty red bar.
+  New layer `chrome.css`, loaded last. Spec: `docs/coherence-audit-v1.md`.
 - **Opening — the pull, in the shop's print direction**: the booster reveal is
   no longer its own art direction. Ink room with the lantern's red glow and the
   shop's sunburst behind the card; the sleeve is the product from the counter

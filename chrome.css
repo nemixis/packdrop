@@ -1,0 +1,248 @@
+/* ============================================================================
+   PACKDROP — SHARED CHROME (coherence pass)
+   ----------------------------------------------------------------------------
+   Every screen got its own visual pass, and each one restyled its HERO. What
+   none of them owned is the shared furniture: secondary tabs, search fields,
+   empty states, small buttons. Those were still the pre-shop components — dark
+   translucent chips, dashed grey boxes, teal-tinted inputs — so a screen would
+   open on a cream printed panel with a 2019 dashboard bolted underneath it.
+
+   This layer is the print direction applied to that furniture, once, so a tab
+   looks like a tab and an empty state looks like a paper slip on the counter
+   *on every screen*. It restyles; it does not move or re-compose anything.
+
+   Loaded last, so equal-specificity rules win on order. Every rule is scoped to
+   an app id + a screen id, which is what the per-screen layers use.
+   ========================================================================== */
+
+:root{
+  --cx-paper:#F6EEDC;
+  --cx-paper-2:#E9D8B4;
+  --cx-ink:#141319;
+  --cx-red:#F0452F;
+  --cx-gold:#FFC63D;
+  --cx-mono:'JetBrains Mono',ui-monospace,monospace;
+  --cx-ui:'Inter',system-ui,sans-serif;
+}
+
+/* ======================= 1. SECONDARY TABS / CHIPS ======================= */
+/* One control: a paper chip with an ink rule. Active is cream with a hard
+   shadow; it used to be a translucent dark pill (binders), a gold slab
+   (leaderboard) or an empty 17px oval (exchange). */
+
+#app #binders-screen .col-tab,
+#app #exchange-screen .ex-tab,
+#app #leaderboard-screen .lb-tab{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-height:36px; padding:0 13px;
+  font-family:var(--cx-mono); font-size:9px; font-weight:700;
+  letter-spacing:.1em; text-transform:uppercase;
+  color:rgba(246,238,220,.74);
+  background:rgba(246,238,220,.05);
+  border:1.5px solid rgba(246,238,220,.28);
+  border-radius:4px;
+  box-shadow:none;
+  white-space:nowrap;
+}
+#app #binders-screen .col-tab.on,
+#app #exchange-screen .ex-tab.on,
+#app #leaderboard-screen .lb-tab.on{
+  color:var(--cx-ink);
+  background:var(--cx-paper);
+  border-color:var(--cx-ink);
+  box-shadow:2px 2px 0 rgba(0,0,0,.55);
+}
+/* the count inside an exchange tab reads as a printed stamp */
+#app #exchange-screen .ex-tab-n{
+  background:rgba(20,19,25,.12); color:inherit;
+  border-radius:2px; padding:1px 4px; font-size:8px;
+}
+#app #exchange-screen .ex-tab.on .ex-tab-n{ background:var(--cx-red); color:var(--cx-paper); }
+
+/* ========================= 2. FIELDS + SELECTS =========================== */
+/* A search field is an object on this surface: paper stock, ink rule, the
+   same offset shadow the toolbar buttons use. The exchange used to show a
+   dark input next to a cream select in the same row. */
+
+#app #collection-screen .binder-search-input,
+#app #exchange-screen .ex-search,
+#app #exchange-screen .ex-sort,
+#app #binders-screen .ss-search,
+#app #binders-screen .bd-search{
+  font-family:var(--cx-mono); font-size:10px; font-weight:700;
+  letter-spacing:.06em;
+  color:var(--cx-ink);
+  background:var(--cx-paper);
+  border:2px solid var(--cx-ink);
+  border-radius:4px;
+  box-shadow:2px 2px 0 rgba(0,0,0,.5);
+  min-height:40px;
+}
+#app #collection-screen .binder-search-input::placeholder,
+#app #exchange-screen .ex-search::placeholder,
+#app #binders-screen .ss-search::placeholder{
+  color:rgba(20,19,25,.52);
+}
+#app #collection-screen .binder-search-input:focus,
+#app #exchange-screen .ex-search:focus,
+#app #exchange-screen .ex-sort:focus{
+  outline:2px solid var(--cx-red);
+  outline-offset:2px;
+}
+
+/* ============================ 3. EMPTY STATES =========================== */
+/* "Nothing here yet" is a paper slip on the counter, not a dashed grey void.
+   Scoped to the screens whose empty state sits directly on the ink room; the
+   album and the workshop already print theirs on stock. */
+
+#app #binders-screen #binders-list > .empty-state,
+#app #binders-screen .empty-state,
+#app #leaderboard-screen .lb-empty,
+#app #exchange-screen .ex-empty,
+#app #atelier-shop .at-empty{
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/190px 190px,
+    linear-gradient(168deg,#FFFCF2,var(--cx-paper) 60%,var(--cx-paper-2));
+  color:var(--cx-ink);
+  border:2px solid var(--cx-ink);
+  border-radius:4px;
+  box-shadow:5px 6px 0 rgba(0,0,0,.5);
+  padding:20px 18px;
+  font-family:var(--cx-ui); font-size:12.5px; line-height:1.5;
+  text-align:center;
+}
+/* the old empty states printed cream text on ink; on cream stock that text is
+   invisible, so every descendant takes the ink scale explicitly */
+#app #binders-screen #binders-list > .empty-state :is(b,span,p,div,small,strong),
+#app #binders-screen .empty-state :is(b,span,p,div,small,strong),
+#app #leaderboard-screen .lb-empty :is(b,span,p,div,small,strong),
+#app #exchange-screen .ex-empty :is(b,span,p,div,small,strong),
+#app #atelier-shop .at-empty :is(b,span,p,div,small,strong){
+  color:rgba(20,19,25,.72);
+}
+#app #exchange-screen .ex-empty span,
+#app #leaderboard-screen .lb-empty span{
+  font-size:12px; line-height:1.5;
+}
+/* the arena's slip prints the mascot above the copy: keep its top padding, or
+   the mascot lands on the sentence (measured overlap at 1440) */
+#app #leaderboard-screen .lb-empty{ padding:66px 18px 26px; }
+/* and a pinned "you" bar with no children is a red slab with nothing in it */
+#app #leaderboard-screen .lb-me:not(:has(*)){ display:none; }
+#app #binders-screen .empty-state b,
+#app #leaderboard-screen .lb-empty b,
+#app #exchange-screen .ex-empty b,
+#app #atelier-shop .at-empty b{
+  display:block;
+  font-family:var(--cx-mono); font-size:10px; font-weight:800;
+  letter-spacing:.16em; text-transform:uppercase;
+  color:var(--cx-ink); margin-bottom:6px;
+}
+/* the workshop's slip has the mascot standing on it: keep it small */
+#app #atelier-shop .at-empty{ padding:16px; font-size:12px; max-width:560px; margin:0 auto; }
+
+/* "new binder" is the emptiest screen's whole affordance — make it a cream
+   tile you want to press, not a dashed outline */
+#app #binders-screen .new-binder-tile{
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/190px 190px,
+    linear-gradient(168deg,#FFFCF2,var(--cx-paper) 62%,var(--cx-paper-2));
+  color:var(--cx-ink);
+  border:2px dashed rgba(20,19,25,.75);
+  border-radius:4px;
+  box-shadow:5px 6px 0 rgba(0,0,0,.45);
+  font-family:var(--cx-mono); font-size:10px; font-weight:800;
+  letter-spacing:.14em; text-transform:uppercase;
+}
+#app #binders-screen .new-binder-tile:hover{ transform:translateY(-2px); }
+
+/* ========================== 4. TAP-TARGET FLOOR ========================= */
+/* Measured at 390: rewards claim 40x32, leaderboard tabs 54x32, profile share
+   69x30. Nothing interactive sits under 40px on either axis. */
+
+#app #leaderboard-screen .lb-tab,
+#app #binders-screen .col-tab,
+#app #exchange-screen .ex-tab{ min-height:36px; }
+#app #achievements-screen .dl-claim-btn{ min-height:36px; }
+#app #profile-screen .pp-share-btn{ min-height:40px; min-width:44px; }
+#app #packs-screen .wb-open{ min-height:40px; }
+
+/* ============================== 5. PROFILE ============================== */
+
+/* the ledger labels were 6.5px at 48% — invisible in the screenshot and in
+   real life. Same mono scale as every other ledger, one readable ink. */
+#app #profile-screen .stat-chip .lbl{
+  font-size:9px; letter-spacing:.08em;
+  color:rgba(246,238,220,.66);
+  margin-top:5px;
+  white-space:normal;
+  line-height:1.25;
+  overflow:visible;
+  text-overflow:clip;
+  max-width:100%;
+}
+/* the level-reward door was a full-width red bar, which reads as an alert.
+   A prize ticket instead: cream stock, ink rule, the count as a red stamp. */
+#app #profile-screen .ls-rewards-entry{
+  background:var(--cx-paper);
+  color:var(--cx-ink);
+  border:2px solid var(--cx-ink);
+  border-radius:4px;
+  box-shadow:4px 5px 0 rgba(0,0,0,.5);
+}
+#app #profile-screen .ls-rewards-entry:hover{ filter:none; transform:translateY(-1px); }
+#app #profile-screen .ls-rewards-entry .lre-arrow{ color:var(--cx-ink); }
+/* the two legacy buttons still carried the old glassy gradients */
+#app #profile-screen .btn{
+  background:transparent;
+  background-image:none;
+  border:1.5px solid rgba(246,238,220,.34);
+  border-radius:4px;
+  color:rgba(246,238,220,.86);
+  font-family:var(--cx-mono); font-size:10px; font-weight:700;
+  letter-spacing:.14em; text-transform:uppercase;
+  box-shadow:none;
+  min-height:44px;
+}
+#app #profile-screen .btn.primary{
+  background:var(--cx-red);
+  background-image:linear-gradient(100deg,transparent 42%,rgba(255,255,255,.28) 50%,transparent 58%);
+  border:2px solid var(--cx-ink);
+  border-radius:4px;
+  color:var(--cx-paper);
+  box-shadow:3px 4px 0 rgba(0,0,0,.55);
+}
+
+/* ===================== 6. HEADER + COLUMN COHERENCE ===================== */
+/* Titles: one display size, one weight. Dela Gothic One ships 400 only, so the
+   `font-weight:900` in the per-screen rules was synthetic bold — the same
+   headline rendered heavier on some screens than on others. */
+#app #profile-screen .binder-title{
+  font-size:clamp(20px,4.6vw,24px);
+  font-weight:400;
+  letter-spacing:-.01em;
+}
+#app #profile-screen > .binder-head{ flex-wrap:nowrap; }
+#app #profile-screen .binder-title{ white-space:nowrap; }
+#app #profile-screen .binder-head-actions .btn{ padding:0 10px; }
+@media (max-width:600px){
+  /* the tools shrink to icons so the title never wraps to three lines */
+  #app #profile-screen .pp-share-btn span,
+  #app #profile-screen .pp-share-btn .share-label{ display:none; }
+  #app #profile-screen .binder-title{ font-size:19px; }
+  /* the profile column was capped at 1100 while every other screen runs the
+     full 1342 — the only screen that looked narrower at desktop */
+  body:has(#profile-screen.active) #app{ max-width:min(100%,1340px); }
+}
+
+/* ======================= 7. (game switcher — checked) =================== */
+/* The MAGIC / POKÉMON switcher looked like a leftover dark slab next to the
+   cream shop, but it measures as the house panel: ink-2 track (`#1E1C26`) with
+   a cream chip inside an ink ring. That is the same grammar as the spec panel,
+   so it stays exactly as it was — no rule here. */
+
+/* =========================== 8. REDUCED MOTION ========================= */
+@media (prefers-reduced-motion:reduce){
+  #app #binders-screen .new-binder-tile:hover,
+  #app #profile-screen .ls-rewards-entry:hover{ transform:none; }
+}

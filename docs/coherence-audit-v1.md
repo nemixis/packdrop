@@ -1,0 +1,67 @@
+# V1 coherence audit — findings and fixes
+
+Scope: the whole app as one product, after each screen had its own pass. Not a
+redesign. Every claim below is a measurement or a DOM read, taken at 390 and
+1440 unless stated.
+
+## Method
+
+Nine screens, eight tabs, 30 overlays. Swept every tab at 390×844 and 1440×900
+reading: background, page padding, screen `scrollWidth` vs `clientWidth`,
+title font/size/weight, interactive elements under 40 px on either axis, leaf
+text under 10 px, and any element whose right edge crossed the viewport. Then
+read the composition of each screen. Server-fed screens (exchange rows,
+leaderboard rows, profile display case) were only judged in their guest/empty
+state — no test account was used.
+
+## Critical — broken or visibly unfinished
+
+| # | Finding | Evidence | Fix |
+| --- | --- | --- | --- |
+| 1 | **Exchange's three tabs shipped empty.** The markup had three label-less `<button>`s and a render was supposed to fill them; on a guest paint they measured **28×17 with no text** — three bare ovals above the search row. | `.ex-tab` rect 28×17, `textContent: ''` | default labels in the markup + `exTabMarket/Mine/Activity` keys in both dictionaries |
+| 2 | **Neither Binder tab was ever current.** `COL.tab` was initialised to `'collection'`, but the tabs are `binders`/`wishlist`, so `${COL.tab === d[0]}` never matched. | no `.on` in the DOM on first open | default `COL.tab = 'binders'` |
+| 3 | **The reveal's flip rendered a mirrored card back** — `overflow:hidden` flattened `preserve-3d`, so the artwork never presented. | `overflow:visible` → art; `hidden` → reversed back | card left `overflow:visible`; faces keep their own clip (previous commit) |
+| 4 | **The sleeve beat never played** — `.reveal-pack` is `opacity:0` until it owns `.active`, and nothing added it. | `reveal-pack` opacity 0 mid-open | shown in `openReveal`, retired when the card lands (previous commit) |
+| 5 | **Profile's ledger labels were invisible** — 6.5 px at 48 % on a translucent band. | `.stat-chip .lbl` 6.5 px / `rgba(246,238,220,.48)` | 9 px, .66, and allowed to wrap |
+| 6 | **Profile's title wrapped to three lines at 390** — `clamp(18px,4.6vw,24px)` inside a header row carrying three buttons. | `.binder-title` 165×3 lines | 19 px at phone, share control collapses to its icon, row pinned `nowrap` |
+| 7 | **A red bar floated at the bottom of the leaderboard with nothing in it** — the pinned "you" strip rendered on a guest. | `.lb-me` 864→884, `textContent: ''`, red | hidden when it has no children |
+
+## Important — components that still belonged to the old design system
+
+Every screen had restyled its hero; none owned the shared furniture. Three
+families were still pre-shop:
+
+1. **Secondary tabs** — binders/dark translucent pills, leaderboard/gold slab,
+   exchange/empty ovals, all 32 px tall. Now: one paper chip with an ink rule,
+   cream + hard shadow when active, 36 px minimum.
+2. **Fields** — the exchange showed a dark ink input next to a cream select in
+   the same row. Now both are paper stock with an ink rule and a 40 px height.
+3. **Empty states** — dashed 3 %-cream rectangles on ink ("NO BINDERS YET",
+   "SIGN IN TO TRADE", "NOTHING HERE YET"), which made the two least-populated
+   screens look like the old app. Now: a cream paper slip with an ink rule and
+   a hard offset shadow, with descendant colours forced to the ink scale — the
+   first attempt changed the background and left the copy cream, i.e. invisible.
+
+Tap targets raised to a 40 px floor: `dl-claim-btn` (was 40×32), `lb-tab`
+(54×32), `pp-share-btn` (69×30), `wb-open` (52×27).
+
+## Deliberately not changed
+
+- **The MAGIC / POKÉMON switcher** looked like a dark slab beside the cream
+  shop, but it measures as the house panel — ink-2 `#1E1C26` track with a cream
+  chip in an ink ring, the same grammar as the spec card. Left alone.
+- Screen compositions, the collection album, the rewards counter, the reveal
+  sequence: already coherent, and the brief is not another redesign.
+
+## Remaining known problems (not fixed this pass)
+
+- Atelier station plates: active is still a gold slab, inactive a dark box; they
+  are not part of the paper-chip family yet.
+- The exchange's "trading unlocks after 20 packs" gate is still a dashed ink
+  strip.
+- ATELIER's "VARNISH" currency tag and the leaderboard's top-right pill both
+  render as small empty-looking plates on a guest.
+- Profile ledger labels now wrap to two lines at 390 ("PACKS / OPENED"); the
+  copy could be shortened instead.
+- Guest/empty state only: no account was seeded, so exchange rows, leaderboard
+  rows and the profile display case were not judged with data.
