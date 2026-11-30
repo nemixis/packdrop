@@ -14298,6 +14298,22 @@ function classifyTlaMainSet(cards){
     revealMode = 'single';
     revealCommitting = false;
     $('#reveal-overlay').classList.add('active');
+    // The sleeve beat: .reveal-pack is opacity 0 until it owns `.active`, and
+    // nothing ever added it — the pack, its crack and its gold dust were
+    // invisible, so the reveal opened on a bare card back. Show it here and
+    // retire it when the card has landed.
+    (function showSleeve(){
+      const rp = $('#reveal-pack');
+      if(!rp || !rp.querySelector('.pack')) return;
+      const pk = rp.querySelector('.pack');
+      pk.classList.remove('opened');
+      void rp.offsetWidth;
+      rp.classList.add('active');
+      // the card stage keeps animating underneath, but the player watches the
+      // sleeve until it has cracked — otherwise the card back covers it
+      const single = $('#reveal-single');
+      if(single) single.style.visibility = 'hidden';
+    })();
     $('#skip-btn').style.visibility = 'visible';
     $('#summary-view').style.display = 'none';
     $('#reveal-single').style.display = 'flex';
@@ -14341,6 +14357,15 @@ function classifyTlaMainSet(cards){
         tier = revealTier(currentPull[revealIndex]).tier;
         if(tier >= 3) spawnPackFX();
         el.classList.add('flipped','t' + tier);
+        // The wrapper carries the tier for the rays and the ambient glow — on
+        // this path (the pack opens the card by itself) nothing else stamped it,
+        // so a first-card mythic got no rays at all.
+        markRevealTier(tier);
+        // the card has landed: retire the sleeve behind it
+        const rpEl = $('#reveal-pack');
+        if(rpEl) rpEl.classList.remove('active');
+        const singleEl = $('#reveal-single');
+        if(singleEl) singleEl.style.visibility = '';
         el.addEventListener('animationend', onEnter);
         // The animation event is the usual signal that the card has landed, but a
         // backgrounded tab or an interrupted animation drops it — and the hint
@@ -14443,14 +14468,8 @@ function classifyTlaMainSet(cards){
     const imgSrc = s.langImage ? s.langImage.image_large : s.card.image_large;
     const cardEl = document.createElement('div');
     cardEl.className = 'rs-card rs-card-enter rarity-'+s.rarity + (s.foil? ' is-foil':'') + ' art-pending';
-    // Presentation hooks only: the printed tier ribbon and the wrapper's tier
-    // (rays/glow are earlier siblings, so the card alone cannot style them).
+    // Presentation hook only: the printed rarity tag reads this attribute.
     cardEl.dataset.rk = s.foil ? 'foil' : String(s.rarity || 'common');
-    (function(){
-      const t = (s.foil ? 5 : ({ common:1, token:1, uncommon:2, rare:3, doubleRare:4, mythic:4 }[s.rarity] || 5));
-      const w = cardEl.closest('.rs-card-wrap');
-      if(w) w.dataset.tier = String(t);
-    })();
     cardEl.id = 'rs-card';
     cardEl.innerHTML = `
       <div class="face back">
@@ -14856,6 +14875,9 @@ function classifyTlaMainSet(cards){
     $('#skip-btn').style.visibility = 'visible';
     $('#summary-view').style.display = 'none';
     $('#reveal-single').style.display = 'flex';
+    $('#reveal-single').style.visibility = '';
+    const rpClose = $('#reveal-pack');
+    if(rpClose) rpClose.classList.remove('active');
     $('#card-grid').style.display = 'none';
     $('#share-btn').classList.add('hidden');
     packEl.addEventListener('click', onPackTap);

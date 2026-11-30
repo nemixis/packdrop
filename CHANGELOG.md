@@ -5,6 +5,19 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
 ## Unreleased — playtest build
 
 ### Changed
+- **Opening — the pull, in the shop's print direction**: the booster reveal is
+  no longer its own art direction. Ink room with the lantern's red glow and the
+  shop's sunburst behind the card; the sleeve is the product from the counter
+  (cream stock, one vermilion print band, gold rules, red wax seal, barcode);
+  the card sits on a cream paper mat with an ink rule and one printed rarity
+  edge; the card back is the same stock with a red frame hexagon; the summary is
+  a paper sheet with a poster banner, the best pull taped on and a ruled haul
+  strip; the action is the shop's red slab. Four real defects came out with it:
+  `overflow:hidden` flattened the 3D flip so the art never presented (a mirrored
+  back did), the sleeve beat never played because nothing added `.active` to
+  `#reveal-pack`, the tier hooks wrote `data-tier` onto a detached node and so
+  never fired, and the phone CTA sat under the dock. Presentation only. Spec:
+  `docs/opening-redesign.md`.
 - **Leaderboard — "the arena board"**: the ranking is an arcade scoreboard now.
   A red glow over three placards, #1 lifted and ringed in gold on a red step,
   #2 silver, #3 bronze; underneath, a scored board with the rank numeral in its

@@ -1,72 +1,95 @@
-# The opening — presentation layer
+# The opening — house print direction
 
-Status: **layer built, end-to-end flow NOT exercised.** Read the last section
-before reviewing the screenshots.
+Status: **layer rebuilt and driven through the app's own reveal path** (pools
+loaded, real pulls rendered). One gap: an actual account-gated `claim_pack`
+open was not run — see the last section.
 
-## What this pass changes
+## Why this pass exists
 
-`reveal.css`, loaded after the other layers, restyles the existing reveal flow.
-Nothing in the engine moved: the same `openPack` path chooses the cards, the same
-`#rs-card` element receives them, the same `#advance-btn` walks them, the same
-summary renders.
+The first opening layer was its own art direction: a navy card with a teal
+hexagon on a purple-black room, gold type, teal foil, a rainbow holo. Every
+other screen had meanwhile become the card shop — ink room `#141319`, red
+lantern light, cream stock `#F6EEDC`, vermilion `#F0452F`, gold `#FFC63D`,
+halftone, Dela Gothic One, mono micro-labels. Opening a booster dropped the
+player into a different game.
 
-### Tiering — the one genuinely new idea
+This pass restages the pull as **the same shop after the sale**: the sleeve you
+bought, torn open on the counter, the card standing in the lantern light under
+the shop's own sunburst print.
 
-Rarity already rides on the card element (`rarity-<key>`), so the reveal can
-differ by tier instead of by glow colour:
+## The sequence, as it now runs
 
-| tier | rarities | treatment |
-| --- | --- | --- |
-| 1 | common, token | quick settle, no rays, neutral frame |
-| 2 | uncommon | green frame, small burst, 380ms |
-| 3 | rare | blue frame, rays at 50%, 430ms |
-| 4 | doubleRare, mythic | violet/red frame, rays 80%, 500ms |
-| 5 | ultraRare, illustrationRare, special, any foil | gold/teal frame, rays 80%, pulsing glow, 560ms |
+| beat | what the player sees |
+| --- | --- |
+| sleeve (620 ms) | the cream sleeve with one vermilion print band, gold rules, a red wax seal, the PACKDROP masthead and a printed barcode. Gold dust when the tier is high. |
+| crack → hand-over | the stage fades up as the sleeve retires |
+| card | cream paper mat, ink rule, one printed rarity edge; the printed card back (red hexagon, red inner frame) until it turns |
+| front | the artwork, a cream rarity tag with a red rule, `NEW` as a gold sticker |
+| summary | a paper sheet on the counter: a vermilion poster banner, the best pull taped on, a ruled haul strip, the red slab |
 
-Two presentation hooks were added where the card class is set:
+## What was actually broken (not just off-brand)
 
-```js
-cardEl.dataset.rk   = s.foil ? 'foil' : String(s.rarity || 'common');
-cardEl.closest('.rs-card-wrap').dataset.tier = …;   // 1..5
-```
+Three of these are why the screen looked like a different product, and one is a
+plain bug:
 
-The wrapper carries the tier because the rays and the glow are **earlier
-siblings** than the card — a `~` selector can never reach backwards, and `:has()`
-would have been the only alternative.
+1. **The flip rendered a mirrored card back, never the art.** The layer set
+   `#rs-card{overflow:hidden}`. Any grouping property on an element with
+   `transform-style:preserve-3d` flattens it, so the two faces painted as flat
+   planes and the back showed reversed. Measured: `overflow:visible` → the front
+   art appears at 180°, `overflow:hidden` → mirrored `READY`. The faces clip
+   themselves; the card must stay visible.
+2. **The sleeve beat never played.** `.reveal-pack` is `opacity:0` until it owns
+   `.active`, and nothing in the engine ever added that class. The pack, its
+   crack, its gold dust and `packFloatIn` were all invisible — the reveal opened
+   on a bare card. `openReveal()` now shows it, hides the card stage for those
+   620 ms, and retires both when the card lands.
+3. **The tier hooks were dead code.** The layer keyed rays and glow off
+   `#rs-wrap[data-tier]`, written from `cardEl.closest('.rs-card-wrap')` — on a
+   detached element, which is always `null`. The engine's own
+   `.tier-0…4` classes (from `markRevealTier()`) were the real hooks, and the
+   first-card path never called that function at all. Both paths now stamp the
+   wrapper.
+4. **The sleeve was 210×300.** `.pack` carries an explicit `height:300px` in the
+   base sheet, and an explicit height beats `aspect-ratio`, so the "2/3 sleeve"
+   rendered landscape.
+5. **The card sat behind the room's print.** `.reveal-single` and `.summary-view`
+   were static, so the overlay's positioned `::after` sunburst painted over the
+   artwork and tinted it red. Both are now positioned at `z-index:1`.
+6. **On a phone the primary action was under the dock.** The tab bar is fixed at
+   `z-index:60` above the overlay's `20`; the footer now reserves the tabbar
+   clearance (measured: CTA 721→773 against a bar at 771, now 679→731).
 
-### The rest
+## Design decisions
 
-- The room is a stage: darker floor, halftone, a pool of light under the card.
-- The card gets a real frame — 2px ink, 4px rarity accent, drop shadow — and a
-  printed tier ribbon on its lower edge (`::after` + `data-rk`).
-- The pack's seal is a wax stamp: red with a gold glyph and an inset gold ring.
-- Progress is a row of ticks that fill gold, not a bar.
-- The summary's strip is a hand-laid spread on dark stock, each pull rarity-edged,
-  with the best card standing under a gold frame.
-- Actions: `Next card` becomes the red slab, `Share` the quiet outline.
-- `prefers-reduced-motion` removes the arrive animation and the glow pulse.
+- **Rarity is printed, not neon.** No blue/green/violet rings: common is a grey
+  rule, uncommon the house teal, rare gold, mythic red, foil gold + a cream-gold
+  shimmer. All four inks already exist on the other screens.
+- **The mat is the frame.** A 9 px cream mat with an ink rule and a 2 px rarity
+  edge replaces the old 4 px ring, so the card reads as a card *on paper* in the
+  shop that sells paper.
+- **The summary is a sheet, not a list**: paper stock, a poster banner (delivery
+  in the shop's type), tape, a ruled strip of pulls, the red slab.
+- **Motion stays physical**: sleeve rises, card arrives on transform only (the
+  engine owns its opacity), the sunburst turns for 150 s, dust drifts. All of it
+  is off under `prefers-reduced-motion`.
 
 ## What was verified
 
-- `node tests/jscheck.js` green after the JS hook.
-- The layer loads and applies: staged the reveal with the same DOM the engine
-  produces (`#reveal-overlay.active`, `#rs-card.rarity-rare`, `#rs-wrap[data-tier]`)
-  and confirmed the card frame, counter, tick row and button styling render.
-- No horizontal overflow at 390.
+- `node tests/jscheck.js` green.
+- Real reveal through `__pdRevealCard('cel')` with the pool loaded: card frame,
+  paper mat, printed tag, ray tier (`rs-card-wrap tier-3`), sleeve beat
+  (`reveal-pack active` at 159 ms → retired at ~2 s), summary sheet with a real
+  pull, `#summary-strip` children, CTA above the dock.
+- Measured: card 382×533 at 1440, 291×407 at 390; sleeve 320×480 / 289×433;
+  summary sheet 560×689 desktop, 354×559 at 390 with `scrollWidth == clientWidth`.
+- Tier variants staged by class for common/rare/mythic/foil (the engine gives one
+  card per reveal, so the four tiers are not all reachable in one run).
 
-## What was NOT verified — read this
+## Not verified
 
-**The real opening flow could not be exercised in this environment.** Tapping the
-pack (`#pack-el` → `onPackTap`) does not start a reveal locally: opening is gated
-behind the account/pack state and the `open_pack` round-trip, and there are no
-credentials here. So:
-
-- the tier hooks were added at the exact line the engine sets the card class, but
-  they have not been seen firing in a live reveal;
-- the summary restyle has not been seen with real pull data;
-- the timing gaps between tiers (380–560ms) are guesses at pacing, not measured
-  against a real pack.
-
-Before this ships, someone with an account must run one booster at 390px and
-confirm: the ribbon shows the right tier, rare pulls get rays while commons do
-not, the tick row fills, and the summary strip renders every pull.
+- A real account pack open (`claim_pack` → `open_pack`) was not run here: there
+  are no credentials in this environment. Everything above used the app's own
+  render path with a locally loaded pool, which exercises the DOM and the CSS but
+  not the server round-trip.
+- Haptics, sound cues and the pack's canvas particles were not judged — they need
+  a device.
