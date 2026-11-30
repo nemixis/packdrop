@@ -1046,6 +1046,8 @@ body.album-inspect #detail-sheet{
   padding:0;
 }
 body.album-inspect #detail-sheet.active{ display:flex; }
+/* The floating feedback pencil sits over the versions/list actions. */
+body.album-inspect #pd-fb-btn{ display:none !important; }
 body.album-inspect #detail-sheet .sheet-close{
   position:fixed;
   top:calc(12px + var(--safe-top)); right:12px;
@@ -1278,7 +1280,9 @@ body.album-inspect #detail-sheet .dr-more{
 
 @media (min-width:820px){
   body.album-inspect #detail-sheet{ align-items:center; padding:28px 24px; }
-  body.album-inspect #detail-sheet .sheet-close{ position:absolute; }
+  /* The floating feedback pencil sits over the versions/list actions. */
+body.album-inspect #pd-fb-btn{ display:none !important; }
+body.album-inspect #detail-sheet .sheet-close{ position:absolute; }
   body.album-inspect #detail-sheet .detail-panel{
     max-width:1000px;
     box-shadow:0 40px 90px -30px #000;
