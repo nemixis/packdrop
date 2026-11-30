@@ -4,6 +4,18 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
 
 ## Unreleased — playtest build
 
+### Changed
+- **Exchange — "the trading counter"**: the marketplace rebuilt in the shop's own
+  visual language instead of a product grid. Cream listings with a torn price tag
+  hanging off the artwork, the seller printed under the name, rarity/print tags,
+  one BUY bar (muted with the reason when unaffordable), paper tabs for Market /
+  Your listings / Your activity, a two-row control block (search + sort, then one
+  scrolling filter strip) that becomes a single line on desktop, and empty states
+  where both personal tabs used to render blank. The card sheet now carries a
+  fixed buy footer for the listing it was opened from, and the purchase
+  confirmation is a receipt rather than the shared dark dialog. Spec:
+  `docs/exchange-redesign.md`.
+
 ### Added
 - **Atelier**: commission-based crafting for both Pokémon and Magic, with requirement
   gating, elemental/colour resonance, deterministic scoring with a grade pedigree,

@@ -1,0 +1,787 @@
+/* ============================================================================
+   PACKDROP — EXCHANGE, "THE TRADING COUNTER"
+   ----------------------------------------------------------------------------
+   The shop's market stall: cream price tags, ink stamps, the seller's name
+   handwritten on the sleeve, and the card art still the loudest thing on the
+   board. Not an e-commerce grid — a table of cards other collectors brought in.
+
+     · a sign over the counter: MARKET · 売り場, the wallet on a cream ticket
+     · paper tabs for Market / Your listings / Your activity
+     · two rows of controls: search + sort, then one scrolling filter strip
+     · every listing is a card in a cream sleeve with a torn price tag stuck to
+       its corner, the seller printed underneath, and one BUY bar
+     · your own listings wear a YOURS stamp instead of a buy bar
+   ========================================================================== */
+
+:root{
+  --exk-paper:#F6EEDC;
+  --exk-paper-2:#EADBB9;
+  --exk-ink:#141319;
+  --exk-ink-2:#1E1C26;
+  --exk-red:#F0452F;
+  --exk-gold:#FFC63D;
+  --exk-teal:#1E7F76;
+  --exk-disp:'Dela Gothic One','Fraunces',Georgia,serif;
+  --exk-mono:'JetBrains Mono',ui-monospace,monospace;
+  --exk-ui:'Inter',system-ui,sans-serif;
+}
+
+/* ============================= 1. THE STALL ============================== */
+
+#app #exchange-screen{
+  background:
+    radial-gradient(120% 50% at 50% -10%, rgba(240,69,47,.22), transparent 62%),
+    radial-gradient(70% 36% at 50% 28%, rgba(255,198,61,.08), transparent 72%),
+    var(--exk-ink);
+  color:var(--exk-paper);
+  padding:14px 14px calc(96px + var(--tabbar-clearance));
+  overflow-x:hidden;
+}
+#app #exchange-screen::before{
+  content:''; position:absolute; inset:0;
+  background-image:url('./assets/design/halftone.svg');
+  background-size:9px 9px; opacity:.05; pointer-events:none; z-index:0;
+}
+#app #exchange-screen > *{ position:relative; z-index:1; }
+
+@media (min-width:1100px){
+  body:has(#exchange-screen.active) #app{ grid-template-columns:88px minmax(0,1fr) !important; }
+  body:has(#exchange-screen.active) .desk-sidebar{ display:none !important; }
+}
+@media (min-width:700px) and (max-width:1099px){
+  body:has(#exchange-screen.active) #app{ max-width:min(100%, 1200px); }
+}
+
+#app #exchange-screen .ex-wrap{ width:100%; max-width:1320px; margin-inline:auto; }
+
+/* ---- header ---- */
+#app #exchange-screen .ex-head{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:start;
+  gap:6px 12px;
+  margin:0 0 12px;
+}
+#app #exchange-screen .ex-head-copy{ grid-column:1; min-width:0; }
+#app #exchange-screen .ex-title{
+  font-family:var(--exk-disp);
+  font-size:clamp(25px,6.6vw,38px);
+  line-height:.94;
+  text-transform:uppercase;
+  color:var(--exk-paper);
+}
+#app #exchange-screen .ex-title::before{ content:none !important; display:none !important; }
+#app #exchange-screen .ex-kicker{
+  display:block;
+  margin-bottom:6px;
+  font-family:var(--exk-mono);
+  font-size:8.5px; font-weight:700; letter-spacing:.2em;
+  color:var(--exk-gold);
+  text-transform:uppercase;
+}
+#app #exchange-screen .ex-kicker .jp{
+  font-family:var(--exk-disp) !important;
+  font-size:1.24em; letter-spacing:.06em;
+  text-transform:none;
+  vertical-align:-1px;
+}
+#app #exchange-screen .ex-title>span:not(.title-scope){
+  font:inherit; color:inherit; letter-spacing:inherit; line-height:inherit;
+}
+#app #exchange-screen .title-sep{ display:none; }
+#app #exchange-screen .ex-title .title-scope{
+  display:inline-block; margin-left:9px; padding:3px 7px 2px;
+  background:var(--exk-red); color:var(--exk-paper);
+  border-radius:3px;
+  font-family:var(--exk-mono);
+  font-size:9px !important; font-weight:700; letter-spacing:.12em;
+  text-transform:uppercase;
+  vertical-align:middle;
+  white-space:nowrap;
+}
+#app #exchange-screen .ex-lead{
+  margin:8px 0 0;
+  max-width:58ch;
+  font-family:var(--exk-ui);
+  font-size:12px; line-height:1.45;
+  color:rgba(246,238,220,.6);
+}
+/* the wallet: a cream ticket, not a pill */
+#app #exchange-screen .ex-wallet{
+  grid-column:2; grid-row:1;
+  display:flex; flex-direction:column; align-items:flex-end; gap:1px;
+  padding:7px 11px 6px;
+  background:var(--exk-paper);
+  color:var(--exk-ink);
+  border:2px solid var(--exk-ink);
+  border-radius:4px;
+  box-shadow:3px 3px 0 rgba(0,0,0,.55);
+  transform:rotate(-2deg);
+}
+#app #exchange-screen .ex-wallet-k{
+  font-family:var(--exk-mono);
+  font-size:7px; font-weight:700; letter-spacing:.2em; text-transform:uppercase;
+  color:rgba(20,19,25,.55);
+}
+#app #exchange-screen .ex-wallet-v{
+  font-family:var(--exk-disp);
+  font-size:17px; line-height:1;
+  color:var(--exk-red);
+  font-variant-numeric:tabular-nums;
+}
+
+/* ---- tabs ---- */
+#app #exchange-screen .ex-tabs{
+  display:flex; gap:6px; margin:0 0 12px;
+  overflow-x:auto; scrollbar-width:none;
+}
+#app #exchange-screen .ex-tabs::-webkit-scrollbar{ display:none; }
+#app #exchange-screen .ex-tab{
+  flex:0 0 auto;
+  display:inline-flex; align-items:center; gap:6px;
+  padding:7px 12px 6px;
+  background:transparent;
+  color:rgba(246,238,220,.6);
+  border:2px solid rgba(246,238,220,.22);
+  border-radius:8px;
+  font-family:var(--exk-mono);
+  font-size:9px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  white-space:nowrap;
+}
+#app #exchange-screen .ex-tab.on{
+  background:var(--exk-paper); color:var(--exk-ink); border-color:var(--exk-ink);
+  box-shadow:2px 2px 0 rgba(0,0,0,.5);
+}
+#app #exchange-screen .ex-tab-n{
+  padding:0 5px;
+  background:var(--exk-red); color:var(--exk-paper);
+  border-radius:3px;
+  font-size:8px;
+}
+#app #exchange-screen .ex-tab.on .ex-tab-n{ background:var(--exk-ink); color:var(--exk-gold); }
+
+/* ============================ 2. THE CONTROLS =========================== */
+
+#app #exchange-screen .ex-toolbar{
+  display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:7px;
+  margin:0 0 6px;
+}
+#app #exchange-screen .ex-search{
+  flex:1 1 200px;
+  min-width:0;
+  height:38px;
+  padding:0 12px 0 32px;
+  color:var(--exk-paper);
+  background-color:var(--exk-ink-2);
+  background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F6EEDC' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:11px 50%;
+  background-size:15px;
+  border:2px solid rgba(246,238,220,.28);
+  border-radius:8px;
+  font-family:var(--exk-ui);
+  font-size:13px;
+}
+#app #exchange-screen .ex-search::placeholder{ color:rgba(246,238,220,.42); }
+#app #exchange-screen .ex-search:focus{ outline:none; border-color:var(--exk-gold); background-color:var(--exk-ink-2); }
+
+/* the native select, dressed as a paper chip */
+#app #exchange-screen .ex-sort{
+  flex:0 0 auto;
+  height:38px;
+  max-width:150px;
+  padding:0 26px 0 10px;
+  background:var(--exk-paper)
+    url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23141319' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    10px 100%/14px no-repeat;
+  background-position:right 8px center;
+  color:var(--exk-ink);
+  border:2px solid var(--exk-ink);
+  border-radius:8px;
+  box-shadow:2px 2px 0 rgba(0,0,0,.5);
+  font-family:var(--exk-mono);
+  font-size:9px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+  appearance:none;
+  -webkit-appearance:none;
+}
+
+/* one scrolling strip under the search: scope pill, "not owned", rarity chips */
+#app #exchange-screen .ex-filterbar{
+  display:flex; align-items:center; gap:6px;
+  flex:1 1 100%;
+  width:100%;
+  overflow-x:auto;
+  scrollbar-width:none;
+  padding:1px 0 2px;
+  -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent 100%);
+  mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent 100%);
+}
+#app #exchange-screen .ex-filterbar::-webkit-scrollbar{ display:none; }
+#app #exchange-screen .ex-chips{
+  display:flex; align-items:center; gap:6px;
+  flex:0 0 auto;
+}
+#app #exchange-screen .ex-chips-rar{ flex:0 0 auto; }
+
+#app #exchange-screen .ex-scope-btn{
+  flex:0 0 auto;
+  height:34px;
+  padding:0 10px;
+  display:inline-flex; align-items:center; gap:6px;
+  background:var(--exk-paper); color:var(--exk-ink);
+  border:2px solid var(--exk-ink);
+  border-radius:7px;
+  box-shadow:2px 2px 0 rgba(0,0,0,.5);
+  font-family:var(--exk-mono);
+  font-size:9px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+  white-space:nowrap;
+}
+#app #exchange-screen .ex-scope-btn.on{ background:var(--exk-gold); }
+#app #exchange-screen .ex-scope-btn .sb-label{ max-width:120px; overflow:hidden; text-overflow:ellipsis; }
+#app #exchange-screen .ex-scope-btn .sb-count{
+  padding:1px 5px;
+  background:var(--exk-ink); color:var(--exk-paper);
+  border-radius:3px; font-size:8px;
+}
+#app #exchange-screen .ex-scope-btn .sb-caret{ font-size:9px; opacity:.6; }
+
+#app #exchange-screen .ex-chip{
+  flex:0 0 auto;
+  height:34px;
+  padding:0 10px;
+  display:inline-flex; align-items:center;
+  background:transparent;
+  color:rgba(246,238,220,.72);
+  border:1.5px solid rgba(246,238,220,.24);
+  border-radius:7px;
+  font-family:var(--exk-mono);
+  font-size:9px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+  white-space:nowrap;
+}
+#app #exchange-screen .ex-chip.on{
+  background:var(--exk-red); border-color:var(--exk-ink); color:var(--exk-paper);
+  box-shadow:2px 2px 0 rgba(0,0,0,.5);
+}
+#app #exchange-screen .ex-chip-toggle{ order:2; }
+
+#app #exchange-screen .ex-count{
+  margin:2px 0 8px;
+  font-family:var(--exk-mono);
+  font-size:8px; font-weight:700; letter-spacing:.16em; text-transform:uppercase;
+  color:rgba(246,238,220,.42);
+}
+
+/* trading gate: a stamped notice */
+#app #exchange-screen .ex-gate{
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  margin:0 0 10px; padding:9px 12px;
+  background:rgba(255,198,61,.08);
+  border:2px dashed rgba(255,198,61,.45);
+  border-radius:8px;
+}
+#app #exchange-screen .ex-gate-copy{ display:flex; flex-direction:column; gap:1px; min-width:0; }
+#app #exchange-screen .ex-gate-copy b{
+  font-family:var(--exk-mono); font-size:9px; font-weight:700; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--exk-gold);
+}
+#app #exchange-screen .ex-gate-copy span{
+  font-family:var(--exk-ui); font-size:11px; color:rgba(246,238,220,.6);
+}
+#app #exchange-screen .ex-gate-meter{ margin-left:auto; display:flex; align-items:center; gap:8px; }
+#app #exchange-screen .ex-gate-count{
+  font-family:var(--exk-mono); font-size:9px; font-weight:700; color:var(--exk-gold);
+}
+#app #exchange-screen .ex-gate-bar{
+  width:110px; height:5px; border-radius:3px;
+  background:rgba(246,238,220,.16); overflow:hidden;
+}
+#app #exchange-screen .ex-gate-bar i{ display:block; height:100%; background:var(--exk-gold); }
+
+/* sell prompt: a torn strip under the controls */
+#app #exchange-screen .ex-sellbar{
+  display:flex; align-items:center; gap:10px;
+  margin:0 0 12px; padding:9px 12px;
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/180px 180px,
+    linear-gradient(168deg,#FBF5E6,var(--exk-paper) 60%,var(--exk-paper-2));
+  background-blend-mode:multiply,normal;
+  color:var(--exk-ink);
+  border:2px solid var(--exk-ink);
+  border-radius:8px;
+  box-shadow:3px 4px 0 rgba(0,0,0,.45);
+}
+#app #exchange-screen .ex-sellbar-txt{
+  font-family:var(--exk-ui);
+  font-size:11.5px; line-height:1.35;
+  color:rgba(20,19,25,.72);
+  min-width:0;
+}
+#app #exchange-screen .ex-sellbar-btn{
+  flex:0 0 auto;
+  margin-left:auto;
+  height:32px; padding:0 11px;
+  background:var(--exk-ink); color:var(--exk-paper);
+  border:0; border-radius:5px;
+  font-family:var(--exk-mono);
+  font-size:8px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+  white-space:nowrap;
+}
+
+/* ============================ 3. THE LISTINGS =========================== */
+
+#app #exchange-screen .ex-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px 10px;
+  align-items:start;
+}
+@media (min-width:560px){ #app #exchange-screen .ex-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (min-width:900px){ #app #exchange-screen .ex-grid{ grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px 12px; } }
+@media (min-width:1280px){ #app #exchange-screen .ex-grid{ grid-template-columns:repeat(5,minmax(0,1fr)); } }
+
+#app #exchange-screen .ex-card{
+  position:relative;
+  display:flex; flex-direction:column;
+  padding:6px 6px 7px;
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/180px 180px,
+    linear-gradient(168deg,#FBF5E6,var(--exk-paper) 58%,var(--exk-paper-2));
+  background-blend-mode:multiply,normal;
+  color:var(--exk-ink);
+  border:2px solid var(--exk-ink);
+  border-radius:8px;
+  box-shadow:4px 5px 0 rgba(0,0,0,.5);
+  transition:transform .15s ease, box-shadow .15s ease;
+}
+#app #exchange-screen .ex-card:hover{ transform:translateY(-3px); box-shadow:5px 9px 0 rgba(0,0,0,.45); }
+
+#app #exchange-screen .ex-card-art{
+  position:relative;
+  border:1.5px solid var(--exk-ink);
+  border-radius:4px;
+  /* visible, so the price tag can hang off the corner; the image is clipped */
+  overflow:visible;
+  background:var(--exk-ink-2);
+  cursor:pointer;
+}
+#app #exchange-screen .ex-card-art{
+  /* the box owns the ratio; the image fills it, so a slow or broken CDN image
+     can never collapse or half-fill the card */
+  aspect-ratio:5/7;
+}
+#app #exchange-screen .ex-card-art img{
+  position:absolute; inset:0;
+  display:block; width:100%; height:100%;
+  object-fit:cover;
+  border-radius:3px;
+}
+#app #exchange-screen .ex-card-set{
+  position:absolute; left:0; top:0;
+  padding:2px 5px 1px;
+  background:var(--exk-ink); color:var(--exk-paper);
+  border-radius:0 0 4px 0;
+  font-family:var(--exk-mono);
+  font-size:6.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+  max-width:78%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+
+/* the price is a torn tag stuck over the card's lower corner */
+#app #exchange-screen .ex-price{
+  position:absolute; right:-4px; bottom:-6px; z-index:4;
+  display:flex; align-items:baseline; gap:1px;
+  padding:3px 8px 2px;
+  background:var(--exk-red);
+  color:var(--exk-paper);
+  border:2px solid var(--exk-ink);
+  border-radius:3px;
+  box-shadow:2px 2px 0 rgba(0,0,0,.45);
+  transform:rotate(-3deg);
+  font-family:var(--exk-disp);
+  font-size:15px; line-height:1;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+#app #exchange-screen .ex-price small{ font-size:9px; margin-left:2px; opacity:.9; }
+
+#app #exchange-screen .ex-card-body{
+  display:flex; flex-direction:column; gap:2px;
+  padding:7px 2px 0;
+  min-width:0;
+}
+#app #exchange-screen .ex-card-name{
+  font-family:var(--exk-ui);
+  font-size:12px; font-weight:800;
+  line-height:1.2;
+  color:var(--exk-ink);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  cursor:pointer;
+}
+#app #exchange-screen .ex-tags{
+  display:flex; flex-wrap:wrap; gap:3px;
+  margin:2px 0 3px;
+}
+#app #exchange-screen .ex-tag{
+  padding:1px 4px 0;
+  background:rgba(20,19,25,.08);
+  border-radius:2px;
+  font-family:var(--exk-mono);
+  font-size:6.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+  color:rgba(20,19,25,.6);
+}
+#app #exchange-screen .ex-seller{
+  align-self:flex-start;
+  max-width:100%;
+  padding:0;
+  background:none; border:0;
+  font-family:var(--exk-mono);
+  font-size:7.5px; font-weight:700; letter-spacing:.04em;
+  color:rgba(20,19,25,.55);
+  text-decoration:underline dotted rgba(20,19,25,.35);
+  text-underline-offset:2px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#app #exchange-screen .ex-mkt{
+  font-family:var(--exk-mono);
+  font-size:6.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase;
+  color:rgba(20,19,25,.45);
+}
+
+#app #exchange-screen .ex-buy{
+  margin-top:7px;
+  width:100%;
+  height:30px;
+  background:var(--exk-red);
+  color:var(--exk-paper);
+  border:2px solid var(--exk-ink);
+  border-radius:5px;
+  box-shadow:2px 2px 0 rgba(0,0,0,.4);
+  font-family:var(--exk-mono);
+  font-size:9px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+}
+#app #exchange-screen .ex-buy:active{ transform:translate(1px,1px); box-shadow:1px 1px 0 rgba(0,0,0,.4); }
+#app #exchange-screen .ex-buy[disabled]{
+  background:rgba(20,19,25,.08);
+  color:rgba(20,19,25,.4);
+  border-color:rgba(20,19,25,.25);
+  box-shadow:none;
+}
+/* your own listing: a stamp, not a buy bar */
+#app #exchange-screen .ex-card[data-exbuy] .ex-buy[disabled]{
+  background:transparent;
+  border:2px dashed rgba(20,19,25,.3);
+  color:rgba(20,19,25,.5);
+}
+
+#app #exchange-screen .ex-empty{
+  grid-column:1/-1;
+  padding:38px 18px;
+  text-align:center;
+  font-family:var(--exk-mono);
+  font-size:10px; letter-spacing:.08em; text-transform:uppercase;
+  color:rgba(246,238,220,.55);
+  background:rgba(246,238,220,.03);
+  border:2px dashed rgba(246,238,220,.18);
+  border-radius:10px;
+}
+#app #exchange-screen .ex-empty b{ display:block; margin-bottom:6px; color:var(--exk-paper); font-size:11px; }
+#app #exchange-screen .ex-empty span{ display:block; text-transform:none; letter-spacing:0; line-height:1.5; }
+
+/* pager: paper numbers */
+#app #exchange-screen .ex-pager{
+  display:flex; align-items:center; justify-content:center; gap:5px;
+  margin:16px 0 0;
+}
+#app #exchange-screen .ex-pg,
+#app #exchange-screen .ex-pg-nav{
+  min-width:32px; height:32px;
+  padding:0 8px;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:transparent;
+  color:rgba(246,238,220,.7);
+  border:1.5px solid rgba(246,238,220,.24);
+  border-radius:6px;
+  font-family:var(--exk-mono);
+  font-size:9px; font-weight:700;
+}
+#app #exchange-screen .ex-pg.on{
+  background:var(--exk-paper); color:var(--exk-ink); border-color:var(--exk-ink);
+  box-shadow:2px 2px 0 rgba(0,0,0,.45);
+}
+#app #exchange-screen .ex-pg-nav[disabled]{ opacity:.3; }
+#app #exchange-screen .ex-pg-gap{ color:rgba(246,238,220,.4); font-family:var(--exk-mono); }
+
+/* ===================== 4. YOUR LISTINGS / ACTIVITY ====================== */
+
+#app #exchange-screen .ex-mine,
+#app #exchange-screen .ex-activity{ display:flex; flex-direction:column; gap:8px; }
+#app #exchange-screen .ex-mine h3,
+#app #exchange-screen .ex-activity h3{
+  margin:0 0 2px;
+  font-family:var(--exk-mono);
+  font-size:8.5px; font-weight:700; letter-spacing:.2em; text-transform:uppercase;
+  color:var(--exk-gold);
+}
+#app #exchange-screen .ex-row{
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center; gap:10px;
+  padding:8px 10px;
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/180px 180px,
+    linear-gradient(168deg,#FBF5E6,var(--exk-paper) 60%,var(--exk-paper-2));
+  background-blend-mode:multiply,normal;
+  color:var(--exk-ink);
+  border:2px solid var(--exk-ink);
+  border-radius:8px;
+  box-shadow:3px 4px 0 rgba(0,0,0,.45);
+}
+#app #exchange-screen .ex-row img{
+  width:34px; aspect-ratio:5/7; object-fit:cover;
+  border:1.5px solid var(--exk-ink); border-radius:3px;
+}
+#app #exchange-screen .ex-row-name{
+  font-family:var(--exk-ui);
+  font-size:12px; font-weight:800;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+#app #exchange-screen .ex-row-meta{
+  grid-column:2;
+  font-family:var(--exk-mono);
+  font-size:7.5px; letter-spacing:.05em; text-transform:uppercase;
+  color:rgba(20,19,25,.55);
+}
+#app #exchange-screen .ex-cancel{
+  grid-column:3; grid-row:1 / span 2;
+  height:28px; padding:0 10px;
+  background:transparent;
+  border:2px solid rgba(20,19,25,.35);
+  border-radius:5px;
+  font-family:var(--exk-mono);
+  font-size:8px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+  color:rgba(20,19,25,.7);
+}
+#app #exchange-screen .ex-act{
+  display:flex; align-items:center; gap:9px;
+  padding:8px 10px;
+  background:rgba(246,238,220,.04);
+  border:1.5px solid rgba(246,238,220,.16);
+  border-radius:8px;
+}
+#app #exchange-screen .ex-act img{ width:28px; aspect-ratio:5/7; object-fit:cover; border-radius:3px; }
+#app #exchange-screen .ex-act-kind{
+  font-family:var(--exk-mono);
+  font-size:8px; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
+  padding:2px 6px 1px;
+  border-radius:3px;
+}
+#app #exchange-screen .ex-act-sold .ex-act-kind{ background:rgba(30,127,118,.2); color:#7ED6C9; }
+#app #exchange-screen .ex-act-bought .ex-act-kind{ background:rgba(240,69,47,.2); color:#FF9C8C; }
+
+/* ============================== 5. PHONE ================================ */
+
+@media (max-width:519px){
+  #app #exchange-screen{ padding:12px 10px calc(96px + var(--tabbar-clearance)); }
+  #app #exchange-screen .ex-title{ font-size:22px; }
+  #app #exchange-screen .ex-title::before{ content:'Market · 売り場'; }
+  #app #exchange-screen .ex-lead{ display:none; }
+  #app #exchange-screen .ex-wallet{ padding:6px 9px 5px; }
+  #app #exchange-screen .ex-wallet-v{ font-size:15px; }
+  #app #exchange-screen .ex-search{ flex:1 1 0; min-width:0; }
+  #app #exchange-screen .ex-sort{ flex:0 0 128px; max-width:128px; }
+  /* one line, not a three-line notice above the cards */
+  #app #exchange-screen .ex-sellbar{ gap:8px; padding:7px 9px; flex-wrap:nowrap; }
+  /* on a phone the prompt is one action, not a paragraph over the cards */
+  #app #exchange-screen .ex-sellbar-txt{ display:none; }
+  #app #exchange-screen .ex-sellbar-btn{ flex:0 0 auto; height:28px; padding:0 8px; font-size:7px; margin-left:auto; }
+  #app #exchange-screen .ex-grid{ gap:10px 8px; }
+  #app #exchange-screen .ex-price{ font-size:13px; padding:2px 6px 1px; }
+  #app #exchange-screen .ex-buy{ height:28px; font-size:8px; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  #app #exchange-screen .ex-card,
+  #app #exchange-screen .ex-buy{ transition:none !important; }
+  #app #exchange-screen .ex-card:hover{ transform:none; }
+}
+
+
+/* ====================== 6. INSPECTING A LISTING ======================== */
+
+/* the sheet's buy footer: seller + price, thumb reachable */
+#ex-detail-buy{
+  position:fixed;
+  left:0; right:0;
+  /* the sheet lives in a lower stacking context than the tab bar, so the bar
+     rides above it rather than under it */
+  bottom:calc(73px + env(safe-area-inset-bottom));
+  z-index:70;
+  display:flex; align-items:center; gap:10px;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/180px 180px,
+    linear-gradient(180deg,#FBF5E6,var(--exk-paper) 60%,var(--exk-paper-2));
+  background-blend-mode:multiply,normal;
+  color:var(--exk-ink);
+  border-top:3px solid var(--exk-ink);
+  box-shadow:0 -6px 18px rgba(0,0,0,.45);
+}
+#ex-detail-buy .xdb-meta{ display:flex; flex-direction:column; gap:1px; min-width:0; flex:1 1 auto; }
+#ex-detail-buy .xdb-k{
+  font-family:var(--exk-mono);
+  font-size:6.5px; font-weight:700; letter-spacing:.18em; text-transform:uppercase;
+  color:rgba(20,19,25,.45);
+}
+#ex-detail-buy .xdb-seller{
+  align-self:flex-start;
+  max-width:100%;
+  padding:0; background:none; border:0;
+  font-family:var(--exk-ui);
+  font-size:13px; font-weight:800;
+  color:var(--exk-ink);
+  text-decoration:underline dotted rgba(20,19,25,.4);
+  text-underline-offset:2px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#ex-detail-buy .xdb-note{
+  font-family:var(--exk-mono);
+  font-size:7px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+  color:rgba(20,19,25,.5);
+}
+#ex-detail-buy .xdb-buy{
+  flex:0 0 auto;
+  height:44px;
+  padding:0 18px;
+  background:var(--exk-red); color:var(--exk-paper);
+  border:2px solid var(--exk-ink);
+  border-radius:6px;
+  box-shadow:3px 3px 0 rgba(0,0,0,.45);
+  font-family:var(--exk-mono);
+  font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  white-space:nowrap;
+}
+#ex-detail-buy .xdb-buy[disabled]{
+  background:rgba(20,19,25,.12); color:rgba(20,19,25,.45);
+  border-color:rgba(20,19,25,.3); box-shadow:none;
+}
+body.ex-inspect #detail-panel{ padding-bottom:168px; }
+@media (min-width:900px){
+  #ex-detail-buy{ bottom:0; }
+  body.ex-inspect #detail-panel{ padding-bottom:104px; }
+
+  /* on a wide screen the sheet is a centred column: the footer follows it */
+  #ex-detail-buy{ left:auto; right:auto; width:min(100%, 760px); margin-inline:auto; border-radius:10px 10px 0 0; }
+}
+
+/* ================== 7. THE PURCHASE CONFIRMATION ======================= */
+
+/* showConfirm is shared with deletes; when it is a purchase, it is a receipt */
+body.ex-confirm #confirm-overlay .auth-box{
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/180px 180px,
+    linear-gradient(168deg,#FBF5E6,var(--exk-paper) 58%,var(--exk-paper-2));
+  background-blend-mode:multiply,normal;
+  color:var(--exk-ink);
+  border:3px solid var(--exk-ink);
+  border-radius:10px;
+  box-shadow:6px 7px 0 rgba(0,0,0,.55);
+}
+body.ex-confirm #confirm-icon{
+  color:var(--exk-red) !important;
+  font-size:30px !important;
+  line-height:1;
+  margin-bottom:2px;
+}
+body.ex-confirm #confirm-title{
+  font-family:var(--exk-disp) !important;
+  font-size:20px !important;
+  line-height:1.05;
+  text-transform:uppercase;
+  color:var(--exk-ink) !important;
+  letter-spacing:0;
+  margin:2px 0 8px;
+  -webkit-text-fill-color:var(--exk-ink);
+}
+body.ex-confirm #confirm-overlay .auth-import-card{
+  background:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+  padding:0 !important;
+  margin:0 !important;
+  width:100%;
+}
+body.ex-confirm #confirm-overlay .auth-box{
+  padding:18px 16px 12px;
+  max-width:min(92vw, 360px);
+  overflow:visible;
+}
+body.ex-confirm #confirm-message{
+  font-family:var(--exk-ui);
+  font-size:12.5px; line-height:1.45;
+  color:rgba(20,19,25,.7);
+  text-align:center;
+}
+body.ex-confirm #confirm-message{ margin-bottom:12px; }
+body.ex-confirm #confirm-ok-btn{
+  background:var(--exk-red) !important;
+  color:var(--exk-paper) !important;
+  border:2px solid var(--exk-ink) !important;
+  border-radius:6px !important;
+  height:44px;
+  font-family:var(--exk-mono) !important;
+  font-size:11px !important; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  box-shadow:3px 3px 0 rgba(0,0,0,.45);
+}
+body.ex-confirm #confirm-cancel-btn{
+  display:block;
+  width:100%;
+  margin-top:8px !important;
+  background:transparent !important;
+  color:rgba(20,19,25,.6) !important;
+  border:0 !important;
+  height:36px;
+  font-family:var(--exk-mono) !important;
+  font-size:9px !important; letter-spacing:.1em; text-transform:uppercase;
+  box-shadow:none !important;
+}
+
+#app #exchange-screen .ex-empty-btn{
+  display:inline-flex; align-items:center; justify-content:center;
+  margin-top:12px;
+  height:36px; padding:0 14px;
+  background:var(--exk-red); color:var(--exk-paper);
+  border:2px solid var(--exk-ink);
+  border-radius:6px;
+  box-shadow:2px 3px 0 rgba(0,0,0,.45);
+  font-family:var(--exk-mono);
+  font-size:9px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+}
+#app #exchange-screen .ex-act{ flex-wrap:wrap; }
+#app #exchange-screen .ex-act-name{
+  font-family:var(--exk-ui);
+  font-size:12px; font-weight:700;
+  color:var(--exk-paper);
+  min-width:0; flex:1 1 auto;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+#app #exchange-screen .ex-act-meta{
+  font-family:var(--exk-mono);
+  font-size:7.5px; letter-spacing:.05em; text-transform:uppercase;
+  color:rgba(246,238,220,.55);
+  flex:1 1 100%;
+}
+#app #exchange-screen .ex-act-when{
+  font-family:var(--exk-mono);
+  font-size:7.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--exk-gold);
+  flex:0 0 auto;
+}
+#app #exchange-screen .ex-row-name{ white-space:normal; }
+
+
+/* desktop: the whole control block is one line — search, sort, then the filters */
+@media (min-width:900px){
+  #app #exchange-screen .ex-toolbar{ flex-wrap:nowrap; gap:8px; }
+  #app #exchange-screen .ex-search{ flex:1 1 300px; max-width:420px; }
+  #app #exchange-screen .ex-sort{ flex:0 0 152px; max-width:152px; }
+  #app #exchange-screen .ex-filterbar{ flex:1 1 auto; width:auto; min-width:0; }
+}

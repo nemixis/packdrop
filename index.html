@@ -47,6 +47,7 @@
 <link rel="stylesheet" href="./collection.css">
 <link rel="stylesheet" href="./binder.css">
 <link rel="stylesheet" href="./rewards.css">
+<link rel="stylesheet" href="./exchange.css">
 </head>
 <body>
 <div id="auth-screen">
@@ -351,6 +352,7 @@
     <div class="ex-wrap">
       <header class="ex-head binder-head">
         <div class="ex-head-copy">
+          <span class="ex-kicker">Market</span>
           <div class="binder-title ex-title" id="ex-title">
             <span class="title-static">The Exchange</span>
             <span class="title-sep"> // </span>
@@ -373,19 +375,21 @@
       <div class="ex-view" id="ex-view-browse">
       <div class="ex-toolbar">
         <input type="search" id="ex-search" class="ex-search" placeholder="Search a card…" autocomplete="off">
-        <button class="scope-btn ex-scope-btn" id="ex-scope-btn" type="button">
-          <span class="sb-ic" id="ex-scope-ic">◎</span>
-          <span class="sb-label" id="ex-scope-label">All sets</span>
-          <span class="sb-count" id="ex-scope-count"></span>
-          <span class="sb-caret">▾</span>
-        </button>
-        <div class="ex-chips ex-chips-rar" id="ex-rar"></div>
         <select id="ex-sort" class="ex-sort">
           <option value="cheap">Cheapest first</option>
           <option value="rich">Most expensive</option>
           <option value="new">Newest</option>
         </select>
-        <button class="ex-chip ex-chip-toggle" id="ex-notowned" type="button" aria-pressed="false"></button>
+        <div class="ex-filterbar">
+          <button class="scope-btn ex-scope-btn" id="ex-scope-btn" type="button">
+            <span class="sb-ic" id="ex-scope-ic">◎</span>
+            <span class="sb-label" id="ex-scope-label">All sets</span>
+            <span class="sb-count" id="ex-scope-count"></span>
+            <span class="sb-caret">▾</span>
+          </button>
+          <button class="ex-chip ex-chip-toggle" id="ex-notowned" type="button" aria-pressed="false"></button>
+          <div class="ex-chips ex-chips-rar" id="ex-rar"></div>
+        </div>
       </div>
       <div class="ex-count" id="ex-count"></div>
 
@@ -16871,6 +16875,12 @@ function classifyTlaMainSet(cards){
   // survive that second call and clear when the sheet closes.
   let albumInspectCardId = null;
   function openDetail(card, foil, rarity, ownEntry, startLang){
+    // A listing strip belongs to one card. The sheet re-renders itself when the
+    // language list arrives, so only a *different* card drops the strip.
+    const staleStrip = $('#ex-detail-buy');
+    if(staleStrip && staleStrip.dataset.exkey !== card.id){
+      staleStrip.remove(); document.body.classList.remove('ex-inspect');
+    }
     document.body.classList.toggle('album-inspect', albumInspectCardId === card.id);
     const panel = $('#detail-panel');
     const fr = uiLang === 'fr';
@@ -17362,6 +17372,8 @@ function classifyTlaMainSet(cards){
 
   function closeDetailSheet(){
     $('#detail-sheet').classList.remove('active');
+  const xs = $('#ex-detail-buy');
+  if(xs){ xs.remove(); document.body.classList.remove('ex-inspect'); }
     document.body.classList.remove('album-inspect');
     albumInspectCardId = null;
   }
@@ -19294,6 +19306,7 @@ function classifyTlaMainSet(cards){
           <div class="ex-card-art" ${clickAttr}>
             ${art ? `<img src="${art}" alt="${name}" loading="lazy" decoding="async" ${artFallback} data-exart-id="${c ? c.id : ''}" data-exart-lang="${r.lang || 'en'}">` : ''}
             <div class="ex-card-set">${setLbl}</div>
+            <div class="ex-price">${r.price}<small>◆</small></div>
           </div>
           <div class="ex-card-body">
             <div style="min-width:0">
@@ -19302,7 +19315,6 @@ function classifyTlaMainSet(cards){
               ${seller ? `<button class="ex-seller" data-ppview="${mine ? currentUserId : r.seller_id}" type="button">${mine?(fr?'Vous':'You'):esc(seller)}</button>` : ''}
               ${mkt}
             </div>
-            <div class="ex-price">${r.price}<small>◆</small></div>
           </div>
           ${mine ? `<button class="ex-buy" disabled type="button">${fr?'Votre annonce':'Your listing'}</button>`
                  : `<button class="ex-buy" data-exbuy-btn="${r.id}" ${affordable?'':'disabled'} type="button">${affordable?(fr?'Acheter':'Buy'):(fr?'Trop cher':'Too pricey')}</button>`}
@@ -19322,7 +19334,11 @@ function classifyTlaMainSet(cards){
         </div>`;
       }).join('');
     } else {
-      mineHost.innerHTML = '';
+      mineHost.innerHTML = `<h3>${fr?'Vos annonces':'Your listings'}</h3>
+        <div class="ex-empty"><b>${fr?'Aucune annonce':'Nothing listed yet'}</b>
+          <span>${fr?'Ouvrez une carte dans votre collection et mettez-la en vente depuis sa fiche.':'Open a card in your collection and put it up for sale from its sheet.'}</span>
+          <button class="ex-empty-btn" id="ex-empty-sell" type="button">${fr?'Ouvrir la collection':'Open your collection'}</button>
+        </div>`;
     }
 
     // A sale moves shards silently otherwise — the activity row is where a
@@ -19344,7 +19360,10 @@ function classifyTlaMainSet(cards){
           </div>`;
         }).join('');
       } else {
-        actHost.innerHTML = '';
+        actHost.innerHTML = `<h3>${fr?'Votre activité':'Your activity'}</h3>
+          <div class="ex-empty"><b>${fr?'Aucune vente pour le moment':'No sales yet'}</b>
+            <span>${fr?'Quand une de vos cartes trouve preneur, le reçu apparaît ici — prix, frais et date.':'When one of your cards finds a buyer, the receipt lands here — price, fee and date.'}</span>
+          </div>`;
       }
     }
   }
@@ -19373,11 +19392,63 @@ function classifyTlaMainSet(cards){
     const txt = h >= 48 ? Math.round(h / 24) + 'd' : h + 'h';
     return ' · ' + (uiLang === 'fr' ? txt + ' restant' : txt + ' left');
   }
+  // Debug hook, same shape as __pdPoolIds / __pdAddShards: lets a console (or a
+  // design pass) put representative listings on the board without a live market.
+  // Presentation only — it writes EX.rows and re-renders, nothing else.
+  window.__pdExchange = {
+    rows: function(){ return EX.rows.map(function(r){ return { id:r.id, price:r.price, key:r.card_key }; }); },
+    seed: function(rows, sellers){
+      EX.loading = false;
+      EX.rows = rows || [];
+      EX.sellers = sellers || {};
+      EX.mine = EX.rows.filter(function(r){ return r.seller_id === currentUserId; });
+      try{ renderExchange(); }catch(e){ console.warn(e); }
+    }
+  };
+
+  // Inspecting a listing should end in a purchase, not a trip back to the grid:
+  // the card sheet gets a fixed footer with the seller, the price and one BUY.
+  function showListingStrip(row){
+    const fr = uiLang === 'fr';
+    const old = $('#ex-detail-buy');
+    if(old) old.remove();
+    const c = exCardFor(row);
+    const seller = (EX.sellers && EX.sellers[row.seller_id]) || (fr ? 'Vendeur' : 'Seller');
+    const affordable = shards >= row.price;
+    const el = document.createElement('div');
+    el.id = 'ex-detail-buy';
+    el.dataset.exkey = row.card_key;
+    el.innerHTML =
+      '<div class="xdb-meta">' +
+        '<span class="xdb-k">' + (fr ? 'Annonce' : 'Listing') + '</span>' +
+        '<button class="xdb-seller" type="button" data-ppview="' + esc(row.seller_id) + '">' + esc(seller) + '</button>' +
+        '<span class="xdb-note">' + esc(String(row.lang || 'en').toUpperCase()) +
+          (row.finish && row.finish !== 'normal' ? ' · ' + esc(String(row.finish).toUpperCase()) : '') +
+          (row.qty > 1 ? ' · ×' + row.qty : '') + '</span>' +
+      '</div>' +
+      '<button class="xdb-buy" type="button"' + (affordable ? '' : ' disabled') + '>' +
+        (affordable ? (fr ? 'Acheter · ' : 'Buy · ') + row.price + ' ◆' : (fr ? 'Trop cher' : 'Too pricey')) +
+      '</button>';
+    el.querySelector('.xdb-buy').addEventListener('click', async function(){
+      if(!affordable) return;
+      await buyListing(row.id);
+      const close = $('#sheet-close');
+      if(close) close.click();
+    });
+    el.querySelector('.xdb-seller').addEventListener('click', function(){
+      openPublicProfileById(row.seller_id);
+    });
+    $('#detail-sheet').appendChild(el);
+    document.body.classList.add('ex-inspect');
+    void c;
+  }
+
   async function buyListing(id){
     const fr = uiLang === 'fr';
     const row = EX.rows.find(function(r){ return r.id === id; });
     if(!row) return;
     const c = exCardFor(row);
+    document.body.classList.add('ex-confirm');
     const ok = await showConfirm({
       icon: '◆',
       title: fr ? 'Acheter cette carte ?' : 'Buy this card?',
@@ -19387,6 +19458,7 @@ function classifyTlaMainSet(cards){
       confirmLabel: fr ? `Acheter · ${row.price} ◆` : `Buy · ${row.price} ◆`,
       cancelLabel: fr ? 'Annuler' : 'Cancel'
     });
+    document.body.classList.remove('ex-confirm');
     if(!ok) return;
     try{
       const { data, error } = await sb.rpc('buy_listing', { p_listing_id: id });
@@ -19472,10 +19544,12 @@ function classifyTlaMainSet(cards){
           const fin = open.dataset.exfoil;
           openDetail(card, (fin && fin !== 'nonfoil' && fin !== 'normal') ? fin : null, card.rarity, null,
                      open.dataset.exlang || 'en');
+          const listing = EX.rows.find(function(r){ return r.card_key === card.id; });
+          if(listing) showListingStrip(listing);
         }
         return;
       }
-      if(e.target.closest('#ex-sellbar-btn')){
+      if(e.target.closest('#ex-sellbar-btn') || e.target.closest('#ex-empty-sell')){
         const tab = [...document.querySelectorAll('.tab')].find(x=>x.dataset.tab==='collection-screen');
         if(tab) tab.click();
         return;
