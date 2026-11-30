@@ -1,0 +1,317 @@
+/* ============================================================================
+   PACKDROP — THE OPENING
+   ----------------------------------------------------------------------------
+   The pack, the crack, the card, the spread. This layer sits on top of the
+   existing reveal flow and changes presentation only: the engine still picks
+   the cards, sets `rarity-<key>` on #rs-card, and calls the same functions.
+
+   The one thing it adds is *tiering*. Rarity already rides on the card element
+   as a class, so each tier gets its own timing, framing and ambient instead of
+   the same glow in a different colour:
+
+     tier 1 · common            quick fade-and-settle, no rays
+     tier 2 · uncommon          tinted ambient, small burst
+     tier 3 · rare              rays, stronger lift, longer hold
+     tier 4 · doubleRare+       slow build, full rays, confetti motes, gold frame
+     tier 5 · chase             the pack holds a beat longer, brighter flash
+   ========================================================================== */
+
+:root{
+  --rv-paper:#F6EEDC;
+  --rv-ink:#0C0B10;
+  --rv-red:#F0452F;
+  --rv-gold:#FFC63D;
+  --rv-disp:'Dela Gothic One','Fraunces',Georgia,serif;
+  --rv-mono:'JetBrains Mono',ui-monospace,monospace;
+  --rv-ui:'Inter',system-ui,sans-serif;
+  --rv-accent:#F6EEDC;
+  --rv-accent-2:#8A8375;
+}
+
+/* ============================== 1. THE ROOM ============================= */
+
+#reveal-overlay{
+  background:
+    radial-gradient(70% 44% at 50% 34%, rgba(240,69,47,.16), transparent 70%),
+    radial-gradient(120% 60% at 50% 104%, rgba(0,0,0,.9), transparent 60%),
+    #0A0910 !important;
+}
+#reveal-overlay::before{
+  content:''; position:absolute; inset:0;
+  background-image:url('./assets/design/halftone.svg');
+  background-size:10px 10px; opacity:.05; pointer-events:none;
+}
+
+/* the counter reads like a scoreboard, not a caption */
+.reveal-header .reveal-title,
+#reveal-counter{
+  font-family:var(--rv-mono) !important;
+  font-size:10px !important;
+  font-weight:700; letter-spacing:.24em; text-transform:uppercase;
+  color:rgba(246,238,220,.62) !important;
+}
+
+/* ============================ 2. THE PACK =============================== */
+
+#reveal-pack .pack{
+  filter:drop-shadow(0 26px 40px rgba(0,0,0,.65));
+}
+/* the seal is a wax stamp: ink ring, gold glyph */
+#reveal-pack .seal{
+  background:radial-gradient(circle at 34% 28%, #FF6A4E, var(--rv-red) 58%, #9E2413) !important;
+  border:3px solid var(--rv-ink) !important;
+  box-shadow:0 10px 26px rgba(0,0,0,.55), inset 0 0 0 5px rgba(255,198,61,.22) !important;
+}
+#reveal-pack .seal-glyph{
+  font-family:var(--rv-disp) !important;
+  color:var(--rv-gold) !important;
+  text-shadow:0 2px 0 rgba(0,0,0,.45);
+}
+#reveal-pack .seal-ring{
+  border-color:rgba(255,198,61,.5) !important;
+}
+
+/* ============================ 3. THE CARD =============================== */
+
+/* the frame: a real card, with a printed edge and a rarity ribbon */
+.rs-card-wrap{
+  perspective:1400px;
+  position:relative;
+}
+/* a pool of light under the card so the empty room reads as a stage, not a void */
+.rs-card-wrap::after{
+  content:'';
+  position:absolute; left:50%; bottom:-34px;
+  width:82%; height:56px; margin-left:-41%;
+  background:radial-gradient(50% 50% at 50% 50%, rgba(255,198,61,.20), transparent 72%);
+  pointer-events:none;
+  z-index:0;
+}
+#rs-card{
+  position:relative;
+  border-radius:10px;
+  overflow:hidden;
+  box-shadow:
+    0 30px 60px -18px rgba(0,0,0,.85),
+    0 0 0 2px rgba(0,0,0,.75),
+    0 0 0 4px var(--rv-accent),
+    0 0 46px -6px color-mix(in srgb, var(--rv-accent) 55%, transparent);
+}
+#rs-card img{ display:block; width:100%; height:auto; border-radius:8px; }
+
+/* the tier ribbon, printed on the card's lower edge */
+#rs-card::after{
+  content:attr(data-rk);
+  z-index:4;
+  position:absolute; left:50%; bottom:10px;
+  transform:translateX(-50%);
+  padding:3px 10px 2px;
+  background:rgba(12,11,16,.86);
+  border:1.5px solid var(--rv-accent);
+  border-radius:3px;
+  font-family:var(--rv-mono);
+  font-size:8px; font-weight:700; letter-spacing:.2em; text-transform:uppercase;
+  color:var(--rv-accent);
+  white-space:nowrap;
+  backdrop-filter:blur(3px);
+}
+
+/* ---- tier accents: the frame does the talking ---- */
+.rs-card.rarity-common,
+.rs-card.rarity-token{ --rv-accent:#9AA3AE; }
+.rs-card.rarity-uncommon{ --rv-accent:#5FBF86; }
+.rs-card.rarity-rare{ --rv-accent:#4C9BE8; }
+.rs-card.rarity-doubleRare,
+.rs-card.rarity-double-rare{ --rv-accent:#B07BF0; }
+.rs-card.rarity-mythic{ --rv-accent:#F0452F; }
+.rs-card.rarity-ultraRare,
+.rs-card.rarity-ultra-rare,
+.rs-card.rarity-illustrationRare,
+.rs-card.rarity-illustration-rare{ --rv-accent:#FFC63D; }
+.rs-card.rarity-special,
+.rs-card.rarity-futuristic,
+.rs-card.rarity-rgb,
+.rs-card.rarity-classic,
+.rs-card.rarity-legendary,
+.rs-card.rarity-secret{ --rv-accent:#63E6D4; }
+.rs-card.is-foil{ --rv-accent:#FFD97A; }
+
+/* ---- tier timing: how the card arrives ---- */
+#rs-card.rs-card-enter{ animation:rv-arrive 340ms cubic-bezier(.2,.7,.25,1) both; }
+.rs-card.rarity-uncommon{ animation-duration:380ms !important; }
+.rs-card.rarity-rare{ animation-duration:430ms !important; }
+.rs-card.rarity-doubleRare,
+.rs-card.rarity-double-rare,
+.rs-card.rarity-mythic{ animation-duration:500ms !important; }
+.rs-card.rarity-ultraRare,
+.rs-card.rarity-ultra-rare,
+.rs-card.rarity-illustrationRare,
+.rs-card.rarity-illustration-rare,
+.rs-card.rarity-special{ animation-duration:560ms !important; }
+
+/* Transform only: the engine owns the card's opacity (it swaps it while the
+   art loads), so an animation that also drove opacity could leave the card
+   faded if a state changed mid-flight. */
+@keyframes rv-arrive{
+  from{ transform:translateY(26px) rotateX(14deg) scale(.94); }
+  to{ transform:none; }
+}
+
+/* ---- ambient + rays: only from rare up ----
+   The tier is written onto the wrapper (#rs-wrap[data-tier]) because the rays
+   and the glow are *earlier* siblings than the card, so a `~` selector could
+   never reach them. */
+.rs-rays{ opacity:0; transition:opacity .3s ease; }
+.rs-glow{ opacity:.25; }
+
+#rs-wrap[data-tier="3"] .rs-rays{ opacity:.5; }
+#rs-wrap[data-tier="4"] .rs-rays,
+#rs-wrap[data-tier="5"] .rs-rays{ opacity:.8; }
+#rs-wrap[data-tier="3"] .rs-glow{ opacity:.62; }
+#rs-wrap[data-tier="4"] .rs-glow,
+#rs-wrap[data-tier="5"] .rs-glow{ opacity:.85; }
+
+/* the top two tiers get a slow pulse behind the artwork, never over it */
+#rs-wrap[data-tier="5"] .rs-glow{
+  animation:rv-breathe 2.6s ease-in-out infinite;
+}
+@keyframes rv-breathe{
+  0%,100%{ opacity:.62; transform:scale(1); }
+  50%{ opacity:.9; transform:scale(1.06); }
+}
+
+/* ---- progress: a row of ticks, filled as you go ---- */
+#reveal-progress{
+  display:flex !important; align-items:center; justify-content:center; gap:4px;
+  margin-top:10px;
+}
+#reveal-progress i,
+#reveal-progress span{
+  display:block;
+  width:9px; height:3px;
+  border-radius:2px;
+  background:rgba(246,238,220,.22);
+}
+#reveal-progress .on,
+#reveal-progress i.on{ background:var(--rv-gold); }
+
+/* the "tap to reveal" cue: a paper tag */
+.rs-hint{
+  font-family:var(--rv-mono) !important;
+  font-size:8.5px !important; font-weight:700; letter-spacing:.2em; text-transform:uppercase;
+  color:rgba(246,238,220,.72) !important;
+}
+
+/* ========================== 4. THE SUMMARY ============================== */
+
+/* the spread: the best pull stands up, the rest lie on the desk */
+.summary-view{
+  padding:14px 12px 8px !important;
+}
+.summary-banner,
+#summary-banner{
+  font-family:var(--rv-disp) !important;
+  font-size:clamp(20px,5.4vw,30px) !important;
+  line-height:.95;
+  text-transform:uppercase;
+  letter-spacing:-.01em;
+  color:var(--rv-paper) !important;
+  text-shadow:none !important;
+  margin:0 0 10px !important;
+}
+.summary-showcase{
+  position:relative;
+  margin:0 auto 10px;
+  filter:drop-shadow(0 18px 30px rgba(0,0,0,.7));
+}
+.summary-showcase img{
+  border-radius:8px !important;
+  box-shadow:0 0 0 2px rgba(0,0,0,.7), 0 0 0 4px var(--rv-gold) !important;
+}
+.summary-label,
+#summary-label{
+  font-family:var(--rv-mono) !important;
+  font-size:7.5px !important; font-weight:700; letter-spacing:.22em; text-transform:uppercase;
+  color:rgba(246,238,220,.5) !important;
+}
+
+/* the strip becomes a hand-laid spread: every pull, rarity-edged */
+.summary-strip{
+  display:flex !important;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:6px 5px;
+  margin:12px 0 4px;
+  padding:10px 8px;
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/180px 180px,
+    linear-gradient(168deg,#17151C,#0E0C12);
+  background-blend-mode:overlay,normal;
+  border:1.5px solid rgba(246,238,220,.14);
+  border-radius:8px;
+}
+.summary-strip img,
+.summary-strip .sum-card{
+  width:44px;
+  aspect-ratio:5/7;
+  object-fit:cover;
+  border-radius:3px;
+  border:1.5px solid rgba(246,238,220,.2);
+  box-shadow:0 3px 6px rgba(0,0,0,.5);
+  transition:transform .14s ease;
+}
+.summary-strip img:hover{ transform:translateY(-3px) rotate(-1.5deg); }
+/* a rare pull in the strip gets a gold edge so the eye finds it again */
+.summary-strip img[data-rk="rare"],
+.summary-strip img[data-rk="doubleRare"],
+.summary-strip img[data-rk="mythic"],
+.summary-strip img[data-rk="ultraRare"],
+.summary-strip img[data-rk="illustrationRare"],
+.summary-strip .sum-card.is-rare{
+  border-color:var(--rv-gold);
+  box-shadow:0 3px 6px rgba(0,0,0,.5), 0 0 10px rgba(255,198,61,.35);
+}
+
+/* xp line reads like a receipt footer */
+#summary-xp{
+  font-family:var(--rv-mono) !important;
+  font-size:9px !important; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+  color:rgba(246,238,220,.6) !important;
+}
+
+/* ============================ 5. ACTIONS ================================ */
+
+#advance-btn.btn.primary{
+  background:var(--rv-red) !important;
+  color:var(--rv-paper) !important;
+  border:2px solid #000 !important;
+  border-radius:7px !important;
+  box-shadow:3px 4px 0 rgba(0,0,0,.55) !important;
+  font-family:var(--rv-mono) !important;
+  font-size:11px !important; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
+  min-height:46px;
+}
+#advance-btn.btn.primary:active{ transform:translate(1px,1px); box-shadow:2px 2px 0 rgba(0,0,0,.55) !important; }
+#share-btn.btn{
+  background:transparent !important;
+  border:1.5px solid rgba(246,238,220,.3) !important;
+  color:rgba(246,238,220,.8) !important;
+  border-radius:7px !important;
+  font-family:var(--rv-mono) !important;
+  font-size:9px !important; letter-spacing:.12em; text-transform:uppercase;
+}
+
+/* ============================== 6. PHONE ================================ */
+
+@media (max-width:519px){
+  #rs-card{ box-shadow:0 22px 44px -16px rgba(0,0,0,.85), 0 0 0 2px rgba(0,0,0,.7), 0 0 0 3px var(--rv-accent); }
+  #rs-card::after{ font-size:7px; padding:2px 7px 1px; bottom:7px; letter-spacing:.16em; }
+  .summary-strip img, .summary-strip .sum-card{ width:40px; }
+  .summary-view{ padding:10px 8px 6px !important; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  #rs-card.rs-card-enter{ animation:none !important; }
+  #rs-wrap[data-tier="5"] .rs-glow{ animation:none !important; }
+  .summary-strip img:hover{ transform:none; }
+}

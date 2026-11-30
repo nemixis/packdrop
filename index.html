@@ -51,6 +51,7 @@
 <link rel="stylesheet" href="./atelier.css">
 <link rel="stylesheet" href="./profile.css">
 <link rel="stylesheet" href="./leaderboard.css">
+<link rel="stylesheet" href="./reveal.css">
 </head>
 <body>
 <div id="auth-screen">
@@ -14442,6 +14443,14 @@ function classifyTlaMainSet(cards){
     const imgSrc = s.langImage ? s.langImage.image_large : s.card.image_large;
     const cardEl = document.createElement('div');
     cardEl.className = 'rs-card rs-card-enter rarity-'+s.rarity + (s.foil? ' is-foil':'') + ' art-pending';
+    // Presentation hooks only: the printed tier ribbon and the wrapper's tier
+    // (rays/glow are earlier siblings, so the card alone cannot style them).
+    cardEl.dataset.rk = s.foil ? 'foil' : String(s.rarity || 'common');
+    (function(){
+      const t = (s.foil ? 5 : ({ common:1, token:1, uncommon:2, rare:3, doubleRare:4, mythic:4 }[s.rarity] || 5));
+      const w = cardEl.closest('.rs-card-wrap');
+      if(w) w.dataset.tier = String(t);
+    })();
     cardEl.id = 'rs-card';
     cardEl.innerHTML = `
       <div class="face back">
