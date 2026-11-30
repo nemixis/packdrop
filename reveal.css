@@ -123,7 +123,6 @@
   aspect-ratio:2/3;
   border-radius:5px;
   background:
-    url('./assets/design/halftone.svg') 0 0/9px 9px,
     linear-gradient(180deg, #FFFCF2 0%, var(--rv-paper) 46%, var(--rv-paper-2) 100%);
   border:2.5px solid var(--rv-ink);
   box-shadow:
@@ -233,7 +232,6 @@
 /* ---- the back: the same printed stock as the sleeve --------------------- */
 #reveal-overlay .face.back{
   background:
-    url('./assets/design/halftone.svg') 0 0/8px 8px,
     linear-gradient(160deg, #FFFCF2, var(--rv-paper) 52%, var(--rv-paper-2));
   box-shadow:
     inset 0 0 0 2px var(--rv-ink),
@@ -393,12 +391,12 @@
   opacity:.45;
 }
 
-/* ---- arrival: transform only; the engine owns the card's opacity ------- */
-#reveal-overlay .rs-card.rs-card-enter{ animation:rv-arrive 360ms cubic-bezier(.2,.75,.25,1) both; }
-@keyframes rv-arrive{
-  from{ transform:translateY(22px) rotateX(12deg) scale(.95); }
-  to{ transform:none; }
-}
+/* ---- arrival: leave the engine's own `rsEnter` alone -------------------
+   This layer used to redefine .rs-card-enter with its own keyframe name, and
+   the engine removes that class from an `animationend` listener that checks
+   `animationName === 'rsEnter'`. The event never matched, the class stayed,
+   and .rs-card-enter carries pointer-events:none — the card was permanently
+   untappable, so per-card reveal silently did nothing. Don't rename it. */
 
 /* ---- progress: printed ticks ------------------------------------------ */
 #reveal-overlay #reveal-progress{
@@ -638,7 +636,9 @@
 
 @media (prefers-reduced-motion:reduce){
   #reveal-overlay::after{ animation:none !important; }
-  #reveal-overlay .rs-card.rs-card-enter{ animation:none !important; }
+  /* shorten, never `none`: a 0.001ms animation still fires animationend,
+     and the enter class gates pointer-events */
+  #reveal-overlay .rs-card.rs-card-enter{ animation-duration:.001ms !important; }
   #reveal-overlay .rs-glow,
   #reveal-overlay .reveal-pack .pack-glow,
   #reveal-overlay .reveal-pack .seal-ring,

@@ -14300,7 +14300,14 @@ function classifyTlaMainSet(cards){
     if(wrap) wrap.classList.remove('tier-0','tier-1','tier-2','tier-3','tier-4');
   }
 
+  let revealOpenedAt = 0;
   function openReveal(){
+    // One pack, one opening. A touch that also fires click, or a double-tap on
+    // the sleeve, used to run this twice: two card elements, two timers and the
+    // sleeve replaying over a card that was already dealt.
+    const nowTs = Date.now();
+    if(nowTs - revealOpenedAt < 500) return;
+    revealOpenedAt = nowTs;
     revealMode = 'single';
     revealCommitting = false;
     $('#reveal-overlay').classList.add('active');
@@ -14550,6 +14557,12 @@ function classifyTlaMainSet(cards){
         cardEl.removeEventListener('animationend', onEnterEnd);
       }
     });
+    // .rs-card-enter carries pointer-events:none, and this listener is the only
+    // thing that takes it off. A throttled tab, a skipped animation or any
+    // renaming of the keyframes leaves the card permanently untappable — the
+    // reveal then plays but per-card reveal does nothing and only Skip works.
+    // The event is the fast path; this is the guarantee.
+    setTimeout(function(){ cardEl.classList.remove('rs-card-enter'); }, 900);
 
     let opened = false;
     cardEl.addEventListener('click', ()=>{
@@ -14692,7 +14705,9 @@ function classifyTlaMainSet(cards){
     setTimeout(()=>{
       renderProgressDots();
       const btn = $('#advance-btn');
-      btn.textContent = (revealIndex === total-1) ? 'Add to binder' : 'Next card';
+      // hardcoded English here bypassed i18n entirely — a French player saw
+      // "Add to binder" on the last card of every pack
+      btn.textContent = (revealIndex === total-1) ? t('addToCollectionBtn') : t('nextCard');
       btn.classList.remove('hidden');
       syncShareBtn();
     }, cfg.dwell);
