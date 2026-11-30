@@ -65,6 +65,9 @@
    same offset shadow the toolbar buttons use. The exchange used to show a
    dark input next to a cream select in the same row. */
 
+/* the collection's field is targeted by ID in collection.css (3 ids), so a
+   class selector loses it no matter how late this layer loads */
+#app #collection-screen #binder-search,
 #app #collection-screen .binder-search-input,
 #app #exchange-screen .ex-search,
 #app #exchange-screen .ex-sort,
@@ -79,11 +82,13 @@
   box-shadow:2px 2px 0 rgba(0,0,0,.5);
   min-height:40px;
 }
+#app #collection-screen #binder-search::placeholder,
 #app #collection-screen .binder-search-input::placeholder,
 #app #exchange-screen .ex-search::placeholder,
 #app #binders-screen .ss-search::placeholder{
   color:rgba(20,19,25,.52);
 }
+#app #collection-screen #binder-search:focus,
 #app #collection-screen .binder-search-input:focus,
 #app #exchange-screen .ex-search:focus,
 #app #exchange-screen .ex-sort:focus{
@@ -796,4 +801,23 @@
   border-radius:4px !important;
   background:rgba(240,69,47,.06) !important;
   min-height:38px;
+}
+
+/* ================================ 12. FAB =============================== */
+/* The feedback pencil is injected by boot.js with its own <style> (which lands
+   after this file), so this needs !important to win. It sat at bottom:16px —
+   exactly on top of the dock's MORE tab on a phone. */
+body #pd-fb-btn{
+  right:14px !important;
+  bottom:calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  width:42px !important; height:42px !important;
+  background:var(--cx-paper) !important;
+  border:2px solid var(--cx-ink) !important;
+  border-radius:4px !important;
+  color:var(--cx-ink) !important;
+  box-shadow:3px 4px 0 rgba(0,0,0,.5) !important;
+  font-size:15px !important;
+}
+@media (min-width:900px){
+  body #pd-fb-btn{ bottom:24px !important; right:24px !important; }
 }
