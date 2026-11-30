@@ -18173,7 +18173,10 @@ function classifyTlaMainSet(cards){
       return String(B.releaseDate || '').localeCompare(String(A.releaseDate || ''));
     });
     if(!codes.length){ host.innerHTML = ''; return; }
-    const allOn = expansionFilter === 'all' && binderGameFilter === 'all';
+    // "All Sets" means every set of the GAME currently in scope — the game
+    // chips already say which game that is. Keying it off both filters left the
+    // rail with no active chip at all as soon as a game was chosen.
+    const allOn = expansionFilter === 'all';
     const allTab = `<button class="as-tab${allOn ? ' on' : ''}" type="button"
         data-game="all" data-exp="all" role="tab" aria-selected="${allOn}">
       <span class="as-name">${t('allSets')}</span>
