@@ -446,3 +446,354 @@
 }
 
 
+
+/* ============================================================================
+   11. THE SHEETS — card picker, customisation, public profile, scope
+   ----------------------------------------------------------------------------
+   These four live OUTSIDE #app (or in their own overlay stack), so no screen
+   pass reached them: they were still the pre-shop "navy sheet" — 18-20px radius,
+   `linear-gradient(#0d1120,#070a12)`, antique-gold labels and gold gradient
+   buttons. They are the most chrome-heavy surfaces in the game (a full card
+   picker, the profile customiser, the shared profile page, the set scope), so
+   they carried the most visible foreign identity.
+
+   One grammar: cream stock with an ink rule, mono kickers, Dela titles, paper
+   chips and fields, one red slab. Shop furniture, not dashboard.
+   ========================================================================== */
+
+/* ---------- 11.1 the panel itself ---------- */
+#avatar-sheet .av-panel,
+#cos-sheet .cos-panel,
+#bd-cos-sheet .cos-panel,
+#scope-sheet .ss-panel,
+#ex-scope-sheet .ss-panel,
+#wish-sheet .ss-panel{
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/190px 190px,
+    linear-gradient(168deg,#FFFCF2,var(--cx-paper) 58%,var(--cx-paper-2)) !important;
+  border:2px solid var(--cx-ink) !important;
+  color:var(--cx-ink) !important;
+  box-shadow:0 -8px 30px rgba(0,0,0,.55) !important;
+  border-radius:6px 6px 0 0 !important;
+}
+#avatar-sheet .av-panel{
+  border-radius:6px !important;
+  box-shadow:8px 10px 0 rgba(0,0,0,.55) !important;
+}
+#public-profile .pp-panel{
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/190px 190px,
+    linear-gradient(180deg,#FFFCF2,var(--cx-paper) 46%,var(--cx-paper-2)) !important;
+  color:var(--cx-ink) !important;
+}
+
+/* ---------- 11.2 type ---------- */
+#avatar-sheet .av-kicker,
+#cos-sheet .cos-lbl,
+#bd-cos-sheet .cos-lbl,
+#scope-sheet .ss-title,
+#ex-scope-sheet .ss-title,
+#wish-sheet .ss-title,
+#public-profile .pp-eyebrow,
+#public-profile .pp-lbl,
+#public-profile .pp-lv{
+  font-family:var(--cx-mono) !important;
+  font-size:9px !important; font-weight:800;
+  letter-spacing:.18em; text-transform:uppercase;
+  color:rgba(20,19,25,.62) !important;
+}
+#public-profile .pp-eyebrow{ color:var(--cx-red) !important; }
+#avatar-sheet .av-title,
+#cos-sheet .cos-title,
+#bd-cos-sheet .cos-title{
+  font-family:'Dela Gothic One',Georgia,serif !important;
+  font-weight:400 !important;
+  font-size:clamp(18px,5vw,22px) !important;
+  letter-spacing:-.01em; line-height:1.05;
+  text-transform:uppercase;
+  color:var(--cx-ink) !important;
+}
+#scope-sheet .ss-title,
+#ex-scope-sheet .ss-title,
+#wish-sheet .ss-title{
+  font-family:'Dela Gothic One',Georgia,serif !important;
+  font-weight:400 !important; font-size:18px !important;
+  text-transform:uppercase; letter-spacing:-.01em;
+  color:var(--cx-ink) !important;
+}
+#avatar-sheet .av-sub,
+#public-profile .pp-none,
+#public-profile .pp-bio{
+  font-family:var(--cx-ui) !important;
+  font-size:12px !important; line-height:1.5;
+  color:rgba(20,19,25,.66) !important;
+}
+#avatar-sheet .av-count,
+#scope-sheet .ss-count,
+#ex-scope-sheet .ss-count,
+#wish-sheet .ss-count{
+  font-family:var(--cx-mono) !important;
+  font-size:9px !important; font-weight:700; letter-spacing:.08em;
+  color:rgba(20,19,25,.58) !important;
+}
+#public-profile .pp-name{
+  font-family:'Dela Gothic One',Georgia,serif !important;
+  font-size:clamp(22px,5.4vw,30px) !important; font-weight:400 !important;
+  text-transform:uppercase; letter-spacing:-.01em;
+  color:var(--cx-ink) !important;
+}
+
+/* ---------- 11.3 fields, chips, buttons ---------- */
+#avatar-sheet .av-search,
+#scope-sheet .ss-search,
+#ex-scope-sheet .ss-search,
+#wish-sheet .ss-search,
+#public-profile .pp-input{
+  background:#FFFCF2 !important;
+  border:2px solid var(--cx-ink) !important;
+  border-radius:4px !important;
+  color:var(--cx-ink) !important;
+  font-family:var(--cx-mono) !important; font-size:10px !important; font-weight:700;
+  letter-spacing:.05em;
+  box-shadow:2px 2px 0 rgba(0,0,0,.35) !important;
+  min-height:40px;
+}
+#avatar-sheet .av-search::placeholder,
+#scope-sheet .ss-search::placeholder{ color:rgba(20,19,25,.45) !important; }
+
+#avatar-sheet .av-chip{
+  font-family:var(--cx-mono) !important;
+  font-size:9px !important; font-weight:700; letter-spacing:.08em;
+  text-transform:uppercase;
+  color:rgba(20,19,25,.7) !important;
+  background:#FFFCF2 !important;
+  border:1.5px solid rgba(20,19,25,.55) !important;
+  border-radius:4px !important;
+  min-height:30px; padding:0 10px;
+}
+#avatar-sheet .av-chip.on{
+  color:var(--cx-paper) !important;
+  background:var(--cx-red) !important;
+  border-color:var(--cx-ink) !important;
+}
+#avatar-sheet .av-x,
+#scope-sheet .ss-close,
+#ex-scope-sheet .ss-close,
+#public-profile .pp-close{
+  color:var(--cx-ink) !important;
+  border:1.5px solid rgba(20,19,25,.5) !important;
+  background:transparent !important;
+  border-radius:999px !important;
+  min-width:34px; min-height:34px;
+}
+/* one filled control per sheet */
+#cos-sheet .btn.primary,
+#bd-cos-sheet .btn.primary{
+  background:var(--cx-red) !important;
+  background-image:linear-gradient(100deg,transparent 42%,rgba(255,255,255,.28) 50%,transparent 58%) !important;
+  border:2px solid var(--cx-ink) !important;
+  border-radius:4px !important;
+  color:var(--cx-paper) !important;
+  font-family:'Dela Gothic One',Georgia,serif !important;
+  font-size:14px !important; letter-spacing:.02em; text-transform:uppercase;
+  box-shadow:4px 5px 0 rgba(0,0,0,.5) !important;
+  min-height:50px;
+}
+#cos-sheet .btn,
+#bd-cos-sheet .btn{
+  background:transparent !important;
+  background-image:none !important;
+  border:1.5px solid rgba(20,19,25,.45) !important;
+  border-radius:4px !important;
+  color:var(--cx-ink) !important;
+  font-family:var(--cx-mono) !important; font-size:10px !important; font-weight:700;
+  letter-spacing:.12em; text-transform:uppercase;
+  min-height:44px;
+}
+
+/* ---------- 11.4 the card picker ---------- */
+#avatar-sheet .av-grid{
+  /* the base grid is three fixed 110px columns; inside the sheet's padding that
+     overflowed by ~20px and the third column was clipped by the panel edge */
+  grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)) !important;
+  gap:8px !important;
+  /* the grid was the only child that ignored the sheet's 16px gutter, so the
+     cards sat 14px left of every label above them and flush to the panel edge */
+  padding:2px 16px 10px !important;
+  min-width:0;
+}
+#avatar-sheet .av-card{ min-width:0; }
+@media (max-width:600px){
+  /* three equal columns inside the sheet's padding — a fixed 110px column
+     overflowed the content box and the panel clipped the third one */
+  #avatar-sheet .av-grid{ grid-template-columns:repeat(3, minmax(0,1fr)) !important; }
+}
+#avatar-sheet .av-chips{ flex-wrap:wrap !important; overflow:visible !important; row-gap:6px; }
+#avatar-sheet .av-card{
+  border-radius:3px !important;
+  border:2px solid var(--cx-ink) !important;
+  background:linear-gradient(160deg,#FFFCF2,var(--cx-paper) 60%,var(--cx-paper-2)) !important;
+  box-shadow:3px 4px 0 rgba(0,0,0,.4) !important;
+  overflow:hidden;
+}
+#avatar-sheet .av-card.on{
+  box-shadow:0 0 0 3px var(--cx-red), 3px 4px 0 rgba(0,0,0,.4) !important;
+}
+#avatar-sheet .av-card-default{
+  font-family:'Dela Gothic One',Georgia,serif !important;
+  color:var(--cx-ink) !important;
+  font-size:30px !important;
+}
+#avatar-sheet .av-tools{ gap:8px; }
+
+/* ---------- 11.5 customisation (profile + binder) ---------- */
+#cos-sheet .cos-row,
+#bd-cos-sheet .cos-row{
+  border-top:1.5px solid rgba(20,19,25,.16);
+  padding:12px 0;
+}
+#cos-sheet .cos-sw,
+#bd-cos-sheet .cos-sw{
+  border:2px solid rgba(20,19,25,.45) !important;
+  border-radius:4px !important;
+  min-width:42px; min-height:42px;
+  box-shadow:2px 2px 0 rgba(0,0,0,.3);
+}
+#cos-sheet .cos-sw.on,
+#cos-sheet .cos-sw.active,
+#bd-cos-sheet .cos-sw.on,
+#bd-cos-sheet .cos-sw.active{
+  border-color:var(--cx-red) !important;
+  box-shadow:0 0 0 2px var(--cx-red), 2px 2px 0 rgba(0,0,0,.3) !important;
+}
+/* a row the catalogue has not filled yet is not a labelled void */
+#cos-sheet .cos-row:has(.cos-sw-row:empty),
+#bd-cos-sheet .cos-row:has(.cos-sw-row:empty){ display:none; }
+#cos-sheet .cos-pop,
+#bd-cos-sheet .cos-pop{
+  background:#FFFCF2 !important;
+  border:2px solid var(--cx-ink) !important;
+  border-radius:4px !important;
+  box-shadow:4px 5px 0 rgba(0,0,0,.45) !important;
+  color:var(--cx-ink) !important;
+}
+
+/* ---------- 11.6 the scope picker ---------- */
+#scope-sheet .ss-row,
+#ex-scope-sheet .ss-row{
+  border-top:1.5px solid rgba(20,19,25,.14);
+  color:var(--cx-ink) !important;
+  min-height:44px;
+}
+#scope-sheet .ss-row.on,
+#ex-scope-sheet .ss-row.on{
+  background:rgba(240,69,47,.10) !important;
+  box-shadow:inset 3px 0 0 var(--cx-red);
+}
+#scope-sheet .ss-name,
+#ex-scope-sheet .ss-name{
+  font-family:var(--cx-mono) !important; font-size:10px !important; font-weight:800;
+  letter-spacing:.04em; color:var(--cx-ink) !important;
+}
+#scope-sheet .ss-sub,
+#ex-scope-sheet .ss-sub{
+  font-family:var(--cx-ui) !important; font-size:10.5px !important;
+  color:rgba(20,19,25,.55) !important;
+}
+#scope-sheet .ss-mark,
+#ex-scope-sheet .ss-mark{ color:var(--cx-red) !important; }
+#scope-sheet .ss-empty,
+#ex-scope-sheet .ss-empty{
+  font-family:var(--cx-mono) !important; font-size:10px !important;
+  color:rgba(20,19,25,.5) !important; padding:14px 4px;
+}
+
+/* ---------- 11.7 the public profile page ---------- */
+#public-profile .pp-top{
+  border-bottom:2px solid var(--cx-ink) !important;
+  background:transparent !important;
+}
+#public-profile .pp-brand{
+  font-family:'Dela Gothic One',Georgia,serif !important;
+  font-size:15px !important; text-transform:uppercase; letter-spacing:-.01em;
+  color:var(--cx-ink) !important;
+}
+#public-profile .pp-hero{
+  border:2px solid var(--cx-ink) !important;
+  border-radius:5px !important;
+  box-shadow:5px 6px 0 rgba(0,0,0,.45) !important;
+  overflow:hidden;
+}
+#public-profile .pp-stats{
+  border-top:2px solid var(--cx-ink) !important;
+  border-bottom:2px solid var(--cx-ink) !important;
+  background:rgba(20,19,25,.04) !important;
+  /* four cells, one row — the base grid broke to 3 + 1 at 390 */
+  grid-template-columns:repeat(4, minmax(0,1fr)) !important;
+  gap:0 !important;
+}
+#public-profile .pp-stat{ padding:10px 10px 9px !important; min-width:0; }
+/* the owner's hero art ran straight under the bio: fade it at the copy edge */
+#public-profile .pp-heroart{
+  opacity:.58 !important;
+  -webkit-mask-image:linear-gradient(100deg, transparent 0%, rgba(0,0,0,.35) 42%, #000 78%) !important;
+  mask-image:linear-gradient(100deg, transparent 0%, rgba(0,0,0,.35) 42%, #000 78%) !important;
+}
+#public-profile .pp-hero{ position:relative; }
+#public-profile .pp-name-row,
+#public-profile .pp-eyebrow,
+#public-profile .pp-lv,
+#public-profile .pp-bio-row{ position:relative; z-index:2; }
+@media (max-width:600px){
+  /* keep the bio clear of the owner's hero art on the right */
+  #public-profile .pp-bio{ max-width:64%; }
+}
+#public-profile .pp-stat b{
+  font-family:var(--cx-mono) !important; font-weight:800;
+  color:var(--cx-ink) !important;
+}
+#public-profile .pp-stat span{
+  font-family:var(--cx-mono) !important; font-size:8.5px !important;
+  letter-spacing:.12em; text-transform:uppercase;
+  color:rgba(20,19,25,.6) !important;
+}
+#public-profile .pp-tab{
+  font-family:var(--cx-mono) !important; font-size:9px !important; font-weight:800;
+  letter-spacing:.1em; text-transform:uppercase;
+  color:rgba(20,19,25,.62) !important;
+  background:#FFFCF2 !important;
+  border:1.5px solid rgba(20,19,25,.5) !important;
+  border-radius:4px !important;
+  min-height:34px;
+}
+#public-profile .pp-tab.on{
+  background:var(--cx-ink) !important;
+  border-color:var(--cx-ink) !important;
+  color:var(--cx-paper) !important;
+}
+#public-profile .pp-slot,
+#public-profile .pp-thumb{
+  border:2px solid var(--cx-ink) !important;
+  border-radius:3px !important;
+  box-shadow:3px 4px 0 rgba(0,0,0,.35) !important;
+  background:linear-gradient(160deg,#FFFCF2,var(--cx-paper) 62%,var(--cx-paper-2)) !important;
+}
+#public-profile .pp-back{
+  font-family:var(--cx-mono) !important; font-size:9.5px !important; font-weight:800;
+  letter-spacing:.12em; text-transform:uppercase;
+  color:var(--cx-ink) !important;
+  background:#FFFCF2 !important;
+  border:2px solid var(--cx-ink) !important;
+  border-radius:4px !important;
+  box-shadow:2px 3px 0 rgba(0,0,0,.4) !important;
+  min-height:40px;
+}
+#public-profile .pp-add{
+  font-family:var(--cx-mono) !important; font-size:9.5px !important; font-weight:800;
+  letter-spacing:.1em; text-transform:uppercase;
+  color:var(--cx-red) !important;
+  border:1.5px dashed rgba(240,69,47,.6) !important;
+  border-radius:4px !important;
+  background:rgba(240,69,47,.06) !important;
+  min-height:38px;
+}

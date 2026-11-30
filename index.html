@@ -424,18 +424,6 @@
         <section class="ex-activity" id="ex-activity"></section>
       </div>
     </div>
-    <!-- Same scrollable set picker as the binder: with this many expansions a
-         chip rail cannot stay readable on a phone. -->
-    <div id="ex-scope-sheet" class="scope-sheet">
-      <div class="ss-panel" role="dialog" aria-label="Filter by set">
-        <div class="ss-head">
-          <span class="ss-title" id="ex-ss-title">Filter by set</span>
-          <button class="ss-close" id="ex-ss-close" type="button" aria-label="Close">✕</button>
-        </div>
-        <input type="search" id="ex-ss-search" class="ss-search" placeholder="Search a set…" autocomplete="off">
-        <div class="ss-list" id="ex-ss-list"></div>
-      </div>
-    </div>
   </div>
 
   <div class="screen" id="collection-screen">
@@ -484,32 +472,9 @@
       <div class="binder-grid" id="binder-grid"></div>
     </div>
 
-    <!-- Scope picker. A grouped list scales where a horizontal rail does not:
-         All sets / All Pokémon / All Magic / each expansion, with counts. -->
-    <div id="scope-sheet" class="scope-sheet">
-      <div class="ss-panel" role="dialog" aria-label="Filter by set">
-        <div class="ss-head">
-          <span class="ss-title" id="ss-title">Filter by set</span>
-          <button class="ss-close" id="ss-close" type="button" aria-label="Close">✕</button>
-        </div>
-        <input type="search" id="ss-search" class="ss-search" placeholder="Search a set…" autocomplete="off">
-        <div class="ss-list" id="ss-list"></div>
-      </div>
-    </div>
   </div>
 
-  <!-- Wish version picker: long-press or double-tap an unowned card to open it. -->
-  <div id="wish-sheet" class="scope-sheet">
-    <div class="ss-panel">
-      <div class="ss-head">
-        <span class="ss-title" id="wish-title"></span>
-        <button class="ss-close" id="wish-close" type="button" aria-label="Close">✕</button>
-      </div>
-      <div class="wish-sub" id="wish-sub"></div>
-      <div class="wish-fin" id="wish-fin"></div>
-      <div class="ss-list" id="wish-list"></div>
-    </div>
-  </div>
+
 
   <!-- The Atelier: personalisation store. Replaces the grading mini-game, which
        is parked — see docs/atelier-standby.md. -->
@@ -23347,5 +23312,46 @@ function classifyTlaMainSet(cards){
   }catch(e){}
 })();
 </script>
+
+<!-- Set / version pickers. These are position:fixed overlays, and they used to
+     live INSIDE their screens: #collection-screen carries a transform from its
+     entry animation, and a transformed ancestor makes fixed children position
+     against it — the set picker opened at y=6287, off-screen and unreachable.
+     Same reason #exp-sheet lives at app level. -->
+<div id="ex-scope-sheet" class="scope-sheet">
+  <div class="ss-panel" role="dialog" aria-label="Filter by set">
+    <div class="ss-head">
+      <span class="ss-title" id="ex-ss-title">Filter by set</span>
+      <button class="ss-close" id="ex-ss-close" type="button" aria-label="Close">✕</button>
+    </div>
+    <input type="search" id="ex-ss-search" class="ss-search" placeholder="Search a set…" autocomplete="off">
+    <div class="ss-list" id="ex-ss-list"></div>
+  </div>
+</div>
+
+<div id="scope-sheet" class="scope-sheet">
+  <div class="ss-panel" role="dialog" aria-label="Filter by set">
+    <div class="ss-head">
+      <span class="ss-title" id="ss-title">Filter by set</span>
+      <button class="ss-close" id="ss-close" type="button" aria-label="Close">✕</button>
+    </div>
+    <input type="search" id="ss-search" class="ss-search" placeholder="Search a set…" autocomplete="off">
+    <div class="ss-list" id="ss-list"></div>
+  </div>
+</div>
+
+<!-- Wish version picker: long-press or double-tap an unowned card to open it. -->
+<div id="wish-sheet" class="scope-sheet">
+  <div class="ss-panel">
+    <div class="ss-head">
+      <span class="ss-title" id="wish-title"></span>
+      <button class="ss-close" id="wish-close" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="wish-sub" id="wish-sub"></div>
+    <div class="wish-fin" id="wish-fin"></div>
+    <div class="ss-list" id="wish-list"></div>
+  </div>
+</div>
+
 </body>
 </html>

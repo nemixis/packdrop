@@ -13,7 +13,23 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   the card the subject; reduced-motion stops the drift. Built in `boot.js`,
   animated in `chrome.css`. Presentation only.
 
+### Fixed
+- **The set / version pickers were unreachable.** `#collection-screen` carries a
+  transform from its entry animation, and any transformed ancestor makes
+  `position:fixed` children position against it — the set picker opened at
+  y=6287, inside the page flow, off-screen. `#scope-sheet`, `#ex-scope-sheet`
+  and `#wish-sheet` now live at body level, like `#exp-sheet`.
+- **The card picker's grid overflowed its panel** (three fixed 110px columns in
+  a 354px box → third column clipped) and ignored the sheet's 16px gutter.
+
 ### Changed
+- **Sheets — picker, customisation, public profile**: the four chrome-heavy
+  surfaces (full card picker, profile/binder customiser, shared profile page,
+  set picker) were still the pre-shop navy sheet with antique-gold labels and
+  gold gradient buttons. They now share the print grammar: cream stock with an
+  ink rule, mono kicker, Dela title, paper chips and fields, one red slab; the
+  public profile's stat band holds four cells on a phone and its hero art no
+  longer runs under the bio.
 - **V1 coherence pass — shared chrome**: the screens each restyled their hero and
   left the shared furniture behind. One paper-chip family for secondary tabs
   (binders, exchange, leaderboard) with a real active state and a 36px floor;

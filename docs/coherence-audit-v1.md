@@ -82,6 +82,40 @@ with one `translateX` keyframe per row — no JavaScript per frame.
 - Screen compositions, the collection album, the rewards counter, the reveal
   sequence: already coherent, and the brief is not another redesign.
 
+## Round 2 — selection windows, customisation, public profile
+
+The four most chrome-heavy surfaces were still the pre-shop "navy sheet": 18–20px
+radius, `linear-gradient(#0d1120,#070a12)`, antique-gold labels, gold gradient
+buttons. They now share the print grammar (cream stock, ink rule, mono kicker,
+Dela title, paper chips/fields, one red slab):
+
+- **Card picker (`#avatar-sheet`)** — the biggest one: a full searchable grid.
+  Panel, chips (red when active), search field, count, card pockets and the
+  selected state all restyled. Two layout defects fixed with it: the grid was
+  three fixed 110px columns inside a 354px content box (third column clipped at
+  the panel edge) and it ignored the sheet's 16px gutter, so cards sat 14px left
+  of every label above them. Measured after: 3 × 102px, cardX = kickerX = 34.
+- **Profile + binder customisation (`#cos-sheet`, `#bd-cos-sheet`)** — paper
+  panel, mono row labels, swatches as 42px paper chips with a red selected ring,
+  Done as the red slab. Rows whose catalogue has not filled them
+  (`:has(.cos-sw-row:empty)`) are hidden instead of rendering as labelled voids.
+- **Public profile (`#public-profile`)** — cream page, ink rules, red SHOWCASE
+  eyebrow, Dela name, four-cell mono ledger, ink/paper tabs, card pockets, paper
+  foot buttons. The owner's hero art faded under the bio (it ran straight
+  through it at 390) and the stat grid broke 3 + 1 on a phone; both measured and
+  fixed (4 × 89.5px, art masked at the copy edge).
+- **Set / version pickers (`#scope-sheet`, `#ex-scope-sheet`, `#wish-sheet`)** —
+  paper panel, ink mono rows, red left rule + ✓ on the active row, counts right.
+
+### Critical: the set picker was unreachable
+
+`#collection-screen` carries a transform from its entry animation, and **any**
+transform — even `matrix(1,0,0,1,0,0)` — makes the element a containing block
+for `position:fixed`. The set picker lived inside that screen, so it opened at
+**y = 6287**, in the page flow, off-screen: the control could not be used. All
+three pickers now live at body level (the same reason `#exp-sheet` lives at app
+level), and measure `position:fixed` at `0,0` covering the viewport.
+
 ## Remaining known problems (not fixed this pass)
 
 - Atelier station plates: active is still a gold slab, inactive a dark box; they
