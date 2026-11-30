@@ -101,6 +101,7 @@
    Scoped to the screens whose empty state sits directly on the ink room; the
    album and the workshop already print theirs on stock. */
 
+#app #collection-screen .empty-state,
 #app #binders-screen #binders-list > .empty-state,
 #app #binders-screen .empty-state,
 #app #leaderboard-screen .lb-empty,
@@ -119,6 +120,7 @@
 }
 /* the old empty states printed cream text on ink; on cream stock that text is
    invisible, so every descendant takes the ink scale explicitly */
+#app #collection-screen .empty-state :is(b,span,p,div,small,strong),
 #app #binders-screen #binders-list > .empty-state :is(b,span,p,div,small,strong),
 #app #binders-screen .empty-state :is(b,span,p,div,small,strong),
 #app #leaderboard-screen .lb-empty :is(b,span,p,div,small,strong),

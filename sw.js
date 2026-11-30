@@ -16,7 +16,7 @@
  * so the default is always "let the browser do it".
  */
 
-const VERSION = 'v21';
+const VERSION = 'v22';
 const SHELL_CACHE = 'packdrop-shell-' + VERSION;
 const FONT_CACHE = 'packdrop-fonts-' + VERSION;
 

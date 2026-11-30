@@ -445,6 +445,13 @@
       </section>
       <aside class="album-recent" id="col-recent" aria-label="Recent pulls"></aside>
     </div>
+    <!-- Game scope + a door to the searchable set list. Two games share this
+         album, so narrowing to one is a single tap instead of a trip through
+         the sheet; the rail below stays for quick switching. -->
+    <div class="album-games">
+      <div class="album-games-row" id="col-games" role="group" aria-label="Game"></div>
+      <button class="album-sets-btn" id="col-sets-btn" type="button" data-i18n="setsBtn">Sets</button>
+    </div>
     <!-- Set tabs: one per TCG set in scope, each with its own completion bar.
          A tap is the same applyScope() the scope sheet calls. -->
     <div class="album-sets" id="col-sets" role="tablist" aria-label="Sets"></div>
@@ -3950,7 +3957,7 @@
       dailyLoginTitle:'Daily login', dailyLoginHint:'One claim per day · live shards · 7-day streak tops up day 7',
       questsDailyKicker:'DAILY', questsDaily:'Daily missions', questsWeeklyKicker:'WEEKLY', questsWeekly:'Weekly missions',
       unlockedToast:'unlocked!', shardsUnit:'shards', renameBinder:'Rename binder', save:'Save',
-      searchCards:'Search cards…', gameAll:'All Games', gameMtg:'Magic', gamePokemon:'Pokémon',
+      searchCards:'Search cards…', gameAll:'All Games', gameMtg:'Magic', gamePokemon:'Pokémon', setsBtn:'Sets',
       sortDefault:'Set order', sortPriceDesc:'Priciest', sortPriceAsc:'Cheapest',
       ownedAll:'All', ownedOnly:'Owned', ownedMissing:'Missing', loadingPrices:'Loading prices…'
     },
@@ -4053,7 +4060,7 @@
       noOwnedMatch:'Aucune carte possédée ne correspond à ce filtre.',
       cardsUnit:'cartes', cardSingular:'carte', xpToNextLevel:'XP avant le niveau suivant', bonusPackSingular:'booster bonus',
       unlockedToast:'débloqué !', shardsUnit:'éclats', renameBinder:'Renommer le classeur', save:'Enregistrer',
-      searchCards:'Rechercher des cartes…', gameAll:'Tous les jeux', gameMtg:'Magic', gamePokemon:'Pokémon',
+      searchCards:'Rechercher des cartes…', gameAll:'Tous les jeux', gameMtg:'Magic', gamePokemon:'Pokémon', setsBtn:'Extensions',
       sortDefault:'Ordre du set', sortPriceDesc:'Plus chères', sortPriceAsc:'Moins chères',
       ownedAll:'Toutes', ownedOnly:'Possédées', ownedMissing:'Manquantes', loadingPrices:'Chargement des prix…'
     }
@@ -18140,6 +18147,17 @@ function classifyTlaMainSet(cards){
   function renderCollectionSets(byCardId){
     const host = $('#col-sets');
     if(!host) return;
+    // Game scope: the album spans both TCGs, and filtering to one used to mean
+    // opening the sheet and finding the row. Three chips is the whole control.
+    const gamesHost = $('#col-games');
+    if(gamesHost){
+      const opts = [['all', t('gameAll')], ['pokemon', t('gamePokemon')], ['mtg', t('gameMtg')]];
+      gamesHost.innerHTML = opts.map(function(o){
+        const on = binderGameFilter === o[0];
+        return '<button class="ag-chip' + (on ? ' on' : '') + '" type="button" data-cg="'
+          + o[0] + '" aria-pressed="' + on + '">' + o[1] + '</button>';
+      }).join('');
+    }
     const fr = uiLang === 'fr';
     const per = {};
     allCardsFlat.forEach(c=>{
@@ -18262,6 +18280,18 @@ function classifyTlaMainSet(cards){
       if(g === binderGameFilter && x === expansionFilter) return;
       applyScope(g, x);
     });
+    const gamesHost = $('#col-games');
+    if(gamesHost) gamesHost.addEventListener('click', function(e){
+      const chip = e.target.closest('[data-cg]');
+      if(!chip) return;
+      const g = chip.dataset.cg;
+      if(g === binderGameFilter && expansionFilter === 'all') return;
+      // a game switch always drops the set scope: "Pokémon" then a Magic set
+      // would otherwise show an empty album
+      applyScope(g, 'all');
+    });
+    const setsBtn = $('#col-sets-btn');
+    if(setsBtn) setsBtn.addEventListener('click', function(){ openScopeSheet(); });
   })();
 
   // ===================== RECYCLE DUPLICATES =====================
