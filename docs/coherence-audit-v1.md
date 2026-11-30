@@ -128,3 +128,45 @@ level), and measure `position:fixed` at `0,0` covering the viewport.
   copy could be shortened instead.
 - Guest/empty state only: no account was seeded, so exchange rows, leaderboard
   rows and the profile display case were not judged with data.
+
+## Release check (local vs live)
+
+Compared `feature/booster-opening` against `origin/main`, which is byte-identical
+to the deployed `index.html` (sha256 match), so main really is what players run.
+
+| check | live (main) | local | missing |
+| --- | --- | --- | --- |
+| element ids | 440 | 463 | **0** |
+| function declarations | 738 | 767 | **0** |
+| `window.__pd*` dev hooks | 42 | 45 | **0** |
+| i18n keys | 107 used | 109 used | 1 renamed (`addToBinder` → `addToCollectionBtn`, intentional) |
+
+Gameplay code is byte-identical between the two builds: `generatePack`,
+`acquirePull`, `addToCollection`, `rarityRank`, `measureOdds`, `packOpenCost`,
+`recycleDuplicates`, `claimLevelReward`, `generateMepPlayBooster`,
+`renderPackVisual`, `finishReveal`. `showSummary` differs only in the CTA label.
+
+Plumbing: 11 stylesheets linked, all 11 in `sw.js` `SHELL`, `VERSION` bumped.
+No duplicate ids introduced (the one duplicate, `di-price-badge`, exists in live
+too — it is a template id).
+
+### The regression this check caught
+
+Moving the three `position:fixed` pickers to the END of `<body>` put them after
+the inline app script, and that script dereferences their ids at evaluation time
+(`$('#ss-list').addEventListener(...)`). It threw on the first null, aborted, and
+never reached `let customBinders` at line 21055 — so every save after that failed
+with `Cannot access 'customBinders' before initialization`, and a reveal opened
+but could never be committed. They now sit immediately BEFORE the app script
+(still outside every screen, so no transformed ancestor traps `position:fixed`).
+
+**Rule for this file: any markup the app script dereferences at evaluation time
+must load before that script.** Moving a block later in the document is a
+behaviour change, not a cosmetic one.
+
+### Still not verified
+
+Account-gated paths: `claim_pack` open, exchange listing/buy, a real public
+profile payload, binder cosmetic purchase. The reveal's face-up flip still waits
+on an `animationend` — a backgrounded tab can leave the card face-down
+(pre-existing, unchanged). Haptics and audio need a device.
