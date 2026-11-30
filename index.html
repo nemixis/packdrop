@@ -18142,6 +18142,20 @@ function classifyTlaMainSet(cards){
       + `<div class="cr-foot"><span>${fr ? 'Dernier tirage' : 'Latest pull'}</span><b>${displayName(rows[0].card.name)}</b></div>`;
   }
 
+  // The three game chips. Kept in its own function because applyScope() has to
+  // repaint them even when the card grid bails out early (an empty game scope
+  // returns before the set rail is built, which left the previous game lit).
+  function renderCollectionGames(){
+    const gamesHost = $('#col-games');
+    if(!gamesHost) return;
+    const opts = [['all', t('gameAll')], ['pokemon', t('gamePokemon')], ['mtg', t('gameMtg')]];
+    gamesHost.innerHTML = opts.map(function(o){
+      const on = binderGameFilter === o[0];
+      return '<button class="ag-chip' + (on ? ' on' : '') + '" type="button" data-cg="'
+        + o[0] + '" aria-pressed="' + on + '">' + o[1] + '</button>';
+    }).join('');
+  }
+
   // One index tab per set in the current game scope. A tap is applyScope(),
   // the same call the scope sheet makes — nothing new to keep in sync.
   function renderCollectionSets(byCardId){
@@ -18149,15 +18163,7 @@ function classifyTlaMainSet(cards){
     if(!host) return;
     // Game scope: the album spans both TCGs, and filtering to one used to mean
     // opening the sheet and finding the row. Three chips is the whole control.
-    const gamesHost = $('#col-games');
-    if(gamesHost){
-      const opts = [['all', t('gameAll')], ['pokemon', t('gamePokemon')], ['mtg', t('gameMtg')]];
-      gamesHost.innerHTML = opts.map(function(o){
-        const on = binderGameFilter === o[0];
-        return '<button class="ag-chip' + (on ? ' on' : '') + '" type="button" data-cg="'
-          + o[0] + '" aria-pressed="' + on + '">' + o[1] + '</button>';
-      }).join('');
-    }
+    renderCollectionGames();
     const fr = uiLang === 'fr';
     const per = {};
     allCardsFlat.forEach(c=>{
@@ -18959,6 +18965,7 @@ function classifyTlaMainSet(cards){
     expansionFilter = exp || 'all';
     setFilter = 'all';
     closeScopeSheet();
+    renderCollectionGames();
     renderScopeRow();
     renderSetFilterRow();
     renderRarityFilterRow();
