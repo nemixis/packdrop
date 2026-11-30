@@ -20,6 +20,7 @@
   --cx-paper-2:#E9D8B4;
   --cx-ink:#141319;
   --cx-red:#F0452F;
+  --cx-red-2:#C42F1B;
   --cx-gold:#FFC63D;
   --cx-mono:'JetBrains Mono',ui-monospace,monospace;
   --cx-ui:'Inter',system-ui,sans-serif;
@@ -241,7 +242,116 @@
    a cream chip inside an ink ring. That is the same grammar as the spec panel,
    so it stays exactly as it was — no rule here. */
 
-/* =========================== 8. REDUCED MOTION ========================= */
+/* ===================== 9. THE SIGN-IN SURFACE =========================== */
+/* #auth-screen and the account nudge are the last full screens outside #app,
+   and they were still the old product: navy-purple field, gold-amber gradient
+   button, serif wordmark. They are the collector's card now — cream stock on
+   the ink room, one red slab. */
+
+#auth-screen,
+#account-nudge-overlay{
+  background:
+    url('./assets/design/halftone.svg') 0 0/10px 10px,
+    radial-gradient(120% 56% at 50% -10%, rgba(240,69,47,.30), transparent 62%),
+    var(--cx-ink) !important;
+}
+#auth-screen .auth-box,
+#account-nudge-overlay .auth-box{
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/190px 190px,
+    linear-gradient(168deg,#FFFCF2,var(--cx-paper) 58%,var(--cx-paper-2));
+  border:2px solid var(--cx-ink);
+  border-radius:5px;
+  box-shadow:8px 10px 0 rgba(0,0,0,.55);
+  padding:26px 22px 22px;
+  max-width:420px;
+}
+#auth-screen .auth-logo,
+#account-nudge-overlay .auth-logo{
+  font-family:'Dela Gothic One',Georgia,serif;
+  font-weight:400;
+  color:var(--cx-ink);
+  letter-spacing:-.01em;
+}
+#auth-screen .auth-tagline,
+#account-nudge-overlay .auth-tagline{
+  font-family:var(--cx-mono); font-size:9px; font-weight:700;
+  letter-spacing:.16em; text-transform:uppercase;
+  color:rgba(20,19,25,.6);
+}
+#auth-screen .auth-input,
+#account-nudge-overlay .auth-input{
+  background:#FFFCF2;
+  border:2px solid var(--cx-ink);
+  border-radius:4px;
+  color:var(--cx-ink);
+  font-family:var(--cx-mono); font-size:11px;
+  box-shadow:2px 2px 0 rgba(0,0,0,.35);
+  min-height:44px;
+}
+#auth-screen .auth-input::placeholder,
+#account-nudge-overlay .auth-input::placeholder{ color:rgba(20,19,25,.45); }
+#auth-screen .auth-input:focus,
+#account-nudge-overlay .auth-input:focus{
+  outline:2px solid var(--cx-red); outline-offset:2px;
+}
+#auth-screen .auth-error,
+#account-nudge-overlay .auth-error{
+  font-family:var(--cx-mono); font-size:9.5px; font-weight:700;
+  letter-spacing:.06em; color:var(--cx-red-2);
+}
+/* one filled control on the surface, the same slab as every other CTA */
+#auth-screen .auth-box .btn.primary,
+#account-nudge-overlay .auth-box .btn.primary{
+  background:var(--cx-red);
+  background-image:linear-gradient(100deg,transparent 42%,rgba(255,255,255,.28) 50%,transparent 58%);
+  border:2px solid var(--cx-ink);
+  border-radius:4px;
+  color:var(--cx-paper);
+  font-family:'Dela Gothic One',Georgia,serif;
+  font-size:15px; letter-spacing:.02em; text-transform:uppercase;
+  box-shadow:4px 5px 0 rgba(0,0,0,.55);
+  min-height:52px;
+}
+#auth-screen .auth-box .btn{
+  background:transparent;
+  border:2px solid rgba(20,19,25,.55);
+  border-radius:4px;
+  color:var(--cx-ink);
+  font-family:var(--cx-mono); font-size:10px; font-weight:700;
+  letter-spacing:.12em; text-transform:uppercase;
+  min-height:44px;
+}
+#auth-screen .auth-switch,
+#account-nudge-overlay .auth-switch{
+  font-family:var(--cx-mono); font-size:9.5px; font-weight:700;
+  letter-spacing:.08em; text-transform:uppercase;
+  color:rgba(20,19,25,.62);
+}
+#auth-screen .auth-switch button,
+#account-nudge-overlay .auth-switch button{
+  background:transparent !important;
+  border:0 !important;
+  padding:0 2px !important;
+  color:var(--cx-red) !important;
+  font:inherit; font-weight:800;
+  letter-spacing:inherit;
+  text-decoration:underline;
+  text-underline-offset:3px;
+  display:inline-flex; align-items:center;
+  min-height:36px;
+  white-space:nowrap;
+}
+#auth-screen .auth-import-card,
+#account-nudge-overlay .auth-import-card{
+  border-top:1.5px solid rgba(20,19,25,.2);
+  padding-top:12px;
+  font-family:var(--cx-ui); font-size:12px;
+  color:rgba(20,19,25,.72);
+}
+#auth-screen .bd-back{ color:var(--cx-paper); }
+
+
 @media (prefers-reduced-motion:reduce){
   #app #binders-screen .new-binder-tile:hover,
   #app #profile-screen .ls-rewards-entry:hover{ transform:none; }

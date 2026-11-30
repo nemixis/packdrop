@@ -45,6 +45,15 @@ families were still pre-shop:
 Tap targets raised to a 40 px floor: `dl-claim-btn` (was 40×32), `lb-tab`
 (54×32), `pp-share-btn` (69×30), `wb-open` (52×27).
 
+## Critical — the last screen in the old palette
+
+`#auth-screen` and the account nudge live outside `#app`, so no screen pass ever
+touched them: navy-purple field, serif wordmark, gold-amber gradient button,
+teal link. It is the only remaining full screen in the old design system, and
+the `Sign up` control rendered as a ~30×30 filled box with clipped text. Both
+now use the collector's-card grammar: cream stock card with an ink rule, mono
+labels, one red slab, and the switch rendered as an underlined link.
+
 ## Deliberately not changed
 
 - **The MAGIC / POKÉMON switcher** looked like a dark slab beside the cream

@@ -17,7 +17,10 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   exchange's three tabs shipped with no labels, neither binder tab was ever
   current (`COL.tab` was initialised to a value that does not exist among the
   tabs), and the leaderboard's pinned "you" strip rendered as an empty red bar.
-  New layer `chrome.css`, loaded last. Spec: `docs/coherence-audit-v1.md`.
+  New layer `chrome.css`, loaded last. Also the sign-in surface (the one full
+  screen outside `#app` and still in the old palette: navy field, gold gradient
+  button, and a `Sign up` control that rendered as a clipped 30×30 box) — cream
+  card, ink rule, red slab. Spec: `docs/coherence-audit-v1.md`.
 - **Opening — the pull, in the shop's print direction**: the booster reveal is
   no longer its own art direction. Ink room with the lantern's red glow and the
   shop's sunburst behind the card; the sleeve is the product from the counter
