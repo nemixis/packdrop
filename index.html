@@ -45,6 +45,7 @@
 <link rel="stylesheet" href="./styles.css">
 <link rel="stylesheet" href="./redesign.css">
 <link rel="stylesheet" href="./collection.css">
+<link rel="stylesheet" href="./binder.css">
 </head>
 <body>
 <div id="auth-screen">
@@ -520,18 +521,32 @@
 
   <div class="screen" id="binders-screen">
     <div class="binder-head">
-      <div class="binder-title" data-i18n="binders">Binders</div>
-      <button class="new-binder-btn" id="new-binder-btn" data-i18n="newBtn">+ New</button>
+      <div class="binder-title">
+        <span class="ah-kicker">My shelf <b class="jp">マイバインダー</b></span>
+        <span class="title-static" data-i18n="binders">Binders</span>
+      </div>
+      <div class="binder-progress" id="binder-shelf-count">0</div>
     </div>
     <div class="col-tabs" id="col-tabs">
       <button class="col-tab on" data-coltab="binders" type="button"></button>
       <button class="col-tab" data-coltab="wishlist" type="button"></button>
     </div>
-    <div class="binders-list" id="binders-list"></div>
+    <!-- A shelf of binders, not a list of rows: the list's children and the
+         "new binder" plate share one grid (the list is display:contents). -->
+    <div class="shelf-wrap">
+      <div class="binders-list" id="binders-list"></div>
+      <button class="new-binder-tile" id="new-binder-btn" type="button">
+        <span class="nbt-plus">+</span>
+        <span class="nbt-lbl" data-i18n="newBinder">New binder</span>
+      </button>
+    </div>
     <div id="binder-detail-overlay" class="binder-board">
     <div class="bd-header">
-      <button class="bd-back" id="bd-back">‹</button>
-      <div class="bd-name" id="bd-name-display">Binder</div>
+      <button class="bd-back" id="bd-back" aria-label="Back">‹</button>
+      <div class="bd-titlewrap">
+        <span class="bd-eyebrow" id="bd-eyebrow">Binder</span>
+        <div class="bd-name" id="bd-name-display">Binder</div>
+      </div>
       <button class="bd-visibility" id="bd-visibility-btn" type="button" title="Public">
         <svg class="ic-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5.5 12 5.5 22.5 12 22.5 12 18.5 18.5 12 18.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
         <svg class="ic-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5.5 12 5.5c2 0 3.7.6 5.2 1.5M22.5 12s-4 6.5-10.5 6.5c-2 0-3.7-.6-5.2-1.5"/><path d="M3 3l18 18"/></svg>
@@ -546,8 +561,34 @@
     </div>
     <!-- Showcase strip: what this binder IS, before the card wall. -->
     <div class="bd-hero" id="bd-hero"></div>
-    <div class="bd-grid" id="bd-grid"></div>
-    <button class="btn primary" id="bd-edit-btn" data-i18n="addRemoveCards">Add / remove cards</button>
+
+    <!-- The binder itself: one page on a phone, a two-page spread on desktop.
+         Each page is a 3x3 of pockets with its own number tab. -->
+    <div class="bd-book" id="bd-book">
+      <div class="bd-page" id="bd-page-a">
+        <span class="bd-page-tab" id="bd-page-tab-a">01</span>
+        <div class="bd-grid" id="bd-grid"></div>
+        <span class="bd-page-num" id="bd-page-num-a">Page 01</span>
+      </div>
+      <div class="bd-page bd-page-b" id="bd-page-b">
+        <span class="bd-page-tab" id="bd-page-tab-b">02</span>
+        <div class="bd-grid" id="bd-grid-b"></div>
+        <span class="bd-page-num" id="bd-page-num-b">Page 02</span>
+      </div>
+      <img class="bd-mascot" src="./assets/design/mascot.webp" alt="">
+    </div>
+
+    <!-- Page controls + the editing action stay reachable while a long page
+         scrolls under them. -->
+    <div class="bd-dock">
+      <div class="bd-nav" id="bd-nav">
+        <button class="bd-arrow" id="bd-prev" type="button" aria-label="Previous page">‹</button>
+        <div class="bd-dots" id="bd-dots"></div>
+        <span class="bd-pagelabel" id="bd-pagelabel">1 / 1</span>
+        <button class="bd-arrow" id="bd-next" type="button" aria-label="Next page">›</button>
+      </div>
+      <button class="btn primary" id="bd-edit-btn" data-i18n="addRemoveCards">Add / remove cards</button>
+    </div>
   </div>
     <div class="wl-panel" id="col-view-wishlist" hidden>
       <div class="wl-head">
@@ -1631,7 +1672,9 @@
       overlay.style.backgroundPosition = 'center, center';
     }
     // Shelf = the surface the pages sit on.
-    if(grid && th && th.payload && th.payload.bg) grid.style.backgroundImage = th.payload.bg;
+    if(grid) grid.style.backgroundImage = (th && th.payload && th.payload.bg) || '';
+    const gridB = document.getElementById('bd-grid-b');
+    if(gridB) gridB.style.backgroundImage = (th && th.payload && th.payload.bg) || '';
   }
 
   function paintCosmetics(hero, av, nm, surf){
@@ -20927,6 +20970,8 @@ function classifyTlaMainSet(cards){
     }
     const wrap = $('#binders-list');
     const ids = Object.keys(customBinders);
+    const countEl = $('#binder-shelf-count');
+    if(countEl) countEl.textContent = ids.length;
     if(!ids.length){
       wrap.innerHTML = '<div class="empty-state">'+t('noBindersYet')+'<br>'+t('tapNewToBuild')+'</div>';
       return;
@@ -20946,7 +20991,10 @@ function classifyTlaMainSet(cards){
                 || (bestCard && (bestCard.image_large || bestCard.image_small)) || '';
       const stats = binderStats(b);
       return `<div class="binder-row" data-id="${id}">
-        ${face ? `<img class="br-img" loading="lazy" src="${face}" alt="">` : ''}
+        <span class="br-spine" aria-hidden="true"><i></i><i></i><i></i></span>
+        ${face
+          ? `<img class="br-img" loading="lazy" src="${face}" alt="">`
+          : `<span class="br-none" aria-hidden="true"><i></i>${uiLang === 'fr' ? 'vide' : 'empty'}</span>`}
         <span class="br-scrim"></span>
         <span class="br-sheen"></span>
         <div class="br-body">
@@ -21056,6 +21104,7 @@ function classifyTlaMainSet(cards){
   }
   function openBinderDetail(id){
     currentBinderId = id;
+    bdPage = 0;
     const b = customBinders[id];
     $('#bd-name-display').textContent = b.name;
     syncBinderMenuLabel();
@@ -21111,38 +21160,277 @@ function classifyTlaMainSet(cards){
       + `</div>`;
   }
 
+  // ---- Binder pages ------------------------------------------------------
+  // A binder stores a flat, ordered list of card ids (`b.cardIds`). Pages are a
+  // VIEW of that list: nine pockets each, filled left to right, with one page
+  // always left open so the next card has somewhere to go. Moving a card to
+  // another pocket is reordering that list — there is no second copy of the
+  // layout, so a card can never be duplicated or lost by a placement.
+  const BD_PAGE_SIZE = 9;
+  let bdPage = 0;
+
+  function bdSpread(){ return window.matchMedia('(min-width:900px)').matches; }
+  function bdOwnedCount(){
+    const b = customBinders[currentBinderId];
+    return b ? (b.cardIds || []).length : 0;
+  }
+  // Pages the player can flip to. A spread is always two pages, so on desktop
+  // the count rounds up to an even number (the last page can be a fresh one).
+  function bdPageCount(){
+    const raw = Math.floor(bdOwnedCount() / BD_PAGE_SIZE) + 1;
+    return bdSpread() ? raw + (raw % 2) : raw;
+  }
+  function bdLastStart(){
+    return bdSpread() ? Math.floor((bdPageCount() - 1) / 2) * 2 : bdPageCount() - 1;
+  }
+  function bdSlotsFor(b, page){
+    const out = [];
+    for(let i = 0; i < BD_PAGE_SIZE; i++){
+      const idx = page * BD_PAGE_SIZE + i;
+      out.push({ id: b.cardIds[idx] || null, idx });
+    }
+    return out;
+  }
+  function bdSlotHtml(slot){
+    const num = String(slot.idx + 1).padStart(2, '0');
+    const own = slot.id ? collection[slot.id] : null;
+    const card = own ? (own.card || cardForId(slot.id)) : null;
+    if(!slot.id || !own || !card){
+      return `<button class="bd-slot is-empty" type="button" data-slot="${slot.idx}"
+          aria-label="${uiLang === 'fr' ? 'Poche vide' : 'Empty pocket'} ${num}">
+          <span class="bd-plus">+</span><span class="bd-slotnum">${num}</span>
+        </button>`;
+    }
+    const rk = rarityKeyFor(card);
+    const img = ownedDisplayImage(own, 'small') || card.image_small || '';
+    return `<div class="bd-slot has-card rk-${rk} rarity-${card.rarity}${foilBadgeClass(own)}"
+        data-id="${slot.id}" data-slot="${slot.idx}" role="button" tabindex="0"
+        aria-label="${displayName(card.name)}">
+        <div class="bd-sleeve">
+          <img loading="lazy" decoding="async" src="${img}" alt="">
+          <span class="bd-rar" aria-hidden="true">${rarityAbbr(card)}</span>
+          ${own.count > 1 ? `<span class="bd-count">×${own.count}</span>` : ''}
+        </div>
+        <span class="bd-slotnum">${num}</span>
+      </div>`;
+  }
+
   function renderBinderDetail(){
     const b = customBinders[currentBinderId];
-    const grid = $('#bd-grid');
     const hero = $('#bd-hero');
     if(hero) hero.innerHTML = '';
-    if(!b || !b.cardIds.length){
-      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">'+t('emptyBinder')+'<br>'+t('tapAddRemove')+'</div>';
-      return;
-    }
-    if(hero) renderBinderHero(b, hero);
-    grid.innerHTML = b.cardIds.map(id=>{
-      const own = collection[id];
-      if(!own) return '';
-      // Fall back to the pool's card when the stored entry is missing one.
-      const ownCard = own.card || pullLogCard(id) || allCardsFlat.find(x=> x.id === id) || null;
-      const cls = 'bcard rarity-'+(ownCard ? ownCard.rarity : 'common') + foilBadgeClass(own)
-                + ' rk-' + (ownCard ? rarityKeyFor(ownCard) : 'common');
-      const imgSrc = ownedDisplayImage(own,'small') || (ownCard ? ownCard.image_small : '');
-      return `<div class="${cls}" data-id="${id}">
-        <img loading="lazy" decoding="async" src="${imgSrc}" alt="">
-        ${own.count > 1 ? `<div class="count">×${own.count}</div>` : ''}
-      </div>`;
-    }).join('');
-    $$('.bcard', grid).forEach(el=>{
-      el.addEventListener('click', ()=>{
-        if(bdRemoveMode){ removeCardFromBinder(el.dataset.id); return; }
-        const own = collection[el.dataset.id];
-        if(own && own.card) openDetail(own.card, own.foilCount>0, own.card.rarity, own);
-      });
+    const gridA = $('#bd-grid'), gridB = $('#bd-grid-b');
+    if(!b){ if(gridA) gridA.innerHTML = ''; return; }
+
+    const spread = bdSpread();
+    bdPage = Math.max(0, Math.min(bdPage, bdLastStart()));
+    const pages = bdPageCount();
+    const pageB = $('#bd-page-b');
+    if(pageB) pageB.hidden = !spread;
+
+    if(gridA) gridA.innerHTML = bdSlotsFor(b, bdPage).map(bdSlotHtml).join('');
+    if(gridB && spread) gridB.innerHTML = bdSlotsFor(b, bdPage + 1).map(bdSlotHtml).join('');
+
+    // Page furniture: number tab + caption on both pages.
+    const pagesInBook = spread ? [bdPage, bdPage + 1] : [bdPage];
+    [['a', bdPage], ['b', bdPage + 1]].forEach(([k, p])=>{
+      const tab = $('#bd-page-tab-' + k), num = $('#bd-page-num-' + k);
+      const show = spread || k === 'a';
+      if(tab){ tab.hidden = !show; tab.textContent = String(p + 1).padStart(2, '0'); }
+      if(num){
+        num.hidden = !show;
+        const emptyBook = bdOwnedCount() === 0;
+        num.textContent = (emptyBook && k === 'a' && show)
+          ? (uiLang === 'fr' ? 'Touchez une poche pour ajouter une carte' : 'Tap a pocket to add a card')
+          : (uiLang === 'fr' ? 'Page ' : 'Page ') + String(p + 1).padStart(2, '0');
+      }
     });
-    padBinderGrid();
+
+    const label = $('#bd-pagelabel');
+    if(label){
+      label.textContent = pagesInBook.length === 2
+        ? (bdPage + 1) + '–' + (bdPage + 2) + ' / ' + pages
+        : (bdPage + 1) + ' / ' + pages;
+    }
+    const dots = $('#bd-dots');
+    if(dots){
+      const starts = spread ? Math.ceil(pages / 2) : pages;
+      dots.innerHTML = starts <= 1 ? '' : Array.from({ length: starts }, (_, i)=>{
+        const on = spread ? i === Math.floor(bdPage / 2) : i === bdPage;
+        return `<button class="bd-dot${on ? ' on' : ''}" type="button" data-p="${spread ? i * 2 : i}"
+          aria-label="${(uiLang === 'fr' ? 'Page ' : 'Page ') + (i + 1)}"></button>`;
+      }).join('');
+    }
+    const prev = $('#bd-prev'), next = $('#bd-next');
+    if(prev) prev.disabled = bdPage <= 0;
+    if(next) next.disabled = bdPage >= bdLastStart();
+
+    if(hero) renderBinderHero(b, hero);
+    if(bdRemoveMode){
+      const bar = $('#bd-removebar');
+      if(bar) bar.classList.toggle('show', bdOwnedCount() > 0);
+    }
   }
+
+  function bdFlip(dir){
+    const step = bdSpread() ? 2 : 1;
+    const next = bdPage + dir * step;
+    if(next < 0 || next > bdLastStart()) return;
+    bdPage = next;
+    const book = $('#bd-book');
+    if(book){
+      book.classList.remove('flip-next', 'flip-prev');
+      void book.offsetWidth;
+      book.classList.add(dir > 0 ? 'flip-next' : 'flip-prev');
+    }
+    renderBinderDetail();
+  }
+  $('#bd-prev') && $('#bd-prev').addEventListener('click', ()=> bdFlip(-1));
+  $('#bd-next') && $('#bd-next').addEventListener('click', ()=> bdFlip(1));
+  $('#bd-dots') && $('#bd-dots').addEventListener('click', (e)=>{
+    const d = e.target.closest('.bd-dot');
+    if(!d) return;
+    const p = Number(d.dataset.p);
+    if(p === bdPage) return;
+    bdFlip(p > bdPage ? 1 : -1);
+  });
+
+  // ---- Moving a card between pockets -------------------------------------
+  // Desktop: drag with the mouse. Touch: hold, then drag (so a swipe still
+  // flips the page). The drop target is the pocket under the pointer; the card
+  // is spliced into that index of cardIds and the binder is saved.
+  let bdDrag = null, bdDragSuppressClick = false;
+  function bdGhostFor(el){
+    const img = el.querySelector('img');
+    const g = document.createElement('div');
+    g.className = 'bd-ghost';
+    if(img) g.appendChild(img.cloneNode(true));
+    document.body.appendChild(g);
+    return g;
+  }
+  function bdEndDrag(commit){
+    if(!bdDrag) return;
+    const d = bdDrag;
+    bdDrag = null;
+    clearTimeout(d.timer);
+    if(d.ghost) d.ghost.remove();
+    if(d.el) d.el.classList.remove('is-dragging');
+    document.querySelectorAll('#bd-grid .is-drop, #bd-grid-b .is-drop').forEach(x=> x.classList.remove('is-drop'));
+    document.body.classList.remove('bd-dragging');
+    if(d.active){
+      bdDragSuppressClick = true;
+      setTimeout(()=>{ bdDragSuppressClick = false; }, 60);
+      if(commit && d.target != null && d.target !== d.from) bdMoveCard(d.from, d.target);
+    }
+  }
+  function bdMoveCard(from, to){
+    const b = customBinders[currentBinderId];
+    if(!b) return;
+    if(from < 0 || from >= b.cardIds.length) return;
+    const id = b.cardIds.splice(from, 1)[0];
+    const at = Math.max(0, Math.min(to, b.cardIds.length));
+    b.cardIds.splice(at, 0, id);
+    saveCustomBinders().catch(()=>{});
+    renderBinderDetail();
+    renderBindersList();
+    if(navigator.vibrate) navigator.vibrate(6);
+    toast(uiLang === 'fr' ? 'Carte déplacée' : 'Card moved');
+  }
+
+  function bdBindSlots(grid){
+    if(!grid) return;
+    grid.addEventListener('pointerdown', (e)=>{
+      if(bdRemoveMode) return;
+      if(e.pointerType === 'mouse' && e.button !== 0) return;
+      const el = e.target.closest('.bd-slot.has-card');
+      if(!el) return;
+      const r = el.getBoundingClientRect();
+      bdDrag = { el, id: el.dataset.id, from: Number(el.dataset.slot),
+        x0: e.clientX, y0: e.clientY, w: r.width, h: r.height,
+        active: false, ghost: null, target: null, timer: null };
+      if(e.pointerType !== 'mouse'){
+        bdDrag.timer = setTimeout(()=>{ if(bdDrag) bdDragGo(); }, 240);
+      }
+    });
+    grid.addEventListener('pointermove', (e)=>{
+      if(!bdDrag) return;
+      const dx = e.clientX - bdDrag.x0, dy = e.clientY - bdDrag.y0;
+      if(!bdDrag.active){
+        if(Math.abs(dx) > 8 || Math.abs(dy) > 8){
+          if(e.pointerType === 'mouse') bdDragGo();
+          else { clearTimeout(bdDrag.timer); bdDrag = null; }   // it was a swipe
+        }
+        return;
+      }
+      e.preventDefault();
+      bdDrag.ghost.style.transform = 'translate3d(' + (e.clientX - bdDrag.w/2) + 'px,' + (e.clientY - bdDrag.h/2) + 'px,0)';
+      const hit = document.elementFromPoint(e.clientX, e.clientY);
+      const slot = hit && hit.closest ? hit.closest('.bd-slot') : null;
+      document.querySelectorAll('#bd-grid .is-drop, #bd-grid-b .is-drop').forEach(x=> x.classList.remove('is-drop'));
+      if(slot && slot !== bdDrag.el) { slot.classList.add('is-drop'); bdDrag.target = Number(slot.dataset.slot); }
+      else bdDrag.target = null;
+    });
+    grid.addEventListener('pointerup', ()=> bdEndDrag(true));
+    grid.addEventListener('pointercancel', ()=> bdEndDrag(false));
+    grid.addEventListener('pointerleave', ()=> { if(bdDrag && bdDrag.active) bdEndDrag(false); });
+  }
+  function bdDragGo(){
+    if(!bdDrag || bdDrag.active) return;
+    bdDrag.active = true;
+    clearTimeout(bdDrag.timer);
+    bdDrag.el.classList.add('is-dragging');
+    document.body.classList.add('bd-dragging');
+    const g = bdGhostFor(bdDrag.el);
+    g.style.width = bdDrag.w + 'px';
+    g.style.transform = 'translate3d(' + (bdDrag.x0 - bdDrag.w/2) + 'px,' + (bdDrag.y0 - bdDrag.h/2) + 'px,0)';
+    bdDrag.ghost = g;
+    if(navigator.vibrate) navigator.vibrate(10);
+  }
+
+  function bdBindClicks(grid){
+    if(!grid) return;
+    grid.addEventListener('click', (e)=>{
+      const el = e.target.closest('.bd-slot');
+      if(!el) return;
+      if(bdDragSuppressClick){ e.preventDefault(); return; }
+      const id = el.dataset.id;
+      if(!id){ openPicker(); return; }                 // empty pocket → add cards
+      if(bdRemoveMode){ removeCardFromBinder(id); return; }
+      const own = collection[id];
+      if(own && own.card) openDetail(own.card, own.foilCount>0, own.card.rarity, own);
+    });
+    grid.addEventListener('keydown', (e)=>{
+      if(e.key !== 'Enter' && e.key !== ' ') return;
+      const el = e.target.closest('.bd-slot');
+      if(el){ e.preventDefault(); el.click(); }
+    });
+  }
+  ['#bd-grid', '#bd-grid-b'].forEach(sel=>{
+    const g = $(sel);
+    bdBindSlots(g);
+    bdBindClicks(g);
+  });
+
+  // Swipe the book: a quick horizontal drag flips a page. Vertical movement is
+  // left to the page scroller, so this never eats a scroll.
+  (function bdSwipe(){
+    const book = $('#bd-book');
+    if(!book) return;
+    let sx = 0, sy = 0, swiping = false;
+    book.addEventListener('pointerdown', (e)=>{
+      if(e.pointerType === 'mouse') return;
+      sx = e.clientX; sy = e.clientY; swiping = true;
+    });
+    book.addEventListener('pointerup', (e)=>{
+      if(!swiping) return;
+      swiping = false;
+      if(bdDrag && bdDrag.active) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if(Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.4) bdFlip(dx < 0 ? 1 : -1);
+    });
+    book.addEventListener('pointercancel', ()=>{ swiping = false; });
+  })();
+
   // Fill the last row with empty pockets. A wall that stops mid-row reads as a
   // layout bug; a binder page that ends early reads as a binder page.
   function padBinderGrid(){
@@ -21168,7 +21456,11 @@ function classifyTlaMainSet(cards){
   window.addEventListener('resize', ()=>{
     clearTimeout(bdResizeT);
     bdResizeT = setTimeout(()=>{
-      if($('#binder-detail-overlay').classList.contains('active')) padBinderGrid();
+      if(!$('#binder-detail-overlay').classList.contains('active')) return;
+      // The spread is a width decision: crossing 900px changes how many pages
+      // are on screen and how many pockets the grid holds.
+      renderBinderDetail();
+      padBinderGrid();
     }, 180);
   });
 

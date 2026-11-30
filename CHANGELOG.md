@@ -23,6 +23,12 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   Rare 20% · Classic Collection 10%. Guaranteed Pikachu Rare stays in the last slot only,
   so a pack holds exactly one Pikachu print.
 - Collection opens on **All** instead of an empty "Owned" filter.
+- **Binder screen rebuilt as a personal album** (`binder.css`): a shelf of physical binders
+  (spine, studs, title label, the rarest card in the window), then a binder you open — page
+  spreads of nine cream pockets with ring holes, page tabs, numbers and washi tape. Cards can
+  be dragged between pockets; the order is the stored order, so a transfer cannot duplicate or
+  lose a card. Pages turn with arrows, dots or a swipe; the dock stays reachable. Spec:
+  `docs/binder-redesign.md`.
 - **Collection screen rebuilt as an album** (`collection.css`): a cream cover carrying the
   count, completion seal, printed ledger and a tear-off recycle strip; set index tabs with
   per-set completion; taped recent pulls; binder pockets for owned cards and ghosted slots

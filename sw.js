@@ -16,7 +16,7 @@
  * so the default is always "let the browser do it".
  */
 
-const VERSION = 'v7';
+const VERSION = 'v8';
 const SHELL_CACHE = 'packdrop-shell-' + VERSION;
 const FONT_CACHE = 'packdrop-fonts-' + VERSION;
 
@@ -28,6 +28,7 @@ const SHELL = [
   './styles.css',
   './redesign.css',
   './collection.css',
+  './binder.css',
   './boot.js',
   './manifest.json',
   './icon-192.png',
