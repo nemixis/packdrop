@@ -23,6 +23,10 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   Rare 20% · Classic Collection 10%. Guaranteed Pikachu Rare stays in the last slot only,
   so a pack holds exactly one Pikachu print.
 - Collection opens on **All** instead of an empty "Owned" filter.
+- **Rewards screen rebuilt as a prize counter** (`rewards.css`): level rewards as perforated
+  claim tickets under a CLAIM ALL slab, the daily login as a seven-stamp card (claimed days
+  pressed in red, today ringed in gold), missions as cream sheets, and achievements as a
+  trophy wall of medals with next-tier progress and payout. Spec: `docs/rewards-redesign.md`.
 - **Binder screen rebuilt as a personal album** (`binder.css`): a shelf of physical binders
   (spine, studs, title label, the rarest card in the window), then a binder you open — page
   spreads of nine cream pockets with ring holes, page tabs, numbers and washi tape. Cards can

@@ -46,6 +46,7 @@
 <link rel="stylesheet" href="./redesign.css">
 <link rel="stylesheet" href="./collection.css">
 <link rel="stylesheet" href="./binder.css">
+<link rel="stylesheet" href="./rewards.css">
 </head>
 <body>
 <div id="auth-screen">
@@ -603,12 +604,13 @@
     <!-- Same page header as Collection / Exchange: kicker, `Rewards // scope`,
          one right-hand pill. -->
     <div class="binder-head">
+      <span class="ah-kicker">Rewards <b class="jp">ごほうび</b></span>
+      <div class="binder-progress" id="ach-title-pill"></div>
       <div class="binder-title">
         <span class="title-static" data-i18n="rewardsTab">Rewards</span>
         <span class="title-sep"> // </span>
         <span class="title-scope" id="ach-title-scope"></span>
       </div>
-      <div class="binder-progress" id="ach-title-pill"></div>
     </div>
     <!-- Level rewards lead the Rewards screen: they are the reward with the
          shortest path (one level) and the one a player comes here to collect. -->
@@ -15246,7 +15248,11 @@ function classifyTlaMainSet(cards){
     const unclaimed = unclaimedLevels();
     if(title) title.style.display = unclaimed.length ? '' : 'none';
     const rows = unclaimed.map(lv =>
-      `<div class="ls-claim-row"><span class="lm-lv">${uiLang==='fr'?'Nv':'Lv'} ${lv}</span><span class="lm-reward">${levelRewardText(lv)}</span><button class="ls-claim-btn" data-claim="${lv}">${t('claim')}</button></div>`
+      `<div class="ls-claim-row">
+         <span class="lm-lv">${uiLang==='fr'?'Nv':'Lv'} ${lv}</span>
+         <span class="lm-reward">${levelRewardText(lv)}</span>
+         <button class="ls-claim-btn" data-claim="${lv}" type="button">${t('claim')}</button>
+       </div>`
     );
     claims.innerHTML = (unclaimed.length > 1
       ? `<button class="ls-claim-all" id="ls-claim-all">${t('claimAll')} ${unclaimed.length} ${t('rewards')}</button>`
@@ -15397,7 +15403,9 @@ function classifyTlaMainSet(cards){
             ? `<button class="dl-claim-btn dl-claim-btn--done" type="button" disabled>${t('claimed')}</button>`
             : `<button class="dl-claim-btn dl-claim-btn--locked" type="button" disabled aria-label="${lang ? 'Verrouillé' : 'Locked'}">🔒</button>`);
       html += `<div class="dl-day${cls}" data-day="${day}">
-        <span class="dl-day-label">${dayNames[i]} — <span class="dl-day-day">${lang ? 'Jour' : 'Day'} ${day}</span></span>
+        <span class="dl-day-label">${dayNames[i]}</span>
+        <span class="dl-stamp" aria-hidden="true"><span class="dl-stamp-in">${isDone ? '✓' : day}</span></span>
+        <span class="dl-day-day">${lang ? 'Jour' : 'Day'} ${day}</span>
         <span class="dl-day-rwd">${reward} ${t('shardsUnit')}</span>
         ${btn}
       </div>`;
@@ -15405,6 +15413,16 @@ function classifyTlaMainSet(cards){
     rows.innerHTML = html;
     rows.querySelectorAll('.dl-claim-btn:not([disabled])').forEach(b => {
       b.addEventListener('click', () => { claimDailyLogin(); });
+    });
+    // The stamp for today is the touch target, not just its 22px button: on a
+    // phone the seven stamps are 44px wide and the button inside them is
+    // smaller than a thumb.
+    rows.querySelectorAll('.dl-day--active').forEach(d => {
+      d.addEventListener('click', (e) => {
+        if (e.target.closest('.dl-claim-btn')) return;
+        const b = d.querySelector('.dl-claim-btn');
+        if (b && !b.disabled) b.click();
+      });
     });
     // Summary line: today's reward, whether the series just completed, and the
     // running total of shards claimed from the daily login.
@@ -22282,12 +22300,15 @@ function classifyTlaMainSet(cards){
       // (ach-sub / ach-next-tip) because the suites assert on them.
       +   `<span class="ach-meta"><span class="ach-sub">${a.earned ? '✓ ' : ''}${sub}</span>`
       +     (nextTip ? `<span class="ach-next-tip"> · ${nextTip}</span>` : '')
+      +     `<span class="ach-pay">${a.shardReward} ◆</span>`
       +   `</span>`
       + `</span>`
       + (a.claimable
         ? `<span class="ach-collect" data-ach-claim="${a.id}">Collect ${a.shardReward} ◆</span>` : '')
+      + (!a.claimable && a.earned ? `<span class="ach-got" aria-hidden="true">✓</span>` : '')
       + `</button>`;
   }
+
 
   function renderAchievementsScreen(){
     const host = $('#achievements-content');
@@ -22342,12 +22363,14 @@ function classifyTlaMainSet(cards){
     const claimable = all.filter(a => a.claimable);
     const claimTotal = claimable.reduce((s, a) => s + (a.shardReward || 0), 0);
 
+    const pctAll = Math.max(0, Math.min(100, Math.round((earned / all.length) * 100)));
     host.innerHTML =
       `<div class="ach-hero">`
       +   `<div class="ach-hero-main">`
-      +     `<div class="ach-hero-eyebrow">${L('REWARDS · LEVELS & BADGES','RÉCOMPENSES · NIVEAUX & BADGES')}</div>`
-      +     `<h1 class="ach-hero-title">${t('rewardsTab')}</h1>`
-      +     `<div class="ach-hero-sub"><b>${earned}</b> ${L('of','sur')} ${all.length} ${t('achEarned').toLowerCase()}</div>`
+      +     `<div class="ach-hero-eyebrow">${L('TROPHY WALL','MUR DE TROPHÉES')} <b class="jp">トロフィー</b></div>`
+      +     `<h1 class="ach-hero-title">${L('Achievements','Succès')}</h1>`
+      +     `<div class="ach-hero-sub"><b>${earned}</b> ${L('of','sur')} ${all.length} ${L('badges earned','badges obtenus')}</div>`
+      +     `<span class="ach-hero-bar" aria-hidden="true"><i style="width:${pctAll}%"></i></span>`
       +   `</div>`
       +   (claimable.length
           ? `<button class="ach-claim-all" id="ach-claim-all" type="button">`
@@ -22358,11 +22381,13 @@ function classifyTlaMainSet(cards){
       + `</div>`
       + groups.map(g=>{
           const e = g.items.filter(a=> a.earned).length;
+          const gp = Math.round((e / g.items.length) * 100);
           return `<div class="ach-group">`
             + `<div class="ach-group-head">`
             +   `<span class="ach-group-name">${g.name}</span>`
             +   `<span class="ach-group-count">${e} / ${g.items.length}</span>`
             + `</div>`
+            + `<span class="ach-group-bar" aria-hidden="true"><i style="width:${gp}%"></i></span>`
             + `<div class="ach-list">`
             + achRowHtml(achCurrentTier(g))  // every family: single live tier (sets collapse like families now)
             + `</div>`
