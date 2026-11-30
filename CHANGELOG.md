@@ -23,6 +23,11 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   Rare 20% · Classic Collection 10%. Guaranteed Pikachu Rare stays in the last slot only,
   so a pack holds exactly one Pikachu print.
 - Collection opens on **All** instead of an empty "Owned" filter.
+- **Collection screen rebuilt as an album** (`collection.css`): a cream cover carrying the
+  count, completion seal, printed ledger and a tear-off recycle strip; set index tabs with
+  per-set completion; taped recent pulls; binder pockets for owned cards and ghosted slots
+  for missing ones; a full-page card inspection. Filters collapse into one sticky-scope
+  strip. Spec and measurements: `docs/collection-redesign.md`.
 
 ### Fixed
 - **RGB Mew art**: the three chase prints had no TCGdex artwork; scans vendored and mapped by

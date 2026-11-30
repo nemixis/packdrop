@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none">
+  <circle cx="40" cy="40" r="35" stroke="#F0452F" stroke-width="2.5" opacity=".92"/>
+  <circle cx="40" cy="40" r="29" stroke="#F0452F" stroke-width="1.2" stroke-dasharray="3 4" opacity=".7"/>
+  <text x="40" y="43" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="15" font-weight="700" letter-spacing="1.5" fill="#F0452F">NEW</text>
+  <path d="M40 12v5M40 63v5M12 40h5M63 40h5" stroke="#F0452F" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+</svg>

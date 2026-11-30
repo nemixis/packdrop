@@ -1,0 +1,1305 @@
+/* ============================================================================
+   PACKDROP — COLLECTION, "THE ALBUM"
+   ----------------------------------------------------------------------------
+   Same shop as the packs screen (redesign.css), one room further in: the
+   player's trading-card album lying open on the counter.
+
+     · the overview is an ALBUM COVER — cream stock, printed band, big count,
+       a collector's seal for completion, a hairline ledger (never boxes)
+     · set tabs stick out under the cover like binder index tabs
+     · recent pulls are photographs taped to the page, presented by the mascot
+     · the wall is a BINDER PAGE: owned cards sit in cream pockets with an ink
+       frame and a rarity tab; missing cards are dark empty slots with a ghost
+       of the artwork
+     · inspecting a card opens a display page: the card is the hero, the
+       metadata is a printed spec block
+
+   Presentation only. Every host the renderers and handlers use keeps its id:
+   #col-stats, #col-recent, #col-sets, #scope-row, #set-filter-row,
+   #filter-row, #binder-search, #binder-sort-btn, #binder-owned-btn,
+   #binder-grid, #binder-progress, #col-filter-label, #cs-recycle.
+
+   Loaded after styles.css and redesign.css; every rule is scoped to this
+   screen (or to the detail sheet while body.album-inspect is set).
+   ========================================================================== */
+
+:root{
+  --alb-paper:#F6EEDC;
+  --alb-paper-2:#EADBB9;
+  --alb-paper-3:#DCC9A2;
+  --alb-ink:#141319;
+  --alb-ink-2:#1E1C26;
+  --alb-ink-3:#2A2733;
+  --alb-red:#F0452F;
+  --alb-red-2:#C42F1B;
+  --alb-gold:#FFC63D;
+  --alb-teal:#1E7F76;
+  --alb-disp:'Dela Gothic One','Fraunces',Georgia,serif;
+  --alb-serif:'Fraunces',Georgia,serif;
+  --alb-mono:'JetBrains Mono',ui-monospace,monospace;
+  --alb-ui:'Inter',system-ui,sans-serif;
+  --alb-grain:url('./assets/design/paper-grain.svg');
+  --alb-tape:url('./assets/design/tape.svg');
+}
+
+/* ============================ 1. THE ROOM ================================= */
+
+#app #collection-screen.active{
+  /* The old layout was a CSS grid of named areas sized for exactly eight
+     children. Adding the album's sections to that template means either a
+     template rewrite per breakpoint or implicit tracks (the documented
+     auto-placement trap). A single scrolling column is the honest shape:
+     every band is full-width and states its own rhythm. */
+  display:flex !important;
+  flex-direction:column;
+  align-items:stretch;
+  gap:0;
+  padding:14px 14px calc(96px + var(--tabbar-clearance));
+  background:
+    radial-gradient(120% 54% at 50% -8%, rgba(240,69,47,.28), transparent 62%),
+    radial-gradient(72% 40% at 50% 30%, rgba(255,198,61,.10), transparent 72%),
+    var(--alb-ink);
+  color:var(--alb-paper);
+  overflow-x:hidden;
+  overflow-y:auto;
+}
+/* One halftone plate over the whole screen, same 9px dot as the shop: the
+   print texture that keeps flat colour reading as packaging. */
+#app #collection-screen.active::before{
+  content:'';
+  position:absolute; inset:0;
+  background-image:url('./assets/design/halftone.svg');
+  background-size:9px 9px;
+  opacity:.05;
+  pointer-events:none;
+  z-index:0;
+}
+#app #collection-screen.active > *{ position:relative; z-index:1; flex:0 0 auto; }
+
+/* Full width for the album: the right-hand OVERVIEW / RECENT PULLS panel is
+   duplicated by the cover, and its 340px track was stealing a column of cards.
+   Collapse the track AND drop the panel — hiding it alone leaves the band. */
+@media (min-width:1100px){
+  body:has(#collection-screen.active) #app{
+    grid-template-columns:88px minmax(0,1fr) !important;
+  }
+  body:has(#collection-screen.active) .desk-sidebar{ display:none !important; }
+}
+
+/* ============================ 2. HEAD ==================================== */
+
+/* kicker + count ticket on one line, headline on the next: the headline gets
+   the full width at every size instead of losing 60px to the ticket. */
+#app #collection-screen .binder-head{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:6px 10px;
+  margin:0 0 10px;
+}
+#app #collection-screen .ah-kicker{ grid-column:1; grid-row:1; }
+#app #collection-screen .binder-progress{ grid-column:2; grid-row:1; justify-self:end; }
+#app #collection-screen .binder-title{ grid-column:1/-1; grid-row:2; }
+#app #collection-screen .binder-title{
+  font-family:var(--alb-disp);
+  font-size:clamp(25px,6.6vw,36px);
+  font-weight:400;
+  line-height:.92;
+  letter-spacing:-.01em;
+  text-transform:uppercase;
+  color:var(--alb-paper);
+  min-width:0;
+}
+/* The base screen header prints its own 'ALBUM · COLLECTION' kicker. This
+   screen prints a node instead, so the inherited one goes away. */
+#app #collection-screen .binder-title::before{ content:none !important; display:none !important; }
+#app #collection-screen .ah-kicker{
+  display:block;
+  margin:0;
+  font-family:var(--alb-mono);
+  font-size:8.5px; font-weight:700; letter-spacing:.2em;
+  color:var(--alb-gold);
+  text-transform:uppercase;
+}
+/* Japanese accents use Dela Gothic One, which SHIPS its kanji/kana subsets —
+   a mono or system fallback renders tofu on devices without CJK fonts. */
+#app #collection-screen .jp,
+body.album-inspect #detail-sheet .jp{
+  font-family:var(--alb-disp);
+  font-weight:400;
+  letter-spacing:.06em;
+  font-size:1.24em;
+  line-height:1;
+  vertical-align:-1px;
+}
+/* Only the title and the scope inherit the display type — the kicker carries a
+   node of its own and must keep its 8.5px mono size. */
+#app #collection-screen .binder-title>span:not(.ah-kicker):not(.title-scope){
+  font:inherit; color:inherit; letter-spacing:inherit; line-height:inherit;
+}
+#app #collection-screen .title-sep{ display:none; }
+#app #collection-screen .title-static{ display:inline; }
+/* The scope is a printed tag that hangs off the headline, not a third line:
+   on a phone a stacked title ate 100px of the first screen by itself. */
+#app #collection-screen .title-scope{
+  display:inline-block;
+  margin-left:9px;
+  padding:3px 7px 2px;
+  background:var(--alb-red);
+  color:var(--alb-paper);
+  border-radius:3px;
+  font-family:var(--alb-mono);
+  font-size:9px; font-weight:700; letter-spacing:.12em;
+  text-transform:uppercase;
+  white-space:nowrap;
+  vertical-align:middle;
+  max-width:52vw; overflow:hidden; text-overflow:ellipsis;
+}
+
+/* The count is a ticket stuck on the page, not a chrome pill. */
+#app #collection-screen .binder-progress{
+  flex:0 0 auto;
+  font-family:var(--alb-mono);
+  font-size:10px; font-weight:700; letter-spacing:.06em;
+  padding:5px 9px 4px;
+  color:var(--alb-ink);
+  background:var(--alb-paper);
+  border:2px solid var(--alb-ink);
+  border-radius:3px;
+  box-shadow:2px 2px 0 rgba(0,0,0,.55);
+  transform:rotate(-2.2deg);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+
+/* ======================= 3. ALBUM COVER (#col-stats) ====================== */
+
+#app #collection-screen .album-top{
+  display:flex; flex-direction:column; gap:10px;
+  margin:0;
+}
+#app #collection-screen .album-plate{
+  position:relative;
+  min-width:0;
+}
+
+#app #collection-screen .col-stats{
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-areas:
+    "hero"
+    "ledger";
+  gap:8px;
+  padding:13px 15px 11px;
+  background:
+    var(--alb-grain) 0 0/180px 180px,
+    linear-gradient(168deg,#FBF5E6 0%,var(--alb-paper) 42%,var(--alb-paper-2) 100%);
+  background-blend-mode:multiply,normal;
+  color:var(--alb-ink);
+  border:2px solid var(--alb-ink);
+  border-radius:9px;
+  box-shadow:5px 6px 0 rgba(0,0,0,.55);
+}
+/* Washi tape holding the cover onto the page. A real asset, not a gradient. */
+#app #collection-screen .col-stats::before,
+#app #collection-screen .col-stats::after{
+  content:'';
+  position:absolute; top:-9px;
+  width:74px; height:19px;
+  background:var(--alb-tape) center/100% 100% no-repeat;
+  opacity:.95;
+  pointer-events:none;
+}
+#app #collection-screen .col-stats::before{ left:14px; transform:rotate(-4deg); }
+#app #collection-screen .col-stats::after{ right:16px; transform:rotate(3.5deg); }
+/* A printed rule under the cover's top edge, like a binder's binding line. */
+#app #collection-screen .col-stats[hidden]{ display:none; }
+
+#app #collection-screen .cs-hero{
+  grid-area:hero;
+  display:flex; align-items:flex-end; gap:14px;
+  min-width:0;
+}
+#app #collection-screen .cs-count{ flex:0 0 auto; min-width:0; }
+
+/* A printed completion rule between the count and the seal: the one number the
+   cover was missing (how far to go) without a second stat box. */
+#app #collection-screen .cs-progress{
+  flex:1 1 auto;
+  min-width:0;
+  padding-bottom:12px;
+  display:flex; flex-direction:column; gap:6px;
+}
+#app #collection-screen .cs-track{
+  position:relative;
+  display:block;
+  height:8px;
+  border:1.5px solid var(--alb-ink);
+  border-radius:2px;
+  background:
+    repeating-linear-gradient(90deg,
+      rgba(20,19,25,.28) 0 1px, transparent 1px 9px),
+    rgba(20,19,25,.10);
+  overflow:hidden;
+}
+#app #collection-screen .cs-track i{
+  display:block; height:100%;
+  background:linear-gradient(90deg,var(--alb-red),#F2694C);
+}
+#app #collection-screen .cs-cap{
+  font-family:var(--alb-mono);
+  font-size:8px; font-weight:700; letter-spacing:.16em;
+  text-transform:uppercase;
+  color:rgba(20,19,25,.6);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+/* The mascot presents the number: standing on the cover, between the rule and
+   the seal. Phones keep the seal and drop the character (no room to breathe). */
+#app #collection-screen .cs-mascot{
+  flex:0 0 auto;
+  width:clamp(58px,6.4vw,86px);
+  height:auto;
+  margin:0 2px -8px 0;
+  filter:drop-shadow(0 4px 5px rgba(0,0,0,.35));
+  pointer-events:none;
+}
+#app #collection-screen .cs-count b{
+  display:block;
+  font-family:var(--alb-disp);
+  font-size:clamp(38px,11.5vw,56px);
+  font-weight:400;
+  line-height:.84;
+  letter-spacing:-.02em;
+  color:var(--alb-ink);
+  font-variant-numeric:tabular-nums;
+}
+#app #collection-screen .cs-of{
+  display:block;
+  margin-top:6px;
+  font-family:var(--alb-mono);
+  font-size:9.5px; font-weight:700; letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--alb-ink);
+  opacity:.62;
+}
+#app #collection-screen .cs-of i{ font-style:normal; }
+
+/* The collector's seal: seal.svg + the percentage set in display type. */
+#app #collection-screen .cs-seal{
+  position:relative;
+  flex:0 0 auto;
+  width:clamp(60px,15vw,76px);
+  aspect-ratio:1;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:0;
+  background:url('./assets/design/seal.svg') center/contain no-repeat;
+  transform:rotate(-8deg);
+  color:var(--alb-paper);
+  text-align:center;
+}
+#app #collection-screen .cs-seal-n{
+  display:block;
+  font-family:var(--alb-disp);
+  font-size:clamp(18px,5.4vw,25px);
+  line-height:1;
+  letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;
+}
+#app #collection-screen .cs-seal-n i{ font-style:normal; font-size:.55em; vertical-align:.15em; }
+#app #collection-screen .cs-seal-l{
+  display:block; margin-top:2px;
+  font-family:var(--alb-mono);
+  font-size:6px; font-weight:700; letter-spacing:.14em;
+  text-transform:uppercase; opacity:.92;
+}
+
+/* Ledger: numerals over mono labels, hairline rules between. No containers. */
+#app #collection-screen .cs-ledger{
+  grid-area:ledger;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  margin-top:2px;
+  padding-top:8px;
+  border-top:2px solid rgba(20,19,25,.9);
+}
+#app #collection-screen .cs-l{
+  display:flex; flex-direction:column; gap:1px;
+  padding:0 10px;
+  border-left:1px solid rgba(20,19,25,.16);
+  min-width:0;
+}
+#app #collection-screen .cs-l:first-child{ padding-left:0; border-left:0; }
+#app #collection-screen .w-short{ display:none; }
+#app #collection-screen .cs-l b{
+  font-family:var(--alb-disp);
+  font-size:clamp(16px,4.6vw,21px);
+  font-weight:400; line-height:1.08;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+/* direct children only: the value cell wraps its figure in spans of its own */
+#app #collection-screen .cs-l > span{
+  font-family:var(--alb-mono);
+  font-size:7.5px; font-weight:700; letter-spacing:.1em;
+  text-transform:uppercase;
+  color:rgba(20,19,25,.6);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+
+/* The recycle action is part of the cover: a perforated tear-off strip. */
+#app #collection-screen .cs-recycle-row{
+  grid-column:1/-1;
+  display:flex; align-items:center; gap:8px;
+  margin:2px -15px -11px;
+  padding:8px 14px;
+  background:var(--alb-ink);
+  color:var(--alb-paper);
+  border-top:2px dashed rgba(246,238,220,.35);
+  border-radius:0 0 7px 7px;
+}
+#app #collection-screen .cs-recycle-row .csr-ic{
+  font-size:12px; color:var(--alb-gold);
+}
+#app #collection-screen .cs-recycle-row .csr-txt{
+  font-family:var(--alb-mono);
+  font-size:9px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+}
+#app #collection-screen .cs-recycle-row .csr-val{
+  margin-left:auto;
+  font-family:var(--alb-mono);
+  font-size:10px; font-weight:700;
+  color:var(--alb-gold);
+  white-space:nowrap;
+}
+#app #collection-screen .cs-recycle-row:hover{ background:var(--alb-ink-2); }
+#app #collection-screen .cs-recycle-row:active{ transform:translateY(1px); }
+
+/* ========================= 4. SET TABS (#col-sets) ======================== */
+
+#app #collection-screen .album-sets{
+  display:flex;
+  gap:6px;
+  margin:-3px 0 10px;
+  padding:0 0 2px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent 100%);
+  mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent 100%);
+}
+#app #collection-screen .album-sets::-webkit-scrollbar{ display:none; }
+#app #collection-screen .as-tab{
+  flex:0 0 auto;
+  display:flex; flex-direction:column; gap:3px;
+  min-width:104px; max-width:168px;
+  padding:6px 10px 7px;
+  background:var(--alb-paper-2);
+  color:var(--alb-ink);
+  border:2px solid var(--alb-ink);
+  border-top:0;
+  border-radius:0 0 6px 6px;
+  text-align:left;
+  position:relative;
+}
+#app #collection-screen .as-tab.on{
+  background:var(--alb-red);
+  color:var(--alb-paper);
+  box-shadow:0 2px 0 rgba(0,0,0,.5);
+}
+#app #collection-screen .as-name{
+  font-family:var(--alb-mono);
+  font-size:9px; font-weight:700; letter-spacing:.06em;
+  text-transform:uppercase;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#app #collection-screen .as-bar{
+  display:block; height:4px; border-radius:2px;
+  background:rgba(20,19,25,.22);
+  overflow:hidden;
+}
+#app #collection-screen .as-tab.on .as-bar{ background:rgba(246,238,220,.35); }
+#app #collection-screen .as-bar i{
+  display:block; height:100%;
+  background:var(--alb-ink);
+}
+#app #collection-screen .as-tab.on .as-bar i{ background:var(--alb-gold); }
+#app #collection-screen .as-meta{
+  display:flex; align-items:center; gap:4px;
+  font-family:var(--alb-mono);
+  font-size:7.5px; font-weight:700; letter-spacing:.06em;
+  opacity:.68;
+  font-variant-numeric:tabular-nums;
+}
+#app #collection-screen .as-tab.on .as-meta{ opacity:.95; }
+#app #collection-screen .as-dot{
+  width:5px; height:5px; border-radius:50%;
+  background:var(--alb-ink); flex:0 0 auto;
+}
+#app #collection-screen .as-tab.on .as-dot{ background:var(--alb-gold); }
+#app #collection-screen .as-tab[data-game="mtg"] .as-dot{ background:var(--alb-teal); }
+#app #collection-screen .as-tab.is-full .as-bar i{ background:var(--alb-teal); }
+#app #collection-screen .as-tab.on.is-full .as-bar i{ background:var(--alb-gold); }
+
+/* ======================= 5. RECENT PULLS (#col-recent) =================== */
+
+#app #collection-screen .album-recent{
+  position:relative;
+  background:
+    var(--alb-grain) 0 0/180px 180px,
+    var(--alb-ink-2);
+  background-blend-mode:soft-light,normal;
+  border:2px solid rgba(246,238,220,.22);
+  border-radius:9px;
+  padding:10px 12px 12px;
+  min-width:0;
+  overflow:hidden;
+}
+#app #collection-screen .cr-head{
+  display:flex; align-items:center; gap:8px;
+  margin-bottom:9px;
+}
+#app #collection-screen .cr-kicker{
+  font-family:var(--alb-mono);
+  font-size:8px; font-weight:700; letter-spacing:.2em; text-transform:uppercase;
+  color:var(--alb-gold);
+  white-space:nowrap;
+}
+#app #collection-screen .cr-rule{
+  flex:1 1 auto; height:1px;
+  background:repeating-linear-gradient(90deg,rgba(246,238,220,.35) 0 4px,transparent 4px 8px);
+}
+#app #collection-screen .album-recent{ display:flex; flex-direction:column; }
+#app #collection-screen .cr-strip{ flex:0 0 auto; }
+#app #collection-screen .cr-strip{
+  display:flex; align-items:center; gap:9px;
+  margin:0;
+  -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 14px),transparent 100%);
+  mask-image:linear-gradient(to right,#000 calc(100% - 14px),transparent 100%);
+  overflow-x:auto; overflow-y:hidden;
+  scrollbar-width:none;
+  padding:4px 0 2px;
+  -webkit-overflow-scrolling:touch;
+}
+#app #collection-screen .cr-strip::-webkit-scrollbar{ display:none; }
+#app #collection-screen .cr-card{
+  flex:0 0 auto;
+  position:relative;
+  width:68px;
+  padding:4px;
+  background:var(--alb-paper);
+  border:2px solid var(--alb-ink);
+  border-radius:5px;
+  box-shadow:2px 3px 0 rgba(0,0,0,.5);
+  transform:rotate(var(--rot,0deg));
+  transition:transform .16s ease, box-shadow .16s ease;
+}
+#app #collection-screen .cr-card:nth-child(2n){ --rot:-1.6deg; }
+#app #collection-screen .cr-card:nth-child(3n){ --rot:1.4deg; }
+#app #collection-screen .cr-card img{
+  display:block; width:100%; aspect-ratio:5/7; object-fit:cover;
+  border-radius:2px; background:var(--alb-ink-3);
+}
+#app #collection-screen .cr-card:hover{
+  transform:rotate(0deg) translateY(-4px);
+  box-shadow:3px 8px 0 rgba(0,0,0,.5);
+  z-index:2;
+}
+#app #collection-screen .cr-card::after{
+  /* tape over the top edge */
+  content:'';
+  position:absolute; top:-7px; left:50%;
+  width:38px; height:12px; margin-left:-19px;
+  background:var(--alb-tape) center/100% 100% no-repeat;
+  transform:rotate(-3deg);
+  opacity:.95;
+  pointer-events:none;
+}
+#app #collection-screen .cr-new{
+  position:absolute; right:-6px; bottom:-4px;
+  width:26px; height:26px;
+  background:url('./assets/design/stamp-new.svg') center/contain no-repeat;
+  transform:rotate(8deg);
+  pointer-events:none;
+}
+#app #collection-screen .cr-foot{
+  display:flex; align-items:baseline; gap:6px;
+  margin-top:auto;
+  padding-top:9px;
+  border-top:1px dashed rgba(246,238,220,.22);
+  font-family:var(--alb-mono);
+  font-size:8px; letter-spacing:.1em; text-transform:uppercase;
+  color:rgba(246,238,220,.45);
+  min-width:0;
+}
+#app #collection-screen .cr-foot b{
+  font-family:var(--alb-mono);
+  font-size:8.5px; letter-spacing:.04em;
+  color:var(--alb-paper);
+  font-weight:700;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#app #collection-screen .cr-empty{
+  font-family:var(--alb-mono);
+  font-size:9px; letter-spacing:.08em; text-transform:uppercase;
+  color:rgba(246,238,220,.45);
+  padding:16px 0 14px;
+}
+
+/* ====================== 6. CONTROLS + FILTER STRIP ======================= */
+
+#app #collection-screen .album-controls{
+  display:flex; align-items:center; gap:7px;
+  margin:2px 0 8px;
+}
+#app #collection-screen #binder-search{
+  flex:1 1 auto;
+  min-width:0;
+  height:38px;
+  margin:0;
+  padding:0 12px 0 32px;
+  color:var(--alb-paper);
+  background-color:var(--alb-ink-2);
+  background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F6EEDC' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:11px 50%;
+  background-size:15px;
+  border:2px solid rgba(246,238,220,.28);
+  border-radius:8px;
+  font-family:var(--alb-ui);
+  font-size:13px;
+}
+#app #collection-screen #binder-search::placeholder{ color:rgba(246,238,220,.42); }
+#app #collection-screen #binder-search:focus{
+  outline:none;
+  border-color:var(--alb-gold);
+  background-color:var(--alb-ink-3);
+}
+#app #collection-screen .binder-toolbar-row{
+  display:flex; gap:6px; margin:0; flex:0 0 auto;
+}
+#app #collection-screen .toolbar-btn{
+  flex:0 0 auto;
+  height:38px;
+  max-width:104px;
+  padding:0 10px;
+  background:var(--alb-paper);
+  color:var(--alb-ink);
+  border:2px solid var(--alb-ink);
+  border-radius:8px;
+  box-shadow:2px 2px 0 rgba(0,0,0,.5);
+  font-family:var(--alb-mono);
+  font-size:9px; font-weight:700; letter-spacing:.04em;
+  text-transform:uppercase;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#app #collection-screen .toolbar-btn.active{
+  background:var(--alb-red);
+  color:var(--alb-paper);
+  border-color:var(--alb-ink);
+}
+#app #collection-screen .toolbar-btn:active{ transform:translate(1px,1px); box-shadow:1px 1px 0 rgba(0,0,0,.5); }
+
+/* One strip holds the scope pill and every truthy chip: the three rails are
+   `display:contents` so their buttons become items of a single scroller. */
+#app #collection-screen .album-strip{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin:0 0 2px;
+  padding:0 0 2px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent 100%);
+  mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent 100%);
+}
+#app #collection-screen .album-strip::-webkit-scrollbar{ display:none; }
+#app #collection-screen #scope-row,
+#app #collection-screen #set-filter-row,
+#app #collection-screen #filter-row{
+  display:contents;
+  min-height:0;
+  margin:0;
+}
+/* `display:contents` outranks the base `[hidden]` / no-set-filters rules, so the
+   set rail has to be switched off explicitly — otherwise it repeats "All". */
+#app #collection-screen.no-set-filters #set-filter-row{ display:none; }
+#app #collection-screen .scope-btn{
+  position:sticky; left:0; z-index:4;
+  flex:0 0 auto;
+  display:inline-flex; align-items:center; gap:6px;
+  height:36px;
+  padding:0 10px 0 11px;
+  background:var(--alb-paper);
+  color:var(--alb-ink);
+  border:2px solid var(--alb-ink);
+  border-radius:8px;
+  box-shadow:2px 2px 0 rgba(0,0,0,.5);
+  font-family:var(--alb-mono);
+  font-size:9.5px; font-weight:700; letter-spacing:.06em;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+#app #collection-screen .scope-btn.on{ background:var(--alb-gold); }
+#app #collection-screen .scope-btn .sb-ic{ font-size:11px; opacity:.85; }
+#app #collection-screen .scope-btn .sb-label{
+  max-width:132px; overflow:hidden; text-overflow:ellipsis;
+}
+#app #collection-screen .scope-btn .sb-count{
+  padding:1px 5px;
+  background:var(--alb-ink);
+  color:var(--alb-paper);
+  border-radius:3px;
+  font-size:8.5px;
+  font-variant-numeric:tabular-nums;
+}
+#app #collection-screen .scope-btn .sb-caret{ font-size:9px; opacity:.6; }
+
+#app #collection-screen .filter-chip{
+  flex:0 0 auto;
+  height:36px;
+  padding:0 11px;
+  display:inline-flex; align-items:center;
+  background:transparent;
+  color:rgba(246,238,220,.72);
+  border:2px solid rgba(246,238,220,.24);
+  border-radius:8px;
+  font-family:var(--alb-mono);
+  font-size:9.5px; font-weight:700; letter-spacing:.05em;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+#app #collection-screen .filter-chip:hover{
+  border-color:rgba(246,238,220,.5);
+  color:var(--alb-paper);
+}
+#app #collection-screen .filter-chip.active{
+  background:var(--alb-red);
+  border-color:var(--alb-ink);
+  color:var(--alb-paper);
+  box-shadow:2px 2px 0 rgba(0,0,0,.5);
+}
+#app #collection-screen .filter-chip:focus-visible,
+#app #collection-screen .scope-btn:focus-visible,
+#app #collection-screen .toolbar-btn:focus-visible,
+#app #collection-screen .bcard:focus-visible{
+  outline:2px solid var(--alb-gold);
+  outline-offset:2px;
+}
+
+#app #collection-screen .col-hint{
+  margin:6px 0 8px;
+  font-family:var(--alb-mono);
+  font-size:8.5px; letter-spacing:.05em;
+  color:rgba(246,238,220,.42);
+  text-transform:uppercase;
+  line-height:1.5;
+}
+#app #collection-screen .col-hint:empty{ display:none; }
+
+/* ============================= 7. THE PAGE ============================== */
+
+#app #collection-screen .album-grid-wrap{
+  position:relative;
+  padding:10px 0 6px;
+}
+#app #collection-screen .binder-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px 10px;
+  align-content:start;
+  align-self:stretch;
+  min-height:120px;
+  background:none;
+  border:0;
+  padding:0;
+}
+#app #collection-screen .grid-sentinel{ grid-column:1/-1; height:1px; }
+#app #collection-screen .empty-state{
+  grid-column:1/-1;
+  padding:38px 16px;
+  text-align:center;
+  font-family:var(--alb-mono);
+  font-size:10px; letter-spacing:.1em; text-transform:uppercase;
+  color:rgba(246,238,220,.55);
+  background:rgba(246,238,220,.03);
+  border:2px dashed rgba(246,238,220,.18);
+  border-radius:10px;
+}
+
+/* ---- the tile: a card in a binder pocket ---- */
+#app #collection-screen .bcard{
+  position:relative;
+  display:block;
+  aspect-ratio:auto;
+  border:0;
+  border-radius:0;
+  background:none;
+  box-shadow:none;
+  overflow:visible;
+  cursor:pointer;
+  content-visibility:auto;
+  contain-intrinsic-size:auto 190px;
+  transition:transform .16s ease;
+}
+#app #collection-screen .bcard .bc-pock{
+  position:relative;
+  display:block;
+  padding:5px;
+  background:linear-gradient(178deg,#FCF7EA 0%,var(--alb-paper) 55%,var(--alb-paper-2) 100%);
+  border:2px solid var(--alb-ink);
+  border-radius:7px;
+  box-shadow:0 2px 0 rgba(0,0,0,.45), 0 10px 16px -10px rgba(0,0,0,.75);
+  transition:box-shadow .16s ease;
+}
+/* the pocket window: a hairline rule inside the cream mount */
+#app #collection-screen .bcard .bc-pock::after{
+  content:'';
+  position:absolute; inset:3px;
+  border-radius:4px;
+  box-shadow:inset 0 0 0 1px rgba(20,19,25,.16);
+  pointer-events:none;
+}
+#app #collection-screen .bcard img{
+  display:block;
+  width:100%;
+  height:auto;
+  aspect-ratio:5/7;
+  object-fit:cover;
+  border-radius:3px;
+  background:var(--alb-ink-3);
+  filter:none;
+}
+#app #collection-screen .bcard:hover{ transform:translateY(-4px); }
+#app #collection-screen .bcard:hover .bc-pock{
+  box-shadow:0 3px 0 rgba(0,0,0,.45), 0 18px 24px -12px rgba(0,0,0,.85);
+}
+#app #collection-screen .bcard:active{ transform:translateY(-1px) scale(.985); }
+
+/* missing: an empty sleeve, not a black hole. The artwork is ghosted onto the
+   ink so the shape of what is missing still reads. */
+#app #collection-screen .bcard.unowned .bc-pock{
+  background:
+    var(--alb-grain) 0 0/180px 180px,
+    linear-gradient(178deg,#26232E,#1B1922);
+  background-blend-mode:soft-light,normal;
+  border-style:dashed;
+  border-color:rgba(246,238,220,.26);
+  box-shadow:none;
+}
+#app #collection-screen .bcard.unowned .bc-pock::after{
+  box-shadow:none;
+  border:1px dashed rgba(246,238,220,.14);
+}
+#app #collection-screen .bcard.unowned img{
+  filter:grayscale(1) contrast(.7) brightness(1.15);
+  opacity:.34;
+}
+#app #collection-screen .bcard.unowned:hover .bc-pock{
+  border-color:rgba(255,198,61,.6);
+}
+#app #collection-screen .bcard.unowned:hover img{ opacity:.42; }
+#app #collection-screen .bcard.unowned .lock{ display:none; }
+
+/* rarity tab: a printed label stuck to the pocket's top edge */
+#app #collection-screen .bc-rar{
+  position:absolute; z-index:3;
+  top:-8px; left:6px;
+  padding:1px 5px 0;
+  background:var(--alb-ink);
+  color:var(--alb-paper);
+  border:1px solid rgba(246,238,220,.5);
+  border-radius:2px;
+  font-family:var(--alb-mono);
+  font-size:8px; font-weight:700; letter-spacing:.06em;
+  line-height:1.45;
+  transform:rotate(-3deg);
+  pointer-events:none;
+}
+#app #collection-screen .bcard.rk-rare .bc-rar,
+#app #collection-screen .bcard.rk-doubleRare .bc-rar{
+  background:var(--alb-gold); color:var(--alb-ink); border-color:var(--alb-ink);
+}
+#app #collection-screen .bcard.rk-illustrationRare .bc-rar,
+#app #collection-screen .bcard.rk-specialIllustrationRare .bc-rar,
+#app #collection-screen .bcard.rk-hyperRare .bc-rar,
+#app #collection-screen .bcard.rk-mythic .bc-rar,
+#app #collection-screen .bcard.rk-ultraRare .bc-rar{
+  background:var(--alb-red); color:var(--alb-paper); border-color:var(--alb-ink);
+}
+#app #collection-screen .bcard.unowned .bc-rar{
+  background:transparent; color:rgba(246,238,220,.4); border-color:rgba(246,238,220,.2);
+}
+
+/* ownership furniture */
+#app #collection-screen .bcard .count{
+  position:absolute; z-index:3;
+  top:2px; right:2px;
+  margin:0;
+  padding:1px 4px 0;
+  background:var(--alb-ink);
+  color:var(--alb-gold);
+  border-radius:3px;
+  font-family:var(--alb-mono);
+  font-size:8px; font-weight:700;
+  line-height:1.5;
+  backdrop-filter:none;
+}
+#app #collection-screen .bc-num{
+  position:absolute; z-index:3;
+  left:5px; bottom:4px;
+  padding:0 3px;
+  background:rgba(246,238,220,.86);
+  color:rgba(20,19,25,.75);
+  border-radius:2px;
+  font-family:var(--alb-mono);
+  font-size:6.5px; font-weight:700; letter-spacing:.04em;
+  pointer-events:none;
+}
+#app #collection-screen .bcard.unowned .bc-num{
+  background:transparent; color:rgba(246,238,220,.32);
+}
+#app #collection-screen .bc-new{
+  position:absolute; z-index:4;
+  right:-7px; bottom:-5px;
+  width:26px; height:26px;
+  background:url('./assets/design/stamp-new.svg') center/contain no-repeat;
+  transform:rotate(9deg);
+  pointer-events:none;
+  filter:drop-shadow(0 1px 0 rgba(0,0,0,.4));
+}
+#app #collection-screen .bcard .price-tag{
+  position:absolute; z-index:3;
+  left:0; right:0; bottom:0;
+  padding:2px 0 1px;
+  background:rgba(20,19,25,.86);
+  color:var(--alb-gold);
+  font-family:var(--alb-mono);
+  font-size:8px; font-weight:700;
+  text-align:center;
+}
+
+/* foil sheen: the existing animation, retuned for a cream mount */
+#app #collection-screen .bcard.has-foil::before,
+#app #collection-screen .bcard.has-surge::before,
+#app #collection-screen .bcard.has-galaxy::before,
+#app #collection-screen .bcard.has-fracture::before,
+#app #collection-screen .bcard.has-neonink::before,
+#app #collection-screen .bcard.has-reverse::before,
+#app #collection-screen .bcard.has-holo::before,
+#app #collection-screen .bcard.has-firstEdition::before,
+#app #collection-screen .bcard.has-wPromo::before{
+  border-radius:7px;
+  opacity:.5;
+}
+#app #collection-screen .bcard.has-foil::after,
+#app #collection-screen .bcard.has-surge::after,
+#app #collection-screen .bcard.has-galaxy::after,
+#app #collection-screen .bcard.has-fracture::after,
+#app #collection-screen .bcard.has-neonink::after,
+#app #collection-screen .bcard.has-reverse::after,
+#app #collection-screen .bcard.has-holo::after,
+#app #collection-screen .bcard.has-firstEdition::after,
+#app #collection-screen .bcard.has-wPromo::after{
+  top:-4px; left:auto; right:2px; bottom:auto;
+  font-size:9px;
+}
+
+/* ============================ 8. RESPONSIVE ============================= */
+
+@media (min-width:700px) and (max-width:1099px){
+  body:has(#collection-screen.active) #app{ max-width:min(100%, 940px); }
+}
+@media (min-width:520px){
+  #app #collection-screen.active{ padding:16px 18px calc(96px + var(--tabbar-clearance)); }
+  #app #collection-screen .binder-grid{ grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px 11px; }
+  #app #collection-screen .album-controls{ max-width:620px; }
+}
+@media (min-width:760px){
+  #app #collection-screen.active{ padding:18px 22px calc(96px + var(--tabbar-clearance)); }
+  #app #collection-screen .album-top{
+    display:grid;
+    grid-template-columns:minmax(0,1.55fr) minmax(240px,.85fr);
+    align-items:stretch;
+    gap:14px;
+  }
+  #app #collection-screen .binder-grid{ grid-template-columns:repeat(5,minmax(0,1fr)); }
+  #app #collection-screen .album-controls{ max-width:none; justify-content:space-between; }
+  #app #collection-screen #binder-search{ flex:1 1 420px; max-width:520px; }
+  #app #collection-screen .col-stats{ padding:14px 18px 12px; }
+  #app #collection-screen .cs-recycle-row{ margin:2px -18px -12px; padding:9px 18px; }
+  #app #collection-screen .cs-count b{ font-size:clamp(46px,4.4vw,60px); }
+  #app #collection-screen .cs-mascot{ width:78px; }
+}
+@media (min-width:1100px){
+  #app #collection-screen.active{ padding:20px 26px calc(96px + var(--tabbar-clearance)); }
+  #app #collection-screen .col-hint{ display:none; }
+  #app #collection-screen .binder-grid{ grid-template-columns:repeat(5,minmax(0,1fr)); gap:15px 13px; }
+  #app #collection-screen .album-top{ gap:16px; }
+  #app #collection-screen .cr-card{ width:82px; }
+}
+@media (min-width:1320px){
+  #app #collection-screen .binder-grid{ grid-template-columns:repeat(6,minmax(0,1fr)); }
+}
+@media (min-width:1600px){
+  #app #collection-screen .binder-grid{ grid-template-columns:repeat(7,minmax(0,1fr)); }
+}
+
+/* Phones: the mascot keeps the strip company without eating its width. */
+/* Phones: the tabs are the cover's index tabs, so they must bite the cover —
+   below the recent panel they read as tabs of the wrong object. `.album-top`
+   dissolves so the plate, the tabs and the recent strip can be ordered. */
+@media (max-width:759px){
+  #app #collection-screen .album-top{ display:contents; }
+  /* `display:contents` promotes these two to flex items of the screen, but the
+     screen's `> *` rule matches the DOM tree (where their parent is still
+     .album-top), so they need their own flex/stacking values — otherwise they
+     shrink and the recent panel collapses to its header. */
+  #app #collection-screen .album-plate,
+  #app #collection-screen .album-recent{ flex:0 0 auto; position:relative; z-index:1; }
+  #app #collection-screen .album-plate{ order:1; }
+  #app #collection-screen .album-sets{ order:2; }
+  #app #collection-screen .album-recent{ order:3; margin-bottom:10px; }
+  #app #collection-screen .binder-head{ order:0; }
+  #app #collection-screen .album-controls{ order:4; }
+  #app #collection-screen .album-strip{ order:5; }
+  #app #collection-screen .col-hint{ order:6; }
+  #app #collection-screen .album-grid-wrap{ order:7; }
+  #app #collection-screen .scope-sheet{ order:9; }
+}
+
+@media (max-width:519px){
+  /* Phones: the cover keeps the count, the seal and three ledger figures. The
+     progress rule, the mascot, the packs cell and the recent caption are the
+     first things to go — they are the least load-bearing parts of the page. */
+  #app #collection-screen .binder-title{ font-size:22px; }
+  #app #collection-screen .binder-head{ gap:4px 8px; margin-bottom:8px; }
+  #app #collection-screen .cs-progress{ display:none; }
+  #app #collection-screen .cs-mascot{ display:none; }
+  #app #collection-screen .cs-hero{ gap:8px; justify-content:space-between; }
+  #app #collection-screen .cs-ledger{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #app #collection-screen .cs-l-packs{ display:none; }
+  #app #collection-screen .col-stats{ padding:10px 13px 9px; }
+  #app #collection-screen .cs-recycle-row{ margin:2px -13px -9px; padding:7px 13px; }
+  #app #collection-screen .cs-count b{ font-size:34px; }
+  #app #collection-screen .cs-of{ margin-top:3px; font-size:8.5px; }
+  #app #collection-screen .cs-seal{ width:56px; }
+  #app #collection-screen .cs-seal-n{ font-size:17px; }
+  #app #collection-screen .cs-seal-l{ font-size:5px; }
+  #app #collection-screen .cs-ledger{ padding-top:6px; margin-top:0; }
+  #app #collection-screen .cs-l b{ font-size:15px; }
+  /* direct children only: the value cell wraps its figure in spans of its own */
+#app #collection-screen .cs-l > span{ font-size:6.5px; }
+  #app #collection-screen .toolbar-btn{ padding:0 8px; max-width:88px; font-size:8.5px; }
+  #app #collection-screen .album-recent{ padding:8px 9px 9px; }
+  #app #collection-screen .cr-head{ margin-bottom:4px; }
+  #app #collection-screen .cr-card{ width:48px; padding:3px; }
+  #app #collection-screen .cr-foot{ display:none; }
+  #app #collection-screen .as-tab{ min-width:92px; padding:5px 8px 6px; }
+  #app #collection-screen .as-name{ font-size:8.5px; }
+  #app #collection-screen .col-hint{ font-size:7px; line-height:1.45; margin:3px 0 5px; }
+  #app #collection-screen .w-full{ display:none; }
+  #app #collection-screen .w-short{ display:inline; }
+  #app #collection-screen .cs-l b{ font-size:17px; }
+}
+/* The global worth bar repeats the cover's own WORTH figure on this screen. */
+@media (max-width:1099px){
+  body:has(#collection-screen.active) #worth-banner{ display:none !important; }
+}
+
+/* Very narrow: keep three columns but tighten the gutters rather than the art. */
+@media (max-width:374px){
+  #app #collection-screen.active{ padding-left:10px; padding-right:10px; }
+  #app #collection-screen .binder-grid{ gap:10px 8px; }
+  #app #collection-screen .cs-ledger{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #app #collection-screen .cs-l{ padding:0 7px; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  #app #collection-screen .bcard,
+  #app #collection-screen .bcard .bc-pock,
+  #app #collection-screen .cr-card{ transition:none !important; }
+  #app #collection-screen .bcard:hover,
+  #app #collection-screen .bcard:active,
+  #app #collection-screen .cr-card:hover{ transform:none !important; }
+}
+
+/* ======================== 9. CARD INSPECTION PAGE ========================
+   The sheet is shared with the market. body.album-inspect is set only when the
+   card was opened from the binder, so the market keeps its own presentation. */
+
+/* The dock sits at z-index 60 and would otherwise paint over the page; the
+   album's inspection is a full screen, not a dialog behind the tab bar. */
+body.album-inspect #detail-sheet{
+  position:fixed; inset:0; z-index:140;
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgba(240,69,47,.22), transparent 60%),
+    rgba(10,9,13,.94);
+  backdrop-filter:blur(6px);
+  align-items:flex-start;
+  justify-content:center;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:0;
+}
+body.album-inspect #detail-sheet.active{ display:flex; }
+body.album-inspect #detail-sheet .sheet-close{
+  position:fixed;
+  top:calc(12px + var(--safe-top)); right:12px;
+  width:38px; height:38px;
+  background:var(--alb-red);
+  color:var(--alb-paper);
+  border:2px solid var(--alb-ink);
+  border-radius:6px;
+  box-shadow:2px 2px 0 rgba(0,0,0,.6);
+  font-family:var(--alb-mono);
+  font-size:20px; line-height:1;
+  z-index:12;
+}
+body.album-inspect #detail-sheet .detail-panel{
+  width:100%;
+  max-width:1080px;
+  max-height:none;
+  padding:0 0 28px;
+  background:transparent;
+  align-items:stretch;
+  overflow:visible;
+}
+
+/* the page the card lies on */
+body.album-inspect #detail-sheet .ds-grid{
+  display:flex;
+  flex-direction:column;
+  min-height:100vh;
+  background:var(--alb-paper);
+  color:var(--alb-ink);
+  border-top:0;
+  position:relative;
+}
+body.album-inspect #detail-sheet .ds-left{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:16px 14px 18px;
+  background:
+    var(--alb-grain) 0 0/180px 180px,
+    linear-gradient(178deg,#FBF5E6,var(--alb-paper) 60%,var(--alb-paper-2));
+  background-blend-mode:multiply,normal;
+  border-bottom:2px solid rgba(20,19,25,.9);
+}
+body.album-inspect #detail-sheet .ds-kicker{
+  display:block;
+  align-self:flex-start;
+  margin:0 0 10px 2px;
+  font-family:var(--alb-mono);
+  font-size:8.5px; font-weight:700; letter-spacing:.22em;
+  text-transform:uppercase;
+  color:rgba(20,19,25,.55);
+}
+body.album-inspect #detail-sheet .ds-kicker .jp{ color:var(--alb-red); }
+body.album-inspect #detail-sheet .detail-stage{
+  width:min(78vw,300px);
+  margin:6px 0 10px;
+}
+body.album-inspect #detail-sheet .detail-card{
+  border-radius:6px;
+  box-shadow:0 18px 34px -18px rgba(20,19,25,.7), 0 0 0 1px rgba(20,19,25,.35);
+}
+/* A rubber stamp on the page: the collector's own mark, at the same language as
+   the NEW stamps on the wall. */
+body.album-inspect #detail-sheet .ds-stamp{
+  position:absolute;
+  left:22px; bottom:26px;
+  padding:3px 9px 2px;
+  border:2px solid currentColor;
+  border-radius:3px;
+  font-family:var(--alb-mono);
+  font-size:9px; font-weight:700; letter-spacing:.18em;
+  text-transform:uppercase;
+  color:var(--alb-red);
+  transform:rotate(-9deg);
+  opacity:.8;
+  box-shadow:inset 0 0 0 2px var(--alb-paper), inset 0 0 0 3px currentColor;
+  pointer-events:none;
+}
+body.album-inspect #detail-sheet .ds-stamp.off{ color:rgba(20,19,25,.45); }
+body.album-inspect #detail-sheet .detail-hint{
+  font-family:var(--alb-mono);
+  font-size:8px; letter-spacing:.14em; text-transform:uppercase;
+  color:rgba(20,19,25,.45);
+  text-align:center;
+}
+body.album-inspect #detail-sheet .ds-right{
+  padding:16px 16px 8px;
+  display:flex; flex-direction:column; gap:12px;
+  min-width:0;
+}
+/* The shared sheet wraps the name + badges in a dark rounded panel. On the
+   album page the metadata is printed directly on the stock, so that box goes. */
+body.album-inspect #detail-sheet .detail-info{
+  display:flex; flex-direction:column; align-items:flex-start;
+  padding:0;
+  margin:0;
+  text-align:left;
+  background:none !important;
+  border:0 !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+}
+body.album-inspect #detail-sheet .detail-info .name{
+  font-family:var(--alb-disp);
+  font-size:clamp(18px,5vw,26px);
+  line-height:1.05;
+  letter-spacing:-.01em;
+  color:var(--alb-ink);
+  text-align:left;
+  margin:0 0 4px;
+}
+body.album-inspect #detail-sheet .di-pulls{
+  font-family:var(--alb-mono);
+  font-size:8.5px; letter-spacing:.12em; text-transform:uppercase;
+  color:rgba(20,19,25,.55);
+  margin:0 0 10px;
+}
+body.album-inspect #detail-sheet .di-pulls b{ color:var(--alb-red); }
+body.album-inspect #detail-sheet .detail-info .badges{
+  justify-content:flex-start;
+  gap:5px;
+  margin:0;
+}
+body.album-inspect #detail-sheet .detail-info .badge{
+  border-radius:3px;
+  border-width:1.5px;
+  border-color:rgba(20,19,25,.35) !important;
+  color:var(--alb-ink) !important;
+  background:rgba(20,19,25,.05);
+  font-family:var(--alb-mono);
+  font-size:8.5px; font-weight:700; letter-spacing:.06em;
+  padding:3px 7px;
+}
+/* printed spec block — existing metadata only */
+body.album-inspect #detail-sheet .di-spec{
+  margin-top:2px;
+  border-top:2px solid var(--alb-ink);
+  width:100%;
+}
+body.album-inspect #detail-sheet .di-spec dl{
+  margin:0;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+}
+body.album-inspect #detail-sheet .di-spec dt,
+body.album-inspect #detail-sheet .di-spec dd{
+  margin:0;
+  padding:7px 0 6px;
+  border-bottom:1px solid rgba(20,19,25,.16);
+  font-family:var(--alb-mono);
+  font-size:9px; letter-spacing:.06em;
+}
+body.album-inspect #detail-sheet .di-spec dt{
+  padding-right:16px;
+  text-transform:uppercase;
+  color:rgba(20,19,25,.5);
+  font-weight:700;
+  white-space:nowrap;
+}
+body.album-inspect #detail-sheet .di-spec dd{
+  color:var(--alb-ink);
+  font-weight:700;
+  text-align:right;
+  text-transform:uppercase;
+  overflow:hidden; text-overflow:ellipsis;
+}
+body.album-inspect #detail-sheet .di-spec dd.owned{ color:var(--alb-teal); }
+body.album-inspect #detail-sheet .di-spec dd.missing{ color:var(--alb-red); }
+
+/* versions / actions keep their behaviour, lose the dark chrome */
+body.album-inspect #detail-sheet .ver-panel{
+  background:rgba(20,19,25,.04);
+  border:2px solid rgba(20,19,25,.9);
+  border-radius:8px;
+  overflow:hidden;
+}
+body.album-inspect #detail-sheet .ver-summary{
+  padding:9px 11px;
+  color:var(--alb-ink);
+  font-family:var(--alb-mono);
+  font-size:9px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+}
+body.album-inspect #detail-sheet .ver-body{ padding:2px 11px 11px; }
+body.album-inspect #detail-sheet .ver-row{ border-color:rgba(20,19,25,.12); }
+body.album-inspect #detail-sheet .ver-lang{ color:rgba(20,19,25,.6); }
+body.album-inspect #detail-sheet .ver-chip{
+  border:1.5px solid rgba(20,19,25,.25);
+  background:rgba(20,19,25,.04);
+  color:rgba(20,19,25,.55);
+  font-family:var(--alb-mono);
+  font-size:9px;
+}
+body.album-inspect #detail-sheet .ver-chip.on{
+  border-color:var(--alb-ink);
+  color:var(--alb-ink);
+  background:rgba(20,19,25,.06);
+}
+body.album-inspect #detail-sheet .ver-chip.active{
+  background:var(--alb-red);
+  border-color:var(--alb-red);
+  color:var(--alb-paper);
+}
+body.album-inspect #detail-sheet .detail-lang-row{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  margin:0;
+}
+body.album-inspect #detail-sheet .d-recycle-btn,
+body.album-inspect #detail-sheet .d-list-btn,
+body.album-inspect #detail-sheet .detail-lang-chip{
+  border:2px solid var(--alb-ink);
+  border-radius:6px;
+  background:var(--alb-paper);
+  color:var(--alb-ink);
+  box-shadow:2px 2px 0 rgba(20,19,25,.75);
+  font-family:var(--alb-mono);
+  font-size:9px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+  padding:8px 11px;
+}
+body.album-inspect #detail-sheet .d-recycle-btn .dr-val{ color:var(--alb-red); }
+body.album-inspect #detail-sheet .d-list-btn:disabled{ opacity:.4; box-shadow:none; }
+body.album-inspect #detail-sheet .detail-lang-chip.active{ background:var(--alb-red); color:var(--alb-paper); }
+body.album-inspect #detail-sheet .d-sell-note,
+body.album-inspect #detail-sheet .dr-more{
+  font-family:var(--alb-mono);
+  font-size:8px; letter-spacing:.08em; text-transform:uppercase;
+  color:rgba(20,19,25,.5);
+}
+
+@media (min-width:820px){
+  body.album-inspect #detail-sheet{ align-items:center; padding:28px 24px; }
+  body.album-inspect #detail-sheet .sheet-close{ position:absolute; }
+  body.album-inspect #detail-sheet .detail-panel{
+    max-width:1000px;
+    box-shadow:0 40px 90px -30px #000;
+    border-radius:10px;
+    overflow:hidden;
+  }
+  body.album-inspect #detail-sheet .ds-grid{
+    display:grid;
+    grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);
+    align-items:stretch;
+    min-height:0;
+    border:0;
+    border-radius:10px;
+    overflow:hidden;
+  }
+  body.album-inspect #detail-sheet .ds-left{
+    border-bottom:0;
+    border-right:2px solid rgba(20,19,25,.9);
+    padding:18px 22px 24px;
+    justify-content:center;
+  }
+  body.album-inspect #detail-sheet .detail-stage{ width:min(40vw,352px); margin:10px 0 16px; }
+  body.album-inspect #detail-sheet .ds-right{ padding:22px 26px 24px; justify-content:center; }
+}

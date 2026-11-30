@@ -44,6 +44,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600..900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Dela+Gothic+One&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./styles.css">
 <link rel="stylesheet" href="./redesign.css">
+<link rel="stylesheet" href="./collection.css">
 </head>
 <body>
 <div id="auth-screen">
@@ -428,20 +429,49 @@
 
   <div class="screen" id="collection-screen">
     <div class="binder-head">
-      <div class="binder-title">
-      <span class="title-static" data-i18n="collection">Collection</span>
-      <span class="title-sep"> // </span>
-      <span class="title-scope" id="col-filter-label">All sets</span>
-    </div>
+      <span class="ah-kicker">My album <b class="jp">マイアルバム</b></span>
       <div class="binder-progress" id="binder-progress">0 / 0</div>
+      <div class="binder-title">
+        <span class="title-static" data-i18n="collection">Collection</span>
+        <span class="title-sep"> // </span>
+        <span class="title-scope" id="col-filter-label">All sets</span>
+      </div>
     </div>
-    <div class="col-stats" id="col-stats"></div>
-    <input type="search" id="binder-search" class="binder-search-input" data-i18n-placeholder="searchCards" placeholder="Search cards…">
+
+    <!-- The album cover (overview) and the strip of recent pulls. Both hosts are
+         filled by renderCollectionStats() — no new data, only composition. -->
+    <div class="album-top">
+      <section class="album-plate" aria-label="Album overview">
+        <div class="col-stats" id="col-stats"></div>
+      </section>
+      <aside class="album-recent" id="col-recent" aria-label="Recent pulls"></aside>
+    </div>
+    <!-- Set tabs: one per TCG set in scope, each with its own completion bar.
+         A tap is the same applyScope() the scope sheet calls. -->
+    <div class="album-sets" id="col-sets" role="tablist" aria-label="Sets"></div>
+
+    <div class="album-controls">
+      <input type="search" id="binder-search" class="binder-search-input" data-i18n-placeholder="searchCards" placeholder="Search cards…">
+      <div class="binder-toolbar-row">
+        <button class="toolbar-btn" id="binder-sort-btn"></button>
+        <button class="toolbar-btn" id="binder-owned-btn"></button>
+      </div>
+    </div>
+
+    <!-- One scrolling strip: the scope pill is sticky at its left edge, then the
+         set chips and rarity chips follow. The three rails keep their ids and
+         their renderers; they are `display:contents` so their buttons become
+         items of this single row instead of three stacked rails. -->
+    <div class="album-strip">
+      <div class="scope-row" id="scope-row"></div>
+      <div class="filter-row" id="set-filter-row"></div>
+      <div class="filter-row" id="filter-row"></div>
+    </div>
     <div class="col-hint" id="col-hint"></div>
-    <!-- One scope control replaces the game rail + the 14-chip expansion rail. -->
-    <div class="scope-row" id="scope-row"></div>
-    <div class="filter-row" id="set-filter-row"></div>
-    <div class="filter-row" id="filter-row"></div>
+
+    <div class="album-grid-wrap">
+      <div class="binder-grid" id="binder-grid"></div>
+    </div>
 
     <!-- Scope picker. A grouped list scales where a horizontal rail does not:
          All sets / All Pokémon / All Magic / each expansion, with counts. -->
@@ -455,11 +485,6 @@
         <div class="ss-list" id="ss-list"></div>
       </div>
     </div>
-    <div class="binder-toolbar-row">
-      <button class="toolbar-btn" id="binder-sort-btn"></button>
-      <button class="toolbar-btn" id="binder-owned-btn"></button>
-    </div>
-    <div class="binder-grid" id="binder-grid"></div>
   </div>
 
   <!-- Wish version picker: long-press or double-tap an unowned card to open it. -->
@@ -16780,7 +16805,12 @@ function classifyTlaMainSet(cards){
     if(note) note.textContent = has ? '' : (fr ? 'Aucune copie échangeable de cette version' : 'No tradeable copy of this version');
   }
 
+  // Which card the album asked to inspect. The sheet re-opens itself after its
+  // language probe resolves, so the source cannot be a one-shot flag — it has to
+  // survive that second call and clear when the sheet closes.
+  let albumInspectCardId = null;
   function openDetail(card, foil, rarity, ownEntry, startLang){
+    document.body.classList.toggle('album-inspect', albumInspectCardId === card.id);
     const panel = $('#detail-panel');
     const fr = uiLang === 'fr';
     const isDfc = !!card.is_dfc;
@@ -16994,8 +17024,23 @@ function classifyTlaMainSet(cards){
     const extras = extraCopiesOf(ownEntry);
     const extrasValue = extras * recycleRateFor(card);
 
-    panel.innerHTML = `
-      <div class="detail-stage" id="detail-stage">
+    // From the binder the sheet is a display page (two columns on desktop);
+    // everywhere else it keeps the exact markup order it has always had.
+    const fromAlbum = document.body.classList.contains('album-inspect');
+    const specSet = expLabel(card.expansion) + (card.set ? ' · ' + String(card.set).toUpperCase() : '');
+    const specNum = card.collector_number ? '#' + String(card.collector_number) : '—';
+    const specRarity = card.displayRarity || t(rarity || card.rarity) || (rarity || card.rarity);
+    const specStatus = ownEntry
+      ? (fr ? 'Possédée' : 'Owned') + ' ×' + (ownEntry.count || 0)
+      : (fr ? 'Manquante' : 'Missing');
+    const specHtml = `<div class="di-spec" aria-label="${fr ? 'Fiche de la carte' : 'Card record'}"><dl>
+        <dt>${fr ? 'Série' : 'Set'}</dt><dd>${specSet}</dd>
+        <dt>${fr ? 'Numéro' : 'Number'}</dt><dd>${specNum}</dd>
+        <dt>${fr ? 'Rareté' : 'Rarity'}</dt><dd>${specRarity}</dd>
+        <dt>${fr ? 'Version' : 'Print'}</dt><dd>${finishDisplayName(viewFinish, card)} · ${viewLang.toUpperCase()}</dd>
+        <dt>${fr ? 'Statut' : 'Status'}</dt><dd class="${ownEntry ? 'owned' : 'missing'}">${specStatus}</dd>
+      </dl></div>`;
+    const dsStage = `      <div class="detail-stage" id="detail-stage">
         <div class="detail-card rarity-${rarity||card.rarity}${viewFoil? ' is-foil':''}${viewFoil? ' finish-'+viewFinish : ''}${mgrade? ' is-graded mg mg-'+mgrade+(mfam?' fam-'+mfam:'') : ''}" id="detail-card">
           <div class="d-face d-front">
             <img id="d-front-img" src="${frontSrc()}" alt="">
@@ -17013,8 +17058,8 @@ function classifyTlaMainSet(cards){
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.1l4 4-4 4"/><path d="M3 12.2v-2a4 4 0 0 1 4-4h14"/><path d="M7 21.9l-4-4 4-4"/><path d="M21 11.8v2a4 4 0 0 1-4 4H3"/></svg>
         </button>`:''}
       </div>
-      <div class="detail-hint">${isDfc? (fr?'Tire pour incliner · ⟲ pour la face cachée':'Drag to tilt · tap ⟲ to flip side') : (fr?'Tire pour incliner':'Drag to tilt')}${mgrade? ' · '+mgrade : ''}</div>
-      <details class="ver-panel" id="ver-panel">
+      <div class="detail-hint">${isDfc? (fr?'Tire pour incliner · ⟲ pour la face cachée':'Drag to tilt · tap ⟲ to flip side') : (fr?'Tire pour incliner':'Drag to tilt')}${mgrade? ' · '+mgrade : ''}</div>`;
+    const dsSide = `      <details class="ver-panel" id="ver-panel">
         <summary class="ver-summary">
           <span class="ver-title">${fr ? 'Versions' : 'Versions'}</span>
           <span class="ver-count">${ownedVersions} / ${totalVersions}</span>
@@ -17055,8 +17100,8 @@ function classifyTlaMainSet(cards){
       </div>
       ${(_mfin && _mfin.families && _mfin.families.length>1) ? `<div class="detail-lang-row" id="detail-fin-row">
         ${_mfin.families.map(function(f){return `<button class="detail-lang-chip d-fin${f===_mfin.family?' active':''}" data-finset="${f}">${ATELIER_FAMILIES[f]?ATELIER_FAMILIES[f].label[fr?'fr':'en']:f}</button>`;}).join('')}
-      </div>`:''}
-      <div class="detail-info" id="detail-info">
+      </div>`:''}`;
+    const dsInfo = `      <div class="detail-info" id="detail-info">
         <p class="name" id="di-name">${card.name}</p>
         ${(pullCounts[card.id] || 0) > 0 ? `<p class="di-pulls" id="di-pulls">${fr ? 'Ouverte' : 'Pulled'} <b>${pullCounts[card.id]}</b>×</p>` : ''}
         <div class="badges" id="di-badges">
@@ -17066,6 +17111,9 @@ function classifyTlaMainSet(cards){
           ${viewPrice!=null? `<span class="badge" id="di-price-badge" style="color:var(--gold); border-color:var(--gold)55;">${formatPrice(viewPrice)}</span>`:''}
         </div>
       </div>`;
+    panel.innerHTML = fromAlbum
+      ? `<div class="ds-grid"><div class="ds-left"><span class="ds-kicker">${fr ? 'Inspection' : 'Card inspection'} <b class="jp">カード</b></span>${dsStage}<span class="ds-stamp ${ownEntry ? 'on' : 'off'}">${ownEntry ? (fr ? 'Possédée' : 'Owned') : (fr ? 'Manquante' : 'Missing')}</span></div><div class="ds-right">${dsInfo}${specHtml}${dsSide}</div></div>`
+      : `${dsStage}${dsSide}${dsInfo}`;
     $('#detail-sheet').classList.add('active');
     const stage = $('#detail-stage');
     const cardEl = $('#detail-card');
@@ -17191,7 +17239,7 @@ function classifyTlaMainSet(cards){
           return;
         }
         toast((fr ? 'Recyclé : +' : 'Recycled: +') + gained + ' ◆');
-        $('#detail-sheet').classList.remove('active');
+        closeDetailSheet();
       });
     }
     if(isDfc){
@@ -17251,8 +17299,13 @@ function classifyTlaMainSet(cards){
     reset();
   }
 
-  $('#sheet-close').addEventListener('click', ()=> $('#detail-sheet').classList.remove('active'));
-  $('#detail-sheet').addEventListener('click', (e)=>{ if(e.target.id==='detail-sheet') $('#detail-sheet').classList.remove('active'); });
+  function closeDetailSheet(){
+    $('#detail-sheet').classList.remove('active');
+    document.body.classList.remove('album-inspect');
+    albumInspectCardId = null;
+  }
+  $('#sheet-close').addEventListener('click', closeDetailSheet);
+  $('#detail-sheet').addEventListener('click', (e)=>{ if(e.target.id==='detail-sheet') closeDetailSheet(); });
 
   // ---------------- binder ----------------
   // Registry of games and their expansions this app knows about. Adding a
@@ -17843,40 +17896,202 @@ function classifyTlaMainSet(cards){
       : 'Long-press or double-tap a card you do not own to add it to your wishlist.';
   }
 
+  // ---- Album overview ----------------------------------------------------
+  // The overview used to be three identical stat cells. It is now the album
+  // cover: a big count, a collector's seal for completion, a printed ledger,
+  // the recent pulls and the set tabs. Every number is derived from the same
+  // scope the wall uses, on every render, so the cover can never disagree with
+  // the cards under it.
+  const RARITY_ABBR = { common:'C', uncommon:'U', rare:'R', doubleRare:'DR', mythic:'M',
+    ultraRare:'UR', illustrationRare:'IR', specialIllustrationRare:'SIR', hyperRare:'HR',
+    megaAttackRare:'MAR', futuristicRare:'FR', rgbRare:'RGB', pikachuRare:'PR', classicCollection:'CC' };
+  function rarityAbbr(c){
+    const k = rarityKeyFor(c);
+    if(RARITY_ABBR[k]) return RARITY_ABBR[k];
+    return (k || '?').slice(0, 3).toUpperCase();
+  }
+
+  // id -> every collection entry holding that print (base key, finish-qualified
+  // key, legacy key). One pass, so a 1,000-card binder never goes quadratic.
+  function collectionByCardId(){
+    const map = new Map();
+    Object.keys(collection).forEach(k=>{
+      const e = collection[k];
+      if(!e || !e.card || (e.count || 0) <= 0) return;
+      const arr = map.get(e.card.id);
+      if(arr) arr.push(e); else map.set(e.card.id, [e]);
+    });
+    return map;
+  }
+
+  function renderCollectionRecent(remaining){
+    const host = $('#col-recent');
+    if(!host) return;
+    const fr = uiLang === 'fr';
+    const rows = [];
+    for(const e of pullLog){
+      if(rows.length >= 6) break;
+      const card = pullLogCard(e.id);
+      if(!card) continue;
+      let key = null, own = null;
+      if(collection[e.id] && (collection[e.id].count || 0) > 0){ key = e.id; own = collection[e.id]; }
+      if(!own){
+        key = Object.keys(collection).find(k=> k.split('::')[0] === e.id && (collection[k].count || 0) > 0) || null;
+        if(key) own = collection[key];
+      }
+      rows.push({ card, own, key: key || e.id, isNew: !!e.nw });
+    }
+    const head = `<div class="cr-head">
+        <span class="cr-kicker">${fr ? 'Tirages récents' : 'Recent pulls'} <b class="jp">新着</b></span>
+        <span class="cr-rule"></span>
+      </div>`;
+    if(!rows.length){
+      host.innerHTML = head + `<div class="cr-empty">${fr
+        ? 'Ouvrez un booster — vos cartes arriveront ici.'
+        : 'Open a booster — your cards will land here.'}</div>`;
+      return;
+    }
+    host.innerHTML = head
+      + `<div class="cr-strip">` + rows.map(r=>{
+          const img = (r.own && (ownedDisplayImage(r.own, 'small') || r.card.image_small))
+            || r.card.image_small || r.card.image || '';
+          const nm = displayName(r.card.name);
+          return `<button class="cr-card" type="button" data-id="${r.key}" title="${nm}" aria-label="${nm}">
+            <img loading="lazy" decoding="async" src="${img}" alt="">
+            ${r.isNew ? '<span class="cr-new"></span>' : ''}
+          </button>`;
+        }).join('') + `</div>`
+      + `<div class="cr-foot"><span>${fr ? 'Dernier tirage' : 'Latest pull'}</span><b>${displayName(rows[0].card.name)}</b></div>`;
+  }
+
+  // One index tab per set in the current game scope. A tap is applyScope(),
+  // the same call the scope sheet makes — nothing new to keep in sync.
+  function renderCollectionSets(byCardId){
+    const host = $('#col-sets');
+    if(!host) return;
+    const fr = uiLang === 'fr';
+    const per = {};
+    allCardsFlat.forEach(c=>{
+      const code = c.expansion;
+      if(!code) return;
+      const row = per[code] || (per[code] = { total:0, owned:0 });
+      row.total++;
+      if(byCardId.has(c.id)) row.owned++;
+    });
+    const codes = Object.keys(per).sort((a,b)=>{
+      const A = EXPANSIONS[a] || {}, B = EXPANSIONS[b] || {};
+      if(A.game !== B.game) return A.game === 'pokemon' ? -1 : 1;
+      return String(B.releaseDate || '').localeCompare(String(A.releaseDate || ''));
+    });
+    if(!codes.length){ host.innerHTML = ''; return; }
+    const allOn = expansionFilter === 'all' && binderGameFilter === 'all';
+    const allTab = `<button class="as-tab${allOn ? ' on' : ''}" type="button"
+        data-game="all" data-exp="all" role="tab" aria-selected="${allOn}">
+      <span class="as-name">${t('allSets')}</span>
+      <span class="as-meta">${allCardsFlat.length} ${fr ? 'cartes' : 'cards'}</span>
+    </button>`;
+    host.innerHTML = allTab + codes.map(code=>{
+      const d = per[code];
+      const pct = d.total ? Math.round((d.owned / d.total) * 100) : 0;
+      const on = expansionFilter === code;
+      const full = d.total > 0 && d.owned >= d.total;
+      const game = (EXPANSIONS[code] || {}).game || 'pokemon';
+      return `<button class="as-tab${on ? ' on' : ''}${full ? ' is-full' : ''}" type="button"
+          data-game="${game}" data-exp="${code}" role="tab" aria-selected="${on}">
+        <span class="as-name">${expLabel(code)}</span>
+        <span class="as-bar"><i style="width:${pct}%"></i></span>
+        <span class="as-meta"><span class="as-dot"></span>${d.owned}/${d.total}</span>
+      </button>`;
+    }).join('');
+  }
+
   function renderCollectionStats(){
     try{ renderColHint(); }catch(_){}
     const host = $('#col-stats');
     if(!host) return;
     const fr = uiLang === 'fr';
-    // The collection stats must follow the collection screen's filter set:
-    // the game selector (Pokémon / Magic) and the expansion scope, the same
-    // criteria the card grid uses. Everything below measures the same pool.
+    // The album must follow the collection screen's filter set: the game scope
+    // and the expansion scope, the same criteria the card grid uses.
     const game = binderGameFilter !== 'all' ? binderGameFilter : null;
     let scope = allCardsFlat.filter(c => game ? c.game === game : true);
     if(expansionFilter !== 'all') scope = scope.filter(c => c.expansion === expansionFilter);
     const total = scope.length;
-    if(!total){ host.hidden = true; host.innerHTML = ''; return; }
-    // `copies` has to sum the saved counts, not count tiles: filtering the scope returns one
-    // entry per card, so copies always equalled keys and the duplicate figure read 0 forever.
-    const ownedEntries = scope.map(c => collection[collectionKeyFor(c.id, c.foil)]).filter(Boolean);
-    const keys = ownedEntries.length;
+    if(!total){
+      host.hidden = true; host.innerHTML = '';
+      const rec = $('#col-recent'); if(rec) rec.innerHTML = '';
+      const sets = $('#col-sets'); if(sets) sets.innerHTML = '';
+      return;
+    }
+    const byCardId = collectionByCardId();
+    const ownedEntries = [];
+    let keys = 0;
+    scope.forEach(c=>{
+      const entries = byCardId.get(c.id);
+      if(!entries) return;
+      keys++;
+      entries.forEach(e=> ownedEntries.push(e));
+    });
+    // `copies` sums the saved counts, not tiles: one entry per card would make
+    // the duplicate figure read 0 forever.
     const copies = ownedEntries.reduce((n, e) => n + (e.count || 0), 0);
     const dupes = ownedEntries.reduce((n, e) => n + extraCopiesOf(e), 0);
     const pct = Math.min(100, Math.round((keys / total) * 100));
-    host.hidden = false;
+    const remaining = Math.max(0, total - keys);
     const dupeValue = recycleValueOfScope(scope);
+    // Two spellings of the same figure: the ledger cell is ~100px wide on a
+    // phone, where "$13,234" truncates to "$13,2…". The short form is the same
+    // number rounded to thousands, never a different value.
+    const worthFull = savedCollectionValue > 0 ? '$' + Math.round(savedCollectionValue).toLocaleString('en-US') : '—';
+    const worthShort = savedCollectionValue >= 1000 ? '$' + (savedCollectionValue / 1000).toFixed(1) + 'k' : worthFull;
+    host.hidden = false;
     host.innerHTML =
-      `<div class="cs"><b>${keys}</b><span>${fr ? 'Cartes uniques' : 'Unique cards'}</span></div>`
-    + `<div class="cs"><b class="acc">${pct}<i>%</i></b><span>${fr ? 'Collection' : 'Completion'}</span></div>`
-    + `<div class="cs"><b>${dupes}</b><span>${fr ? 'Doublons' : 'Duplicates'}</span></div>`
+      `<div class="cs-hero">
+        <div class="cs-count">
+          <b>${keys}</b>
+          <span class="cs-of">/ ${total} ${fr ? 'cartes' : 'cards'}</span>
+        </div>
+        <div class="cs-progress">
+          <span class="cs-track" role="img" aria-label="${pct}%"><i style="width:${pct}%"></i></span>
+          <span class="cs-cap">${remaining > 0
+            ? remaining + ' ' + (fr ? 'à trouver' : 'to go')
+            : (fr ? 'série complète' : 'set complete')}</span>
+        </div>
+        <img class="cs-mascot" src="./assets/design/mascot.webp" alt="">
+        <div class="cs-seal" aria-label="${pct}% ${fr ? 'complété' : 'complete'}">
+          <span class="cs-seal-n">${pct}<i>%</i></span>
+          <span class="cs-seal-l">${fr ? 'complété' : 'complete'}</span>
+        </div>
+      </div>
+      <div class="cs-ledger">
+        <div class="cs-l"><b>${copies}</b><span>${fr ? 'Exemplaires' : 'Copies'}</span></div>
+        <div class="cs-l"><b>${dupes}</b><span>${fr ? 'Doublons' : 'Duplicates'}</span></div>
+        <div class="cs-l"><b><span class="w-full">${worthFull}</span><span class="w-short">${worthShort}</span></b><span>${fr ? 'Valeur' : 'Worth'}</span></div>
+        <div class="cs-l cs-l-packs"><b>${packsOpenedTotal}</b><span>${fr ? 'Boosters' : 'Packs'}</span></div>
+      </div>`
     + (dupes > 0
-        ? `<button class="cs-recycle" id="cs-recycle" type="button">
+        ? `<button class="cs-recycle-row" id="cs-recycle" type="button">
              <span class="csr-ic">♻</span>
              <span class="csr-txt">${fr ? 'Recycler les doublons' : 'Recycle duplicates'}</span>
              <span class="csr-val">≈ +${dupeValue} ◆</span>
            </button>`
         : '');
+    try{ renderCollectionRecent(remaining); }catch(e){ console.warn('recent strip', e); }
+    try{ renderCollectionSets(byCardId); }catch(e){ console.warn('set tabs', e); }
   }
+
+  // Set tabs reuse the scope sheet's single writer of the two filter variables.
+  (function bindCollectionSetTabs(){
+    const host = $('#col-sets');
+    if(!host) return;
+    host.addEventListener('click', (e)=>{
+      const tab = e.target.closest('.as-tab');
+      if(!tab) return;
+      const g = tab.dataset.game || 'all';
+      const x = tab.dataset.exp || 'all';
+      if(g === binderGameFilter && x === expansionFilter) return;
+      applyScope(g, x);
+    });
+  })();
 
   // ===================== RECYCLE DUPLICATES =====================
   // Duplicates used to be sold automatically on pull: the shards appeared, the card stayed, and
@@ -18356,24 +18571,43 @@ function classifyTlaMainSet(cards){
       });
     }
 
+    // Ownership resolution happens ONCE per render: exact key first, then any
+    // entry holding the same print. The old version scanned the whole save for
+    // every tile, which is O(cards x collection) once a binder gets large.
+    const byCardIdR = collectionByCardId();
+    const ownId = (c)=>{
+      if(c.__collectionKey && collection[c.__collectionKey]
+         && (collection[c.__collectionKey].count || 0) > 0) return c.__collectionKey;
+      const entries = byCardIdR.get(c.id);
+      if(!entries || !entries.length) return null;
+      const exact = Object.keys(collection).find(k=> collection[k] === entries[0]);
+      return exact || c.id;
+    };
+    // NEW stamps follow the most recent pulls that were first-time finds.
+    const recentNew = new Set(pullLog.slice(0, 12).filter(e=> e.nw).map(e=> e.id));
+
     renderCardsBatched(grid, list, (c)=>{
       const key = c.__collectionKey || c.id;
-      // Exact key first, then by card id: a print can live under a finish-qualified key while the
-      // grid asks for the bare id (or the reverse), and a card the player owns must never render as
-      // unowned just because two generations of the app disagreed about the key.
-      const own = collection[key] || Object.keys(collection)
-        .map(k=>collection[k]).find(e=> e && e.card && e.card.id === c.id && e.count > 0);
-      const cls = 'bcard rarity-'+c.rarity + (own? '':' unowned') + foilBadgeClass(own);
+      const ownKey = ownId(c);
+      const own = ownKey ? collection[ownKey] : null;
+      const rk = rarityKeyFor(c);
+      const cls = 'bcard rarity-'+c.rarity + ' rk-'+rk + (own? '':' unowned') + foilBadgeClass(own);
       const imgSrc = own ? (ownedDisplayImage(own,'small') || c.image_small) : c.image_small;
       let priceHtml = '';
       if(priceMap){
         const p = priceMap.get(key);
         if(p!=null) priceHtml = `<div class="price-tag">${formatPrice(p)}</div>`;
       }
-      return `<div class="${cls}" data-id="${key}">
-        <img loading="lazy" decoding="async" src="${imgSrc}" alt="">
-        ${own? `${own.count > 1 ? `<div class="count">×${own.count}</div>` : ''}`:'<div class="lock">?</div>'}
-        ${priceHtml}
+      const num = c.collector_number ? '#' + String(c.collector_number).replace(/^0+(?=\d)/,'') : '';
+      return `<div class="${cls}" data-id="${key}" role="button" tabindex="0" aria-label="${displayName(c.name)}">
+        <div class="bc-pock">
+          <img loading="lazy" decoding="async" src="${imgSrc}" alt="">
+          <span class="bc-rar" aria-hidden="true">${rarityAbbr(c)}</span>
+          ${own && own.count > 1 ? `<span class="count">×${own.count}</span>` : ''}
+          ${recentNew.has(c.id) ? '<span class="bc-new"></span>' : ''}
+          ${priceHtml}
+          ${num ? `<span class="bc-num">${num}</span>` : ''}
+        </div>
       </div>`;
     });
   }
@@ -18600,12 +18834,37 @@ function classifyTlaMainSet(cards){
 
   // One delegated listener handles clicks for every card ever rendered
   // into #binder-grid, including cards added by later batches.
+  // `album-inspect` tells the shared detail sheet it was opened from the binder,
+  // so collection.css can present it as a display page without touching the
+  // market's own presentation of the same sheet.
+  function inspectFromAlbum(own){
+    if(!own || !own.card) return;
+    albumInspectCardId = own.card.id;
+    openDetail(own.card, own.foilCount>0, own.card.rarity, own);
+  }
   $('#binder-grid').addEventListener('click', (e)=>{
     const el = e.target.closest('.bcard');
     if(!el) return;
-    const own = collection[el.dataset.id];
-    if(own && own.card) openDetail(own.card, own.foilCount>0, own.card.rarity, own);
+    inspectFromAlbum(collection[el.dataset.id]);
   });
+  // The tiles are focusable: Enter / Space must do what a tap does.
+  $('#binder-grid').addEventListener('keydown', (e)=>{
+    if(e.key !== 'Enter' && e.key !== ' ') return;
+    const el = e.target.closest('.bcard');
+    if(!el) return;
+    e.preventDefault();
+    el.click();
+  });
+  // Recent pulls are the same door into the same sheet.
+  (function bindRecentStrip(){
+    const host = $('#col-recent');
+    if(!host) return;
+    host.addEventListener('click', (e)=>{
+      const btn = e.target.closest('.cr-card');
+      if(!btn) return;
+      inspectFromAlbum(collection[btn.dataset.id]);
+    });
+  })();
 
   // ---------------- The Exchange (player market) ----------------
   const EX = { rows: [], mine: [], q: '', set: 'all', game: 'all', rar: 'all', sort: 'cheap', notOwned: false, tab: 'browse', page: 0, pageSize: 42, loading: false, unlocked: [], sellers: {}, activity: [], med: {} };
@@ -19518,7 +19777,7 @@ function classifyTlaMainSet(cards){
       if(now - lastTap > 320) return;
       const c = pick(e); if(!c) return;
       openWishSheet(c);
-      const ds = $('#detail-sheet'); if(ds) ds.classList.remove('active');
+      const ds = $('#detail-sheet'); if(ds){ ds.classList.remove('active'); document.body.classList.remove('album-inspect'); albumInspectCardId = null; }
     });
     grid.addEventListener('click', function(e){
       if(longFired){ e.stopImmediatePropagation(); e.preventDefault(); longFired = false; }
