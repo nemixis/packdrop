@@ -7969,6 +7969,27 @@ function classifyTlaMainSet(cards){
           : 'No free opens left on this account.');
         return [];
       }
+      // A set the server has no plan for (POP Series, a set mid-rollout) or a
+      // flaky round-trip used to end here with a toast and no booster at all.
+      // The pipeline was designed to fall back to the same local generator the
+      // preview uses; those cards are marked `legacy`, so they live in the
+      // binder but never count as server inventory and cannot be listed or
+      // traded. The open still spends a bank slot, so the loop stays honest.
+      try{
+        if(!pools[currentExpansion]) await loadExpansionPools(currentExpansion);
+        const local = generatePack();
+        if(local && local.length){
+          const cost = packOpenCost();
+          if(bonusPacks >= cost) bonusPacks = Math.max(0, bonusPacks - cost);
+          else packsLeft = Math.max(0, packsLeft - cost);
+          persistProgress().catch(function(){});
+          updateWalletUI();
+          toast(uiLang==='fr'
+            ? 'Booster ouvert hors serveur — cartes non échangeables'
+            : 'Booster opened offline — these cards cannot be traded');
+          return markPullSource(local, 'legacy');
+        }
+      }catch(_){ /* fall through to the plain error */ }
       toast(uiLang==='fr' ? 'Booster indisponible — réessayez' : 'Booster unavailable — try again');
       return [];
     }
@@ -14231,7 +14252,11 @@ function classifyTlaMainSet(cards){
     // generate the pull now and kick off language resolution in parallel
     // with the shake/tear animation, so the network round-trip is hidden
     // behind ~930ms of animation the player is already watching.
-    currentPull = await acquirePull();
+    // acquirePull() already catches its own failures, but this await is the one
+    // place where a stray throw would skip the re-arm below and leave the pack
+    // permanently dead ("I click and nothing happens").
+    try{ currentPull = await acquirePull(); }
+    catch(_){ currentPull = null; }
     if(!currentPull || !currentPull.length){
       packEl.classList.remove('shaking', 'charging', 'splitting');
       packEl.style.opacity = ''; packEl.style.transform = '';

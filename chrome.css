@@ -823,3 +823,23 @@ body #pd-fb-btn{
 @media (min-width:900px){
   body #pd-fb-btn{ bottom:24px !important; right:24px !important; }
 }
+
+/* ===================== 13. PACK PRODUCT DATA: FIT ======================== */
+/* The facts row clipped its own numbers: "13/29" ran under the next cell's
+   "0/7". The four cells are 82-88px wide (the panel column is 420px, not the
+   viewport) and the value was 22px, which is wider than the cell. 18px fits
+   every count the generator can produce, the caption goes back to a readable
+   8px, and a cell now clips instead of bleeding into its neighbour.
+   The four-column grid itself is `!important` in redesign.css and stays. */
+#app #packs-screen .pd-fact{ min-width:0; overflow:hidden; }
+#app #packs-screen .pd-fact b{
+  font-size:clamp(13px, 4.2vw, 22px);
+  letter-spacing:-.01em;
+  white-space:nowrap;
+}
+#app #packs-screen .pd-fact span{ white-space:normal; overflow-wrap:anywhere; }
+
+@media (min-width:700px){
+  #app #packs-screen .pd-facts .pd-fact b{ font-size:18px; letter-spacing:-.02em; }
+  #app #packs-screen .pd-facts .pd-fact span{ font-size:8px; letter-spacing:.06em; line-height:1.2; }
+}
