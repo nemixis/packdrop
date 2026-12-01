@@ -437,6 +437,13 @@
       </div>
     </div>
 
+    <!-- Game scope + a door to the searchable set list. Two games share this
+         album, so narrowing to one is a single tap instead of a trip through
+         the sheet; the rail below stays for quick switching. -->
+    <div class="album-games">
+      <div class="album-games-row" id="col-games" role="group" aria-label="Game"></div>
+      <button class="album-sets-btn" id="col-sets-btn" type="button" data-i18n="setsBtn">Sets</button>
+    </div>
     <!-- The album cover (overview) and the strip of recent pulls. Both hosts are
          filled by renderCollectionStats() — no new data, only composition. -->
     <div class="album-top">
@@ -444,13 +451,6 @@
         <div class="col-stats" id="col-stats"></div>
       </section>
       <aside class="album-recent" id="col-recent" aria-label="Recent pulls"></aside>
-    </div>
-    <!-- Game scope + a door to the searchable set list. Two games share this
-         album, so narrowing to one is a single tap instead of a trip through
-         the sheet; the rail below stays for quick switching. -->
-    <div class="album-games">
-      <div class="album-games-row" id="col-games" role="group" aria-label="Game"></div>
-      <button class="album-sets-btn" id="col-sets-btn" type="button" data-i18n="setsBtn">Sets</button>
     </div>
     <!-- Set tabs: one per TCG set in scope, each with its own completion bar.
          A tap is the same applyScope() the scope sheet calls. -->
