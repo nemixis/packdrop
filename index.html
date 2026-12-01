@@ -11961,11 +11961,19 @@ function classifyTlaMainSet(cards){
     document.documentElement.style.setProperty('--crystal-dim', exp.accentDim);
   }
 
+  let loaderWatchdog = null;
   function showExpansionLoader(label){
     $('#el-title').textContent = (uiLang==='fr' ? 'Chargement de ' : 'Loading ') + label + '…';
     $('#expansion-loader').classList.add('active');
+    // This overlay covers the whole app and eats every tap. Every caller hides
+    // it after an await, so a rejected load left it up forever and the app
+    // looked frozen ("nothing is clickable"). A watchdog makes that impossible.
+    clearTimeout(loaderWatchdog);
+    loaderWatchdog = setTimeout(function(){ hideExpansionLoader(); }, 15000);
   }
   function hideExpansionLoader(){
+    clearTimeout(loaderWatchdog);
+    loaderWatchdog = null;
     $('#expansion-loader').classList.remove('active');
   }
 
@@ -18173,6 +18181,14 @@ function classifyTlaMainSet(cards){
   function renderCollectionGames(){
     const gamesHost = $('#col-games');
     if(!gamesHost) return;
+    // Rendering the album is not a rare event: claim hydration loads every open
+    // set at boot and re-renders when each one lands, and the collection
+    // re-renders on every filter change. Rebuilding these buttons each time
+    // replaced the node under the player's finger between mousedown and mouseup,
+    // so the click never fired — "I can't click back on Pokémon". Only rewrite
+    // when the state actually differs.
+    const cur = gamesHost.querySelector('.ag-chip.on');
+    if(gamesHost.children.length === 3 && cur && cur.dataset.cg === binderGameFilter) return;
     const opts = [['all', t('gameAll')], ['pokemon', t('gamePokemon')], ['mtg', t('gameMtg')]];
     gamesHost.innerHTML = opts.map(function(o){
       const on = binderGameFilter === o[0];
@@ -18213,7 +18229,7 @@ function classifyTlaMainSet(cards){
       <span class="as-name">${t('allSets')}</span>
       <span class="as-meta">${allCardsFlat.length} ${fr ? 'cartes' : 'cards'}</span>
     </button>`;
-    host.innerHTML = allTab + codes.map(code=>{
+    const railHtml = allTab + codes.map(code=>{
       const d = per[code];
       const pct = d.total ? Math.round((d.owned / d.total) * 100) : 0;
       const on = expansionFilter === code;
@@ -18226,6 +18242,14 @@ function classifyTlaMainSet(cards){
         <span class="as-meta"><span class="as-dot"></span>${d.owned}/${d.total}</span>
       </button>`;
     }).join('');
+    // Only rewrite when the rail actually changed — the same "don't replace the
+    // button under the pointer" rule as the game chips above.
+    const sig = codes.join(',') + '|' + codes.map(c => per[c].owned + '/' + per[c].total).join(',')
+      + '|' + expansionFilter + '|' + uiLang;
+    if(host.dataset.sig !== sig){
+      host.dataset.sig = sig;
+      host.innerHTML = railHtml;
+    }
   }
 
   function renderCollectionStats(){
