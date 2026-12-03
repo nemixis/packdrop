@@ -308,8 +308,9 @@
 }
 #app #profile-screen .ls-wallet-item + .ls-wallet-item{ border-left:1.5px solid rgba(20,19,25,.16); }
 #app #profile-screen .ls-wallet-num{
-  font-family:var(--pfk-disp);
-  font-size:27px; line-height:.9;
+  font-family:var(--pfk-mono);
+  font-weight:700;
+  font-size:22px; line-height:1;
   letter-spacing:-.01em;
   color:var(--pfk-ink);
   font-variant-numeric:tabular-nums;
@@ -467,10 +468,12 @@
 #app #profile-screen .stat-chip + .stat-chip{ border-top:1.5px solid rgba(20,19,25,.16); border-left:0; }
 #app #profile-screen .stat-chip .num{
   order:2;
-  font-family:var(--pfk-disp);
-  font-weight:400;
+  /* numbers in the mono face: Dela draws 0 as a filled blob (a ledger of them
+     reads as four dots) and its glyphs are not tabular */
+  font-family:var(--pfk-mono);
+  font-weight:700;
   letter-spacing:-.02em;
-  font-size:24px;
+  font-size:20px;
   line-height:.9;
   white-space:nowrap;
   color:var(--pfk-ink);
@@ -588,8 +591,8 @@
   #app #profile-screen #ls-player-name{ font-size:23px; }
   #app #profile-screen .ls-heroart{ width:150px; right:-38px; top:-22px; }
   #app #profile-screen .ls-hero-main{ padding-right:78px; }
-  #app #profile-screen .ls-wallet-num{ font-size:30px; }
-  #app #profile-screen .stat-chip .num{ font-size:26px; }
+  #app #profile-screen .ls-wallet-num{ font-size:24px; }
+  #app #profile-screen .stat-chip .num{ font-size:21px; }
   #app #profile-screen .stat-chip{ padding:12px 1px 11px; }
   /* two columns of two: at 580px wide, four full-width rows read as empty rules */
   #app #profile-screen .stats-row{ grid-template-columns:1fr 1fr; padding:0 18px; column-gap:22px; }
@@ -611,7 +614,7 @@
   #app #profile-screen .ls-heroart{ width:104px; right:-28px; top:-12px; opacity:.5; }
   #app #profile-screen .pf-avatar{ width:56px; height:56px; }
   #app #profile-screen #ls-player-name{ font-size:21px; }
-  #app #profile-screen .ls-wallet-num{ font-size:23px; }
+  #app #profile-screen .ls-wallet-num{ font-size:20px; }
   #app #profile-screen .stat-chip{ padding:8px 1px 7px; }
   #app #profile-screen .pf-case{ padding:9px 10px 14px; }
   #app #profile-screen .pf-case-row{ gap:6px; }
@@ -975,3 +978,159 @@
 #app #profile-screen.pf-visitor .cos-open{ display:none !important; }
 #app #profile-screen.pf-visitor .ls-hero::after{ display:none; }
 #app #profile-screen.pf-visitor .pf-id-top-r::after{ content:' · SHARED'; opacity:.7; }
+
+/* ========================== 9. PRINT THE PICKERS ======================== */
+/* The edit popovers were the last dark surface a player touches from this
+   screen: theme boards, bio, the card picker. Same stock as the card. */
+#pp-popover .pp-popback{ background:rgba(8,6,10,.74); }
+#pp-popover .pp-pop{
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/190px 190px,
+    linear-gradient(180deg,#FFFCF2,var(--pfk-paper) 52%,var(--pfk-paper-2));
+  background-blend-mode:multiply,normal;
+  color:var(--pfk-ink);
+  border:2.5px solid var(--pfk-ink);
+  border-radius:14px;
+  box-shadow:8px 10px 0 rgba(0,0,0,.55);
+}
+#pp-popover .pp-popt{
+  margin:0 0 4px;
+  font-family:var(--pfk-mono);
+  font-size:8.5px; font-weight:700; letter-spacing:.24em; text-transform:uppercase;
+  color:rgba(20,19,25,.55);
+}
+#pp-popover .pp-lead{
+  margin:0 0 10px;
+  font-family:var(--pfk-ui);
+  font-size:12px; line-height:1.5;
+  color:rgba(20,19,25,.66);
+}
+/* theme boards preview the hero, so they keep their own dark plate */
+#pp-popover .pp-board{
+  border:2px solid var(--pfk-ink);
+  border-radius:8px;
+  box-shadow:2px 3px 0 rgba(0,0,0,.35);
+}
+#pp-popover .pp-board.on{ box-shadow:0 0 0 2px var(--pfk-gold), 2px 3px 0 rgba(0,0,0,.35); }
+#pp-popover .pp-slot{
+  border:2px dashed rgba(20,19,25,.35);
+  background:rgba(255,252,242,.6);
+  color:rgba(20,19,25,.6);
+}
+#pp-popover .pp-slot.filled{ border-style:solid; border-color:var(--pfk-ink); }
+#pp-popover .pp-search input{
+  background:#FFFCF2;
+  border:2px solid var(--pfk-ink);
+  border-radius:5px;
+  color:var(--pfk-ink);
+  font-family:var(--pfk-mono);
+  font-size:10px; font-weight:700;
+}
+#pp-popover .pp-count{ color:rgba(20,19,25,.55); font-family:var(--pfk-mono); font-size:8px; }
+#pp-popover .pp-chip{
+  background:transparent;
+  border:1.5px solid rgba(20,19,25,.35);
+  border-radius:4px;
+  color:rgba(20,19,25,.7);
+  font-family:var(--pfk-mono);
+  font-size:8px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+}
+#pp-popover .pp-chip.on,
+#pp-popover .pp-chip.sel{ background:var(--pfk-ink); color:var(--pfk-paper); border-color:var(--pfk-ink); }
+#pp-popover .pp-pick > *{ border-color:rgba(20,19,25,.16); }
+#pp-popover .pp-actions .btn{
+  background:transparent;
+  border:2px solid var(--pfk-ink);
+  border-radius:6px;
+  color:var(--pfk-ink);
+  font-family:var(--pfk-mono);
+  font-size:8.5px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  box-shadow:2px 2px 0 rgba(0,0,0,.3);
+}
+#pp-popover .pp-actions .btn.primary{ background:var(--pfk-red); color:var(--pfk-paper); }
+
+/* ======================= 10. THE SET LEDGER ON CREAM ==================== */
+/* Set completion is a record, not a console: same stock as the figures. */
+#app #profile-screen #ls-block-sets .ls-panel{
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/190px 190px,
+    var(--pfk-paper);
+  background-blend-mode:multiply,normal;
+  border:2.5px solid var(--pfk-ink);
+  border-radius:12px;
+  box-shadow:5px 6px 0 rgba(0,0,0,.5);
+  color:var(--pfk-ink);
+  padding:14px 16px 10px;
+}
+#app #profile-screen #ls-sets .ls-set{ padding:9px 0 10px; }
+#app #profile-screen #ls-sets .ls-set + .ls-set{ border-top:1.5px solid rgba(20,19,25,.14); }
+#app #profile-screen .ls-set-name{
+  font-family:var(--pfk-disp);
+  font-size:11px; letter-spacing:.01em; text-transform:uppercase;
+  color:var(--pfk-ink);
+}
+#app #profile-screen .ls-set-num{
+  font-family:var(--pfk-mono);
+  font-size:8px; font-weight:700; letter-spacing:.1em;
+  color:rgba(20,19,25,.55);
+  font-variant-numeric:tabular-nums;
+}
+#app #profile-screen .ls-set-track{
+  height:7px; margin-top:7px;
+  background:rgba(20,19,25,.10);
+  border:1.5px solid var(--pfk-ink);
+  border-radius:2px;
+  overflow:hidden;
+}
+#app #profile-screen .ls-set-fill{ height:100%; background:var(--pfk-ink); }
+#app #profile-screen .ls-set-fill.done{ background:var(--pfk-red); }
+
+/* the figures: one quiet scale for the labels, the numbers carry the weight */
+#app #profile-screen .stat-chip .lbl{
+  font-size:8.5px; letter-spacing:.14em; font-weight:600;
+  color:rgba(20,19,25,.6);
+}
+#app #profile-screen .stat-chip .num{ letter-spacing:-.01em; }
+
+/* the collection breakdown is a record too: same stock as the figures */
+#app #profile-screen #ls-block-collection .ls-panel{
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/190px 190px,
+    var(--pfk-paper);
+  background-blend-mode:multiply,normal;
+  border:2.5px solid var(--pfk-ink);
+  border-radius:12px;
+  box-shadow:5px 6px 0 rgba(0,0,0,.5);
+  color:var(--pfk-ink);
+  padding:14px 16px 12px;
+}
+#app #profile-screen #ls-rarity-legend .ls-legend-item{
+  font-family:var(--pfk-mono);
+  font-size:8px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+  color:rgba(20,19,25,.68);
+}
+#app #profile-screen #ls-rarity-legend .ls-legend-num{ color:var(--pfk-ink); }
+#app #profile-screen #ls-rarity-bar{
+  border:1.5px solid var(--pfk-ink);
+  border-radius:2px;
+  overflow:hidden;
+  background:rgba(20,19,25,.08);
+}
+#app #profile-screen .ls-ratio-lbl{
+  font-family:var(--pfk-mono);
+  font-size:8px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  color:rgba(20,19,25,.6);
+}
+#app #profile-screen .ls-ratio-val{
+  font-family:var(--pfk-mono);
+  font-size:11px; font-weight:700;
+  color:var(--pfk-ink);
+  font-variant-numeric:tabular-nums;
+}
+#app #profile-screen .ls-ratio-track{
+  height:6px;
+  background:rgba(20,19,25,.10);
+  border:1.5px solid var(--pfk-ink);
+  border-radius:2px;
+  overflow:hidden;
+}

@@ -21103,7 +21103,8 @@ function classifyTlaMainSet(cards){
         + '<span class="pf-case-k">' + (fr ? 'Sur l\'étagère' : 'On the shelf') + '</span>'
         + '<span class="pf-case-n">' + total + (fr ? (total > 1 ? ' cartes' : ' carte') : (total > 1 ? ' cards' : ' card')) + '</span>'
         + '<button class="pf-ed pf-ed-case" data-ppedit="featured" type="button" aria-label="'
-        + (fr ? 'Choisir les cartes de l\'étagère' : 'Choose the shelf cards') + '">✎</button>'
+        + (fr ? 'Choisir les cartes de l\'étagère' : 'Choose the shelf cards') + '">'
+        + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="11" height="11"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></button>'
       + '</div>'
       + '<div class="pf-case-row">'
       + top.map(function(e){
@@ -21226,6 +21227,18 @@ async function renderProfileScreen(){
     $('#profile-stat-owned').textContent = Object.keys(collection).length;
     $('#profile-stat-rares').textContent = raresPulledTotal;
     $('#profile-stat-badges').textContent = achievementsEarned() + '/' + achievementsTotal();
+    // Two figures about the collection itself rather than the account: how much
+    // of it is foil, and how many sets are finished. Same model the breakdown
+    // below already uses.
+    try{
+      const dm = deepStatsModel();
+      const foilsEl = $('#profile-stat-foils');
+      const setsEl = $('#profile-stat-sets');
+      if(foilsEl) foilsEl.textContent = dm.foils || 0;
+      if(setsEl) setsEl.textContent = (dm.sets || []).filter(function(x){ return x.total > 0 && x.owned >= x.total; }).length;
+      const fl = $('#profile-stat-foils-lbl'); if(fl) fl.textContent = uiLang === 'fr' ? 'Foil' : 'Foils';
+      const sl = $('#profile-stat-sets-lbl'); if(sl) sl.textContent = uiLang === 'fr' ? 'Séries complètes' : 'Sets complete';
+    }catch(_){ }
     renderDeepStats();
     renderProfileCase();
 
