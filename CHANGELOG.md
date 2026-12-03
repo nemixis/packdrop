@@ -13,6 +13,19 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   the card the subject; reduced-motion stops the drift. Built in `boot.js`,
   animated in `chrome.css`. Presentation only.
 
+- **Card art is cached on the device, not just in the browser cache.** TCGdex
+  and Scryfall both send `max-age=31536000, immutable`, so a returning player
+  was already getting scans from Chrome's HTTP cache (measured: 27 album tiles,
+  0 bytes transferred, 275 ms) — but that cache is a bounded LRU the browser
+  evicts under disk pressure, and Safari drops it for a site left idle 7 days.
+  `sw.js` now keeps images from `assets.tcgdex.net` / `cards.scryfall.io` /
+  `cards.scryfall.net` in Cache Storage (`packdrop-art-v1`, version-independent
+  so a deploy never wipes it, capped at 1500 scans, ~25–40 MB, oldest-first,
+  with an evict-and-retry when the quota fills). Verified with the browser cache
+  wiped: 21/21 scans came back from Cache Storage, 0 bytes, album row painted in
+  292 ms. First-ever visits are unchanged — that cost is bandwidth, and lazy
+  loading already keeps it to the tiles on screen.
+
 ### Fixed
 - **The week's set opened and kept nothing.** POP Series 3 was the current
   weekly set (weeks anchored 2026-11-16) but had no `pool_buckets` and no

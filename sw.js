@@ -6,9 +6,16 @@
  *      "couldn't reach the card data" message instead of a browser error page.
  *   3. Near-instant repeat visits, shell served from cache.
  *
- * Deliberately NOT cached: Scryfall card art and the Supabase/price feeds.
- * They are large, dynamic, and the app already degrades gracefully without
- * them — caching them would bloat storage for no gain.
+ * Card ART (TCGdex + Scryfall) is cached separately from the shell, in a
+ * version-independent bucket, and capped. The CDNs already send
+ * `max-age=31536000, immutable`, so a returning player normally gets the scans
+ * from Chrome's HTTP cache — but that cache is a fixed-size LRU the browser
+ * throws away under pressure, and Safari drops it for a site idle 7 days. A
+ * Cache Storage entry counts against the origin's quota instead and survives
+ * that, so the same visits keep their art, and the app opens with art offline.
+ *
+ * Still NOT cached: the Supabase/price feeds (dynamic, and the app degrades
+ * gracefully without them).
  *
  * Safety rule: anything this file does not explicitly handle is passed
  * straight through to the network, and every branch falls back rather than
@@ -16,9 +23,19 @@
  * so the default is always "let the browser do it".
  */
 
-const VERSION = 'v27';
+const VERSION = 'v28';
 const SHELL_CACHE = 'packdrop-shell-' + VERSION;
 const FONT_CACHE = 'packdrop-fonts-' + VERSION;
+// Deliberately NOT tied to VERSION: shipping a new build must not throw away
+// every scan the player has already paid data for.
+const ART_CACHE = 'packdrop-art-v1';
+// cards.scryfall.net is the older CDN host: pools cached months ago still carry
+// its URLs, so it has to be served from the same bucket.
+const ART_HOSTS = ['assets.tcgdex.net', 'cards.scryfall.io', 'cards.scryfall.net'];
+// ~1500 scans: a full Pokémon set of thumbnails is ~17KB each, so this is
+// roughly 25–60 MB — enough for a big collection, small next to the quota.
+const ART_MAX = 1500;
+let artPuts = 0;
 
 // Relative URLs so the same file works at a GitHub Pages subpath (/packdrop/)
 // and at a server root. Resolved against this worker's own scope.
@@ -67,7 +84,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     // Drop caches from previous versions; stale shells are the classic way a
     // PWA ends up serving an old build forever.
-    const keep = [SHELL_CACHE, FONT_CACHE];
+    const keep = [SHELL_CACHE, FONT_CACHE, ART_CACHE];
     const keys = await caches.keys();
     await Promise.all(keys.map((k) => (keep.includes(k) ? null : caches.delete(k))));
     await self.clients.claim();
@@ -142,6 +159,39 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // ---- card art: durable cache-first, with a size cap ----
+  // Kept out of the HTTP cache's hands on purpose: this one is ours, it survives
+  // the browser's LRU eviction, and it makes the binder open with art offline.
+  if (ART_HOSTS.indexOf(url.hostname) !== -1 && req.destination === 'image') {
+    event.respondWith((async () => {
+      const cache = await caches.open(ART_CACHE);
+      const hit = await cache.match(req, { ignoreVary: true });
+      if (hit) return hit;
+      try {
+        const res = await fetch(req);
+        // <img> requests are no-cors, so the response is opaque: it renders
+        // but cannot be read. Storing it is the whole point. The put is awaited
+        // (~1–3 ms, and the browser may defer the disk write) rather than
+        // handed to waitUntil(), which is not valid once respondWith is live.
+        if (res && (res.ok || res.type === 'opaque')) {
+          try {
+            await cache.put(req, res.clone());
+            if (++artPuts % 40 === 0) await trimArtCache(cache);
+          } catch (e) {
+            // Out of quota: make room, then try once. A full cache must not
+            // quietly stop filling (it would fail again on every later image).
+            try { await evictArt(cache, 150); await cache.put(req, res.clone()); } catch (_) {}
+          }
+        }
+        return res;
+      } catch (e) {
+        // Offline and not cached: let the element show its own broken state.
+        return hit || Response.error();
+      }
+    })());
+    return;
+  }
+
   // ---- same-origin statics (icons, manifest): cache-first ----
   if (url.origin === self.location.origin) {
     event.respondWith((async () => {
@@ -167,6 +217,21 @@ self.addEventListener('fetch', (event) => {
 
   // ---- everything else (Scryfall art, Supabase, price feeds): passthrough ----
 });
+
+// Cache Storage has no notion of age, and `keys()` returns entries in insertion
+// order — so trimming the front is "oldest first" without storing metadata.
+async function evictArt(cache, n) {
+  const keys = await cache.keys();
+  const count = Math.min(n, keys.length);
+  for (let i = 0; i < count; i++) {
+    try { await cache.delete(keys[i]); } catch (e) { return; }
+  }
+}
+async function trimArtCache(cache) {
+  const keys = await cache.keys();
+  const over = keys.length - ART_MAX;
+  if (over > 0) await evictArt(cache, over);
+}
 
 // Lets the page ask for an immediate takeover after a deploy, without making
 // the player hunt for it.
