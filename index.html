@@ -17032,7 +17032,15 @@ function classifyTlaMainSet(cards){
     if(staleStrip && staleStrip.dataset.exkey !== card.id){
       staleStrip.remove(); document.body.classList.remove('ex-inspect');
     }
-    document.body.classList.toggle('album-inspect', albumInspectCardId === card.id);
+    // ONE presentation for every card detail, wherever it was opened from. The
+    // album's inspection page (collection.css § CARD INSPECTION) used to be
+    // gated on `albumInspectCardId` alone, so the same sheet opened from the
+    // binder book, the pull rail, the reveal recap, the mint gallery or the
+    // market fell back to the old dark dialog while the collection showed the
+    // good one. A tester asked for the collection's design everywhere; this is
+    // the single switch for it. (`albumInspectCardId` still records the subject
+    // so a re-render keeps the page open.)
+    document.body.classList.add('album-inspect');
     const panel = $('#detail-panel');
     const fr = uiLang === 'fr';
     const isDfc = !!card.is_dfc;
@@ -19116,9 +19124,10 @@ function classifyTlaMainSet(cards){
 
   // One delegated listener handles clicks for every card ever rendered
   // into #binder-grid, including cards added by later batches.
-  // `album-inspect` tells the shared detail sheet it was opened from the binder,
-  // so collection.css can present it as a display page without touching the
-  // market's own presentation of the same sheet.
+  // Clicking a card in the album used to be the ONLY door into the inspection
+  // page (it set `albumInspectCardId`, which `openDetail()` gated the layout on).
+  // The sheet now opens in that presentation from every door; the id is still
+  // recorded so `refreshOpenDetail()` knows what is on screen.
   function inspectFromAlbum(own){
     if(!own || !own.card) return;
     albumInspectCardId = own.card.id;
@@ -19647,7 +19656,11 @@ function classifyTlaMainSet(cards){
     el.querySelector('.xdb-seller').addEventListener('click', function(){
       openPublicProfileById(row.seller_id);
     });
-    $('#detail-sheet').appendChild(el);
+    // Body-level, not inside the sheet: `#detail-sheet` is a scrolling container
+    // WITH a backdrop-filter, which makes it the containing block for fixed
+    // children — so a bar appended inside it scrolled away with the page while
+    // the card record was being read. On the body it stays pinned.
+    document.body.appendChild(el);
     document.body.classList.add('ex-inspect');
     void c;
   }

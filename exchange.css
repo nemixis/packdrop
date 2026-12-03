@@ -664,6 +664,14 @@
   border-color:rgba(20,19,25,.3); box-shadow:none;
 }
 body.ex-inspect #detail-panel{ padding-bottom:168px; }
+/* The inspection page (body.album-inspect) is a full screen at z-index 140, so
+   the sheet already covers the dock: the buy bar can sit on the bottom edge
+   instead of floating 73px up where it leaves a strip of page underneath.
+   The page also owns `.detail-panel`'s padding (collection.css sets 28px), so
+   the scroll needs clearance for the bar at that same specificity or the last
+   row ends up behind it. */
+body.album-inspect #ex-detail-buy{ bottom:0; z-index:150; }
+body.album-inspect.ex-inspect #detail-sheet .detail-panel{ padding-bottom:104px; }
 @media (min-width:900px){
   #ex-detail-buy{ bottom:0; }
   body.ex-inspect #detail-panel{ padding-bottom:104px; }

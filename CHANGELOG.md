@@ -30,6 +30,16 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   `expansion not open` as a definitive answer — it remembers it for the session,
   says so, and never stands in with local cards; a failed claim on any weekly
   set no longer falls back at all.
+- **Card detail: one inspection page, every door.** The cream card-inspection
+  page was gated on `albumInspectCardId`, which only the collection album set,
+  so the same sheet opened from the binder book, the pull rail, the reveal
+  recap, the mint gallery or the market fell back to the old dark dialog.
+  `openDetail()` now always opens the page. Two defects surfaced by making it
+  the only presentation: the market's buy bar was a child of the scrolling sheet
+  (a `backdrop-filter` container, so `position:fixed` scrolled with the page)
+  and now lives on `body` at `z-index:150`, and the ≥820px centred layout
+  clipped its top on short screens (`1440×640` put the kicker at y=−16) —
+  centred with `margin:auto` instead, so an overflowing page starts at the top.
 - **The set / version pickers were unreachable.** `#collection-screen` carries a
   transform from its entry animation, and any transformed ancestor makes
   `position:fixed` children position against it — the set picker opened at

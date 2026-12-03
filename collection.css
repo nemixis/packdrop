@@ -1028,8 +1028,10 @@ body.album-inspect #detail-sheet .jp{
 }
 
 /* ======================== 9. CARD INSPECTION PAGE ========================
-   The sheet is shared with the market. body.album-inspect is set only when the
-   card was opened from the binder, so the market keeps its own presentation. */
+   ONE presentation for every card detail: `body.album-inspect` is set by
+   openDetail() on every door (album, binder book, pull rail, reveal recap,
+   mint gallery, market), so this page — not the old dark dialog — is what the
+   player sees whenever they click a card. */
 
 /* The dock sits at z-index 60 and would otherwise paint over the page; the
    album's inspection is a full screen, not a dialog behind the tab bar. */
@@ -1279,7 +1281,12 @@ body.album-inspect #detail-sheet .dr-more{
 }
 
 @media (min-width:820px){
-  body.album-inspect #detail-sheet{ align-items:center; padding:28px 24px; }
+  /* Centre with margin:auto, not align-items:center: a centred flex child
+     taller than the viewport is clipped at the TOP and cannot be scrolled to
+     (measured at 1440×640 — the kicker sat at y=−16). Auto margins collapse to
+     0 when the content overflows, so the page starts at the top and scrolls. */
+  body.album-inspect #detail-sheet{ align-items:flex-start; padding:28px 24px; }
+  body.album-inspect #detail-sheet .detail-panel{ margin:auto; }
   /* The floating feedback pencil sits over the versions/list actions. */
 body.album-inspect #pd-fb-btn{ display:none !important; }
 body.album-inspect #detail-sheet .sheet-close{ position:absolute; }
