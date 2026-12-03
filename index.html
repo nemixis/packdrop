@@ -7969,6 +7969,28 @@ function classifyTlaMainSet(cards){
           : 'No free opens left on this account.');
         return [];
       }
+      // The server answered definitively: this expansion has no pack plan. That
+      // is not a transient failure, so the local generator must NOT stand in for
+      // it. Its cards are marked `legacy`, they never reach `inventory`, and the
+      // very next hydrateClaims() resets the entry from the server and deletes
+      // it — which is exactly how "POP Series 3 opens but nothing counts, and
+      // after a refresh it is as if it never opened" happened while the weekly
+      // set had no plan rows. Remember the answer for the session (so the next
+      // tap says so before animating a tear) and say it plainly.
+      if(/expansion not open/i.test(msg)){
+        SERVER_PULL_EXPANSIONS[currentExpansion] = false;
+        toast(uiLang==='fr'
+          ? 'Ce set n’est pas encore ouvert côté serveur'
+          : 'This set is not open on the server yet');
+        return [];
+      }
+      // A weekly set is the shard sink: claim_pack is the only thing that
+      // charges it, so a claim that failed must not hand out free cards. The
+      // legacy fallback below is for an ordinary set on a flaky round-trip.
+      if(isWeeklyExpansion(currentExpansion)){
+        toast(uiLang==='fr' ? 'Booster indisponible — réessayez' : 'Booster unavailable — try again');
+        return [];
+      }
       // A set the server has no plan for (POP Series, a set mid-rollout) or a
       // flaky round-trip used to end here with a toast and no booster at all.
       // The pipeline was designed to fall back to the same local generator the

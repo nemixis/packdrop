@@ -14,6 +14,22 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   animated in `chrome.css`. Presentation only.
 
 ### Fixed
+- **The week's set opened and kept nothing.** POP Series 3 was the current
+  weekly set (weeks anchored 2026-11-16) but had no `pool_buckets` and no
+  `pack_plans` row, so `claim_pack()` refused it. The client could not know:
+  `refreshOpenSets()` reads `pack_plans`, which is deny-all to the client, so its
+  seeded list still said "open on the server" and the failure fell into the
+  local fallback. That fallback deals cards marked `legacy`, which have no
+  `inventory` row — and the next `hydrateClaims()` (fired by any pool rebuild,
+  or simply by opening the Collection) resets every entry from the server and
+  deletes them. Net effect for the player: a full reveal, no cards, no XP-worth
+  of progress, and nothing after a reload; the weekly price was never charged
+  either, because `claim_pack` is the only thing that charges it. Fixed on both
+  sides: `supabase/weekly-pop-plans.sql` seeds buckets + plans for POP 3–6
+  (applied to the live project), and `acquirePull()` now treats
+  `expansion not open` as a definitive answer — it remembers it for the session,
+  says so, and never stands in with local cards; a failed claim on any weekly
+  set no longer falls back at all.
 - **The set / version pickers were unreachable.** `#collection-screen` carries a
   transform from its entry animation, and any transformed ancestor makes
   `position:fixed` children position against it — the set picker opened at
