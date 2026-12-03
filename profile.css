@@ -907,3 +907,71 @@
   -webkit-mask-image:linear-gradient(100deg, transparent 0%, rgba(0,0,0,.35) 42%, #000 78%);
   mask-image:linear-gradient(100deg, transparent 0%, rgba(0,0,0,.35) 42%, #000 78%);
 }
+
+/* ============================ 7. EDIT PENCILS =========================== */
+
+/* One pencil per customisable thing, on the thing itself — the model the
+   shared page already used, now on the card that owns the data. */
+#app #profile-screen .pf-ed{
+  flex:0 0 auto;
+  width:20px; min-width:20px; height:20px; padding:0;
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(246,238,220,.14);
+  border:1.5px solid rgba(246,238,220,.5);
+  border-radius:5px;
+  color:var(--pfk-paper);
+  font-size:9px;
+  cursor:pointer;
+}
+#app #profile-screen .pf-ed-top{
+  background:rgba(20,19,25,.06);
+  border-color:rgba(20,19,25,.32);
+  color:rgba(20,19,25,.7);
+}
+#app #profile-screen .pf-ed:hover{ background:rgba(20,19,25,.12); }
+
+#app #profile-screen .pf-bio-row{
+  display:flex; align-items:flex-start; gap:8px;
+  margin:10px 0 2px;
+  min-height:0;
+}
+#app #profile-screen .pf-bio{
+  margin:0;
+  font-family:var(--pfk-ui);
+  font-size:12px; line-height:1.5;
+  color:rgba(20,19,25,.7);
+  max-width:46ch;
+}
+/* an empty bio keeps its pencil (the first-time path) but drops the blank line */
+#app #profile-screen .pf-bio:empty{ display:none; }
+#app #profile-screen .pf-bio:empty + .pf-ed{ margin-left:0; }
+#app #profile-screen .pf-bio:empty + .pf-ed::before{ content:none; }
+
+/* ============================ 8. VISITOR MODE =========================== */
+
+/* Someone else's card: the same object, none of the ownership. */
+#app #profile-screen .pf-own-btn{ display:none; }
+#app #profile-screen.pf-visitor .pf-own-btn{
+  display:inline-flex; align-items:center;
+  height:30px; padding:0 10px;
+  background:var(--pfk-paper); color:var(--pfk-ink);
+  border:2px solid var(--pfk-ink); border-radius:6px;
+  font-family:var(--pfk-mono);
+  font-size:8px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+  box-shadow:2px 2px 0 rgba(0,0,0,.4);
+}
+#app #profile-screen.pf-visitor .ls-wallet,
+#app #profile-screen.pf-visitor .ls-rewards-entry,
+#app #profile-screen.pf-visitor .ls-block,
+#app #profile-screen.pf-visitor #profile-auth-status,
+#app #profile-screen.pf-visitor #profile-signin-entry,
+#app #profile-screen.pf-visitor #profile-signout,
+#app #profile-screen.pf-visitor #profile-unlock-entry,
+#app #profile-screen.pf-visitor .pf-ed,
+#app #profile-screen.pf-visitor #ls-name-edit,
+#app #profile-screen.pf-visitor .pf-avatar-edit,
+#app #profile-screen.pf-visitor #pp-share-btn,
+#app #profile-screen.pf-visitor #profile-settings-btn,
+#app #profile-screen.pf-visitor .cos-open{ display:none !important; }
+#app #profile-screen.pf-visitor .ls-hero::after{ display:none; }
+#app #profile-screen.pf-visitor .pf-id-top-r::after{ content:' · SHARED'; opacity:.7; }

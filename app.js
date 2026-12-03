@@ -19311,13 +19311,15 @@ function classifyTlaMainSet(cards){
   let ppPopMount = null;
   function ppPopHost(){
     if(ppPopMount) return ppPopMount;
-    const sheet = $('#public-profile'); if(!sheet) return null;
+    // Body-level, not inside the shared sheet: the SAME pencils now live on the
+    // profile screen, and an editor mounted inside a hidden sheet would open
+    // into nothing.
     let host = $('#pp-popover');
     if(!host){
       host = document.createElement('div');
       host.id = 'pp-popover';
       host.setAttribute('aria-hidden','true');
-      sheet.appendChild(host);
+      document.body.appendChild(host);
     }
     return host;
   }
@@ -20010,9 +20012,25 @@ function classifyTlaMainSet(cards){
     try{ history.replaceState(null, '', location.pathname + location.search); }catch(_){}
   }
   async function openPublicProfileById(userId){
-    if(!sb) return;
-    await renderPublicProfile(userId);
+    if(!sb || !userId) return;
+    PF_VIEW.owner = userId;
+    // One screen: the shared card IS the profile screen, in visitor mode.
+    const tab = [...document.querySelectorAll('.tab')].find(function(t){ return t.dataset.tab === 'profile-screen'; });
+    if(tab) tab.click();
+    await renderProfileScreen();
   }
+
+  // A visitor's way back to their own card (the shared view has no pencils).
+  (function bindOwnCardButton(){
+    const btn = $('#pf-own-btn');
+    if(!btn) return;
+    btn.addEventListener('click', function(){
+      PF_VIEW.owner = null;
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(_){}
+      $('#profile-screen').classList.remove('pf-visitor');
+      renderProfileScreen();
+    });
+  })();
 
   function maybeOpenPublicProfileFromHash(){
     const m = /^#u\/([0-9a-fA-F-]{36})$/.exec(location.hash || '');
@@ -20025,9 +20043,17 @@ function classifyTlaMainSet(cards){
     const share = $('#pp-share-btn');
     if(share){
       share.addEventListener('click', async function(){
-        if(!SHOW.loaded) await loadShowcase();
-        SHOW.featured = (SHOW.data.featured || []).slice();
-        await renderPublicProfile(currentUserId);
+        if(!currentUserId){ toast(uiLang === 'fr' ? 'Connectez-vous pour partager' : 'Sign in to share your card'); return; }
+        const url = publicProfileUrl(currentUserId);
+        const lbl = $('#pp-share-lbl');
+        const done = function(){
+          if(lbl) lbl.textContent = uiLang === 'fr' ? 'Lien copié ✓' : 'Link copied ✓';
+          setTimeout(function(){ if(lbl) lbl.textContent = uiLang === 'fr' ? 'Partager' : 'Share'; }, 1600);
+        };
+        try{
+          if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(url); done(); }
+          else { location.hash = '#u/' + currentUserId; }
+        }catch(_){ location.hash = '#u/' + currentUserId; }
       });
     }
     // On your own page each customisable thing carries its own pencil.
@@ -21063,11 +21089,21 @@ function classifyTlaMainSet(cards){
       if(d) return d;
       return (b.qty||0) - (a.qty||0);
     });
-    const total = entries.length;
-    const top = entries.slice(0, 5);
+    // The shelf is the player's to arrange: the cards chosen on the shared card
+    // (the same featured list) win over the derived "best five".
+    const featList = (SHOW.data && Array.isArray(SHOW.data.featured)) ? SHOW.data.featured : [];
+    const featured = featList.map(function(f){
+      const c = allCardsFlat.find(function(x){ return x.id === f.k; });
+      return c ? { key: f.k + '::feat', card: c, foil: false, qty: 1 } : null;
+    }).filter(Boolean);
+    const useFeatured = featured.length > 0;
+    const total = useFeatured ? featured.length : entries.length;
+    const top = useFeatured ? featured.slice(0, 5) : entries.slice(0, 5);
     host.innerHTML = '<div class="pf-case-head">'
         + '<span class="pf-case-k">' + (fr ? 'Sur l\'étagère' : 'On the shelf') + '</span>'
         + '<span class="pf-case-n">' + total + (fr ? (total > 1 ? ' cartes' : ' carte') : (total > 1 ? ' cards' : ' card')) + '</span>'
+        + '<button class="pf-ed pf-ed-case" data-ppedit="featured" type="button" aria-label="'
+        + (fr ? 'Choisir les cartes de l\'étagère' : 'Choose the shelf cards') + '">✎</button>'
       + '</div>'
       + '<div class="pf-case-row">'
       + top.map(function(e){
@@ -21083,7 +21119,100 @@ function classifyTlaMainSet(cards){
       + '</div>';
   }
 
-  async function renderProfileScreen(){
+  /* Paints the SAME profile screen from the shared-profiles RPC. Everything the
+   card needs is already in the DOM; the visitor gets it without pencils, a
+   wallet or the account verbs (gated by `#profile-screen.pf-visitor`). */
+  async function renderSharedProfile(userId){
+    const fr = uiLang === 'fr';
+    const scr = $('#profile-screen');
+    scr.classList.add('pf-visitor');
+    if(!sb){ PF_VIEW.owner = null; scr.classList.remove('pf-visitor'); return; }
+    let data = null;
+    try{
+      const { data: d, error } = await sb.rpc('public_profile', { p_user_id: userId });
+      if(error) throw error;
+      data = d;
+    }catch(e){ console.warn('[profile] shared load failed', e); }
+    if(!data){
+      toast(fr ? 'Profil introuvable.' : 'Profile not found.');
+      PF_VIEW.owner = null; scr.classList.remove('pf-visitor');
+      return renderProfileScreen();
+    }
+    const st = data.stats || {};
+    const lp = levelProgress(st.xp || 0);
+    $('#ls-hero-level').textContent = (fr ? 'Nv ' : 'Lv ') + lp.level;
+    $('#ls-hero-fill').style.width = Math.min(100, Math.round((lp.into / lp.need) * 100)) + '%';
+    $('#ls-hero-xp').textContent = lp.into + ' / ' + lp.need + ' XP';
+    $('#ls-player-name').textContent = data.name || (fr ? 'Collectionneur' : 'Collector');
+    $('#profile-stat-opened').textContent = st.packsOpened || 0;
+    $('#profile-stat-owned').textContent = st.collectionSize || 0;
+    $('#profile-stat-rares').textContent = st.raresPulled || 0;
+    $('#profile-stat-badges').textContent = st.badgesEarned || 0;
+    const bioEl = $('#pf-bio'); if(bioEl) bioEl.textContent = (data.showcase && data.showcase.bio) || '';
+    // the card's banner + theme come from the owner's showcase
+    const sc = normalizeShowcase(data.showcase);
+    const hero = $('#ls-hero');
+    if(hero){ hero.dataset.theme = sc.theme || 'gold'; hero.setAttribute('style', themeVars(sc.theme || 'gold')); }
+    // avatar: art if the owner picked a card, else the monogram
+    const av = data.avatar || null;
+    let avArt = av && av.image ? av.image : '';
+    if(!avArt && av && av.k){
+      const ac = allCardsFlat.find(function(x){ return x.id === String(av.k).split('::')[0]; });
+      if(ac) avArt = exCardArt(ac, av.lang) || cardArt(ac);
+    }
+    renderAvatarInto($('#pf-avatar'), avArt, data.name);
+    // featured cards: the shelf is the owner's chosen six, not a derived list
+    const feats = (data.featured || []).slice(0, 6);
+    const exps = [...new Set(feats.map(function(f){ return f.expansion; }).filter(Boolean))];
+    for(const ex of exps){ try{ if(!pools[ex]) await loadExpansionPools(ex); }catch(_){} }
+    const host = $('#pf-case');
+    if(host){
+      if(!feats.length){ host.hidden = true; host.innerHTML = ''; }
+      else{
+        host.hidden = false;
+        host.innerHTML = '<div class="pf-case-head"><span class="pf-case-k">'
+          + (fr ? 'Sur l\'étagère' : 'On the shelf') + '</span><span class="pf-case-n">'
+          + feats.length + (fr ? (feats.length > 1 ? ' cartes' : ' carte') : (feats.length > 1 ? ' cards' : ' card'))
+          + '</span></div><div class="pf-case-row">'
+          + feats.map(function(f){
+              const c = allCardsFlat.find(function(x){ return x.id === f.k; });
+              if(!c) return '';
+              const art = exCardArt(c, f.lang) || cardArt(c);
+              return '<span class="pf-case-card rk-' + esc(rarityKeyFor(c)) + '">'
+                + (art ? '<img src="' + esc(art) + '" alt="" loading="lazy" decoding="async">' : '')
+                + '<span class="pf-case-rk">' + esc(rarityAbbr(c)) + '</span></span>';
+            }).join('')
+          + '</div>';
+      }
+    }
+  }
+
+  function renderAvatarInto(btn, art, name){
+    if(!btn) return;
+    const mono = btn.querySelector('.pf-avatar-mono');
+    let img = btn.querySelector('img');
+    if(art){
+      if(!img){ img = document.createElement('img'); img.alt = ''; btn.insertBefore(img, btn.firstChild); }
+      img.src = art;
+      if(mono) mono.style.display = 'none';
+      btn.classList.add('has-art');
+    }else{
+      if(img) img.remove();
+      if(mono){ mono.textContent = String(name || 'C').trim().charAt(0).toUpperCase() || 'C'; mono.style.display = ''; }
+      btn.classList.remove('has-art');
+    }
+  }
+
+/* Whose card is on screen: null = mine, a uuid = a shared card someone sent.
+   One screen, two modes — the visitor gets the same DOM with the editable
+   things (and the wallet) removed. */
+const PF_VIEW = { owner: null };
+
+async function renderProfileScreen(){
+    if(PF_VIEW.owner && PF_VIEW.owner !== currentUserId){
+      return renderSharedProfile(PF_VIEW.owner);
+    }
+    $('#profile-screen').classList.remove('pf-visitor');
     // The hero takes its theme and banner card from the showcase, so never
     // render it from a default that is still on its way from the server.
     if(!SHOW.loaded){ try{ await loadShowcase(); }catch(_){} }
@@ -21112,6 +21241,8 @@ function classifyTlaMainSet(cards){
     if(reBtn) reBtn.classList.toggle('has-rewards', unclaimed.length > 0);
     const nameEl = $('#ls-player-name');
     if(nameEl) nameEl.textContent = playerNameOrFallback();
+    const bioEl = $('#pf-bio');
+    if(bioEl) bioEl.textContent = (SHOW.data && SHOW.data.bio) || '';
     const pfScope = $('#pf-title-scope');
     if(pfScope) pfScope.textContent = (uiLang === 'fr' ? 'Nv ' : 'Lv ') + level;
     renderProfileAvatar();
