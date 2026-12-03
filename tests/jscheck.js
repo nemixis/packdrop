@@ -113,3 +113,27 @@ if(fs.existsSync(bundle) && fs.existsSync(source)){
   }
   console.log(`BUNDLE OK — app.min.js is built from the current app.js (${sha.slice(0, 12)})`);
 }
+// ---- shipped stylesheets ----------------------------------------------------
+// Same contract as the JS bundle: `<name>.css` is the source, `<name>.min.css`
+// is what the page loads, and its header carries the sha256 of the source.
+// A stylesheet edited without `node scripts/build-css.js` fails here rather
+// than shipping the previous copy — the file the browser parses is then one the
+// tests never saw.
+const cssLinks = [...html.matchAll(/<link[^>]+href="(?:\.\/)?([\w.-]+\.min\.css)"/g)].map(m => m[1]);
+let cssBad = 0;
+for(const rel of cssLinks){
+  const minPath = path.join(dir, rel);
+  const srcPath = path.join(dir, rel.replace(/\.min\.css$/, '.css'));
+  if(!fs.existsSync(minPath)){ console.error(`\nMISSING STYLESHEET: ${rel} is linked but not on disk (node scripts/build-css.js)`); cssBad++; continue; }
+  if(!fs.existsSync(srcPath)){ console.error(`\nMISSING SOURCE: ${rel.replace(/\.min\.css$/, '.css')}`); cssBad++; continue; }
+  const head = fs.readFileSync(minPath, 'utf8').slice(0, 300);
+  const m = /source-sha256:\s*([0-9a-f]{64})/.exec(head);
+  const sha = require('crypto').createHash('sha256').update(fs.readFileSync(srcPath)).digest('hex');
+  if(!m || m[1] !== sha){
+    console.error(`\nSTYLESHEET STALE: ${rel} was not rebuilt from ${path.basename(srcPath)}`);
+    console.error('  Run node scripts/build-css.js and commit both files.');
+    cssBad++;
+  }
+}
+if(cssBad){ process.exit(1); }
+console.log(`CSS OK — ${cssLinks.length} minified stylesheet(s) match their sources`);

@@ -23,7 +23,7 @@
  * so the default is always "let the browser do it".
  */
 
-const VERSION = 'v32';
+const VERSION = 'v33';
 const SHELL_CACHE = 'packdrop-shell-' + VERSION;
 const FONT_CACHE = 'packdrop-fonts-' + VERSION;
 // Deliberately NOT tied to VERSION: shipping a new build must not throw away
@@ -42,17 +42,17 @@ let artPuts = 0;
 const SHELL = [
   './',
   './index.html',
-  './styles.css',
-  './redesign.css',
-  './collection.css',
-  './binder.css',
-  './rewards.css',
-  './exchange.css',
-  './atelier.css',
-  './profile.css',
-  './leaderboard.css',
-  './reveal.css',
-  './chrome.css',
+  './styles.min.css',
+  './redesign.min.css',
+  './collection.min.css',
+  './binder.min.css',
+  './rewards.min.css',
+  './exchange.min.css',
+  './atelier.min.css',
+  './profile.min.css',
+  './leaderboard.min.css',
+  './reveal.min.css',
+  './chrome.min.css',
   './boot.js',
   './app.min.js',
   './manifest.json',

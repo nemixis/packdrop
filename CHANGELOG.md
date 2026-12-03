@@ -108,6 +108,17 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   a 354px box → third column clipped) and ignored the sheet's 16px gutter.
 
 ### Changed
+- **The stylesheets ship stripped too.** The eleven sheets are 872 KB of commented
+  source; the page now loads `<name>.min.css`, built by `scripts/build-css.js`
+  (comments out, whitespace runs collapsed — no rule merging, no value
+  rewriting, so the cascade is untouched). Measured **872 KB → 650 KB raw,
+  192 KB → 122 KB gzip (−36%)**, which is 71 KB off the boot; CSSOM rule counts
+  are identical sheet by sheet (3070/319/206/123/126/126/63/74/63/85/124) and a
+  computed-style signature of every element on every screen differs from the
+  previous build by exactly the same 6 signatures a repeat run of the old build
+  differs by — i.e. nothing. `tests/jscheck.js` compares each
+  `source-sha256` header so an edited stylesheet that was not rebuilt fails the
+  check. sw VERSION v32 → v33.
 - **The bundle ships stripped.** `app.js` is the readable source; the page loads
   `app.min.js`, which terser reprints with comments and whitespace gone and no
   name mangling or compression — same AST, so no behaviour to re-verify beyond a
