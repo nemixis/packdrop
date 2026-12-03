@@ -108,6 +108,29 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   a 354px box → third column clipped) and ignored the sheet's 16px gutter.
 
 ### Changed
+- **Profile — the collector's card, at card proportions.** The ID card was a
+  1150px banner at desktop: avatar and name on the left, the wallet marooned at
+  the far right, and an XP rule spanning the whole width, with four stat boxes
+  underneath and no labels at 1440. It is now a 440px card — printed header
+  band, punched hole, red spine, portrait window, name, level seal, a printed
+  XP rule with tick marks, the wallet as a punched ledger strip and a barcode
+  footer — with the shelf under it and one ruled ledger beside it (label left,
+  value right, hairlines), which is the same ledger grammar as the pack's
+  product data. Desktop is two columns that each flow on their own
+  (`.pf-rail`), so nothing is stretched to fill the other column's height; the
+  red `LV 1` slab in the title is gone because the level is already stamped on
+  the card. Fixed on the way: stat labels that resolved to paper-on-cream and
+  vanished (a `chrome.css` rule kept winning the cascade), a monogram portrait
+  clamped to 0px wide by the base sheet's `max-width:calc(100% - 108px)`, and a
+  name that broke mid-word ("COLLECTO / R") instead of sizing to the card.
+- **Public profile — the same card, seen by a stranger.** The shared page now
+  reuses the object vocabulary instead of its own: the hero is the same cream
+  stock with spine, punch hole, portrait window and a vermilion level seal; the
+  stat strip is the same ruled ledger (one column on a phone, two at desktop);
+  featured cards sit in cream shelf panels with the art at its real 5:7; tabs
+  are paper chips with an ink active state. The whole `#public-profile` block
+  left `chrome.css` — a screen's own layer owns its screen — so the two pages
+  can no longer drift apart rule by rule.
 - **The stylesheets ship stripped too.** The eleven sheets are 872 KB of commented
   source; the page now loads `<name>.min.css`, built by `scripts/build-css.js`
   (comments out, whitespace runs collapsed — no rule merging, no value

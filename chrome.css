@@ -177,27 +177,9 @@
 
 /* ============================== 5. PROFILE ============================== */
 
-/* the ledger labels were 6.5px at 48% — invisible in the screenshot and in
-   real life. Same mono scale as every other ledger, one readable ink. */
-#app #profile-screen .stat-chip .lbl{
-  font-size:9px; letter-spacing:.08em;
-  color:rgba(246,238,220,.66);
-  margin-top:5px;
-  white-space:normal;
-  line-height:1.25;
-  overflow:visible;
-  text-overflow:clip;
-  max-width:100%;
-}
-/* the level-reward door was a full-width red bar, which reads as an alert.
-   A prize ticket instead: cream stock, ink rule, the count as a red stamp. */
-#app #profile-screen .ls-rewards-entry{
-  background:var(--cx-paper);
-  color:var(--cx-ink);
-  border:2px solid var(--cx-ink);
-  border-radius:4px;
-  box-shadow:4px 5px 0 rgba(0,0,0,.5);
-}
+/* NOTE: the stat-label and rewards-ticket styling for this screen now lives in
+   profile.css, which owns the cream ledger. Only the cross-screen bits that
+   depend on this layer's tokens stay here. */
 #app #profile-screen .ls-rewards-entry:hover{ filter:none; transform:translateY(-1px); }
 #app #profile-screen .ls-rewards-entry .lre-arrow{ color:var(--cx-ink); }
 /* the two legacy buttons still carried the old glassy gradients */
@@ -486,30 +468,13 @@
 #avatar-sheet .av-panel{
   border-radius:6px !important;
   box-shadow:8px 10px 0 rgba(0,0,0,.55) !important;
-}
-#public-profile .pp-panel{
-  background:
-    url('./assets/design/paper-grain.svg') 0 0/190px 190px,
-    linear-gradient(180deg,#FFFCF2,var(--cx-paper) 46%,var(--cx-paper-2)) !important;
-  color:var(--cx-ink) !important;
-}
-
-/* ---------- 11.2 type ---------- */
-#avatar-sheet .av-kicker,
-#cos-sheet .cos-lbl,
-#bd-cos-sheet .cos-lbl,
-#scope-sheet .ss-title,
-#ex-scope-sheet .ss-title,
-#wish-sheet .ss-title,
-#public-profile .pp-eyebrow,
-#public-profile .pp-lbl,
-#public-profile .pp-lv{
+}/* ---------- 11.2 type ---------- */
+#avatar-sheet .av-kicker, #cos-sheet .cos-lbl, #bd-cos-sheet .cos-lbl, #scope-sheet .ss-title, #ex-scope-sheet .ss-title, #wish-sheet .ss-title{
   font-family:var(--cx-mono) !important;
   font-size:9px !important; font-weight:800;
   letter-spacing:.18em; text-transform:uppercase;
   color:rgba(20,19,25,.62) !important;
 }
-#public-profile .pp-eyebrow{ color:var(--cx-red) !important; }
 #avatar-sheet .av-title,
 #cos-sheet .cos-title,
 #bd-cos-sheet .cos-title{
@@ -527,10 +492,7 @@
   font-weight:400 !important; font-size:18px !important;
   text-transform:uppercase; letter-spacing:-.01em;
   color:var(--cx-ink) !important;
-}
-#avatar-sheet .av-sub,
-#public-profile .pp-none,
-#public-profile .pp-bio{
+}#avatar-sheet .av-sub{
   font-family:var(--cx-ui) !important;
   font-size:12px !important; line-height:1.5;
   color:rgba(20,19,25,.66) !important;
@@ -542,20 +504,8 @@
   font-family:var(--cx-mono) !important;
   font-size:9px !important; font-weight:700; letter-spacing:.08em;
   color:rgba(20,19,25,.58) !important;
-}
-#public-profile .pp-name{
-  font-family:'Dela Gothic One',Georgia,serif !important;
-  font-size:clamp(22px,5.4vw,30px) !important; font-weight:400 !important;
-  text-transform:uppercase; letter-spacing:-.01em;
-  color:var(--cx-ink) !important;
-}
-
-/* ---------- 11.3 fields, chips, buttons ---------- */
-#avatar-sheet .av-search,
-#scope-sheet .ss-search,
-#ex-scope-sheet .ss-search,
-#wish-sheet .ss-search,
-#public-profile .pp-input{
+}/* ---------- 11.3 fields, chips, buttons ---------- */
+#avatar-sheet .av-search, #scope-sheet .ss-search, #ex-scope-sheet .ss-search, #wish-sheet .ss-search{
   background:#FFFCF2 !important;
   border:2px solid var(--cx-ink) !important;
   border-radius:4px !important;
@@ -582,11 +532,7 @@
   color:var(--cx-paper) !important;
   background:var(--cx-red) !important;
   border-color:var(--cx-ink) !important;
-}
-#avatar-sheet .av-x,
-#scope-sheet .ss-close,
-#ex-scope-sheet .ss-close,
-#public-profile .pp-close{
+}#avatar-sheet .av-x, #scope-sheet .ss-close, #ex-scope-sheet .ss-close{
   color:var(--cx-ink) !important;
   border:1.5px solid rgba(20,19,25,.5) !important;
   background:transparent !important;
@@ -714,96 +660,8 @@
   font-family:var(--cx-mono) !important; font-size:10px !important;
   color:rgba(20,19,25,.5) !important; padding:14px 4px;
 }
-
-/* ---------- 11.7 the public profile page ---------- */
-#public-profile .pp-top{
-  border-bottom:2px solid var(--cx-ink) !important;
-  background:transparent !important;
-}
-#public-profile .pp-brand{
-  font-family:'Dela Gothic One',Georgia,serif !important;
-  font-size:15px !important; text-transform:uppercase; letter-spacing:-.01em;
-  color:var(--cx-ink) !important;
-}
-#public-profile .pp-hero{
-  border:2px solid var(--cx-ink) !important;
-  border-radius:5px !important;
-  box-shadow:5px 6px 0 rgba(0,0,0,.45) !important;
-  overflow:hidden;
-}
-#public-profile .pp-stats{
-  border-top:2px solid var(--cx-ink) !important;
-  border-bottom:2px solid var(--cx-ink) !important;
-  background:rgba(20,19,25,.04) !important;
-  /* four cells, one row — the base grid broke to 3 + 1 at 390 */
-  grid-template-columns:repeat(4, minmax(0,1fr)) !important;
-  gap:0 !important;
-}
-#public-profile .pp-stat{ padding:10px 10px 9px !important; min-width:0; }
-/* the owner's hero art ran straight under the bio: fade it at the copy edge */
-#public-profile .pp-heroart{
-  opacity:.58 !important;
-  -webkit-mask-image:linear-gradient(100deg, transparent 0%, rgba(0,0,0,.35) 42%, #000 78%) !important;
-  mask-image:linear-gradient(100deg, transparent 0%, rgba(0,0,0,.35) 42%, #000 78%) !important;
-}
-#public-profile .pp-hero{ position:relative; }
-#public-profile .pp-name-row,
-#public-profile .pp-eyebrow,
-#public-profile .pp-lv,
-#public-profile .pp-bio-row{ position:relative; z-index:2; }
-@media (max-width:600px){
-  /* keep the bio clear of the owner's hero art on the right */
-  #public-profile .pp-bio{ max-width:64%; }
-}
-#public-profile .pp-stat b{
-  font-family:var(--cx-mono) !important; font-weight:800;
-  color:var(--cx-ink) !important;
-}
-#public-profile .pp-stat span{
-  font-family:var(--cx-mono) !important; font-size:8.5px !important;
-  letter-spacing:.12em; text-transform:uppercase;
-  color:rgba(20,19,25,.6) !important;
-}
-#public-profile .pp-tab{
-  font-family:var(--cx-mono) !important; font-size:9px !important; font-weight:800;
-  letter-spacing:.1em; text-transform:uppercase;
-  color:rgba(20,19,25,.62) !important;
-  background:#FFFCF2 !important;
-  border:1.5px solid rgba(20,19,25,.5) !important;
-  border-radius:4px !important;
-  min-height:34px;
-}
-#public-profile .pp-tab.on{
-  background:var(--cx-ink) !important;
-  border-color:var(--cx-ink) !important;
-  color:var(--cx-paper) !important;
-}
-#public-profile .pp-slot,
-#public-profile .pp-thumb{
-  border:2px solid var(--cx-ink) !important;
-  border-radius:3px !important;
-  box-shadow:3px 4px 0 rgba(0,0,0,.35) !important;
-  background:linear-gradient(160deg,#FFFCF2,var(--cx-paper) 62%,var(--cx-paper-2)) !important;
-}
-#public-profile .pp-back{
-  font-family:var(--cx-mono) !important; font-size:9.5px !important; font-weight:800;
-  letter-spacing:.12em; text-transform:uppercase;
-  color:var(--cx-ink) !important;
-  background:#FFFCF2 !important;
-  border:2px solid var(--cx-ink) !important;
-  border-radius:4px !important;
-  box-shadow:2px 3px 0 rgba(0,0,0,.4) !important;
-  min-height:40px;
-}
-#public-profile .pp-add{
-  font-family:var(--cx-mono) !important; font-size:9.5px !important; font-weight:800;
-  letter-spacing:.1em; text-transform:uppercase;
-  color:var(--cx-red) !important;
-  border:1.5px dashed rgba(240,69,47,.6) !important;
-  border-radius:4px !important;
-  background:rgba(240,69,47,.06) !important;
-  min-height:38px;
-}
+/* (the shared profile page is styled by profile.css; this layer no longer
+   carries per-screen rules for it) */
 
 /* ================================ 12. FAB =============================== */
 /* The feedback pencil is injected by boot.js with its own <style> (which lands

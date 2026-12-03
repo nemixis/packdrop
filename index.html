@@ -832,6 +832,7 @@
          grid item, so the two can never be placed into the same cell. -->
     <div class="pf-idwrap">
     <div class="ls-hero" id="ls-hero">
+      <div class="pf-id-top" aria-hidden="true"><span>PACKDROP</span><span class="pf-id-top-r">COLLECTOR ID</span></div>
       <div class="ls-hero-clip">
       <img class="ls-heroart" id="ls-hero-art" alt="">
       <div class="ls-hero-main">
@@ -849,10 +850,15 @@
         <span id="ls-player-name">Collector</span>
         <button class="ls-name-edit" id="ls-name-edit" type="button" aria-label="Rename">✎</button>
       </div>
-      <div class="ls-hero-level" id="ls-hero-level">Lv 1</div>
-      <div class="ls-hero-xp" id="ls-hero-xp">0 / 60 XP</div>
-      <div class="level-track"><div class="level-fill" id="ls-hero-fill" style="width:0%"></div></div>
+      <div class="pf-id-level">
+        <div class="ls-hero-level" id="ls-hero-level">Lv 1</div>
+        <div class="pf-id-xpwrap">
+          <div class="level-track"><div class="level-fill" id="ls-hero-fill" style="width:0%"></div></div>
+          <div class="ls-hero-xp" id="ls-hero-xp">0 / 60 XP</div>
+        </div>
       </div>
+      </div>
+      </div><!-- /ls-hero-clip -->
       <div class="ls-wallet">
         <div class="ls-wallet-item">
           <div class="ls-wallet-num" id="ls-shard-num">0</div>
@@ -863,7 +869,10 @@
           <div class="ls-wallet-lbl" data-i18n="bonusPacks">Bonus packs</div>
         </div>
       </div>
-      </div><!-- /ls-hero-clip -->
+      <div class="pf-id-foot" aria-hidden="true">
+        <span class="pf-id-bar"></span>
+        <span class="pf-id-legal">PACKDROP · PLAYTEST</span>
+      </div>
     </div>
     <!-- The display case. Five cards off the shelf, derived from the save —
          not a second catalogue: this is the "what do I actually have" answer
@@ -871,6 +880,7 @@
     <section class="pf-case" id="pf-case" aria-label="Showcase"></section>
     </div><!-- /pf-idwrap -->
 
+    <div class="pf-rail">
     <div class="stats-row">
       <div class="stat-chip"><div class="num" id="profile-stat-opened">0</div><div class="lbl" data-i18n="packsOpened">Packs opened</div></div>
       <div class="stat-chip"><div class="num" id="profile-stat-owned">0</div><div class="lbl" data-i18n="cardsOwned">Cards owned</div></div>
@@ -904,6 +914,8 @@
       <div class="ls-ratios" id="ls-ratios"></div>
     </div>
     </div>
+
+    </div><!-- /pf-rail -->
 
     <div class="ls-block" id="ls-block-sets">
     <div class="ls-section-title" id="ls-sets-title" style="display:none;" data-i18n="setProgress">Set progress</div>
