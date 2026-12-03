@@ -21293,7 +21293,13 @@ async function renderProfileScreen(){
     const nameEl = $('#ls-player-name');
     if(nameEl) nameEl.textContent = playerNameOrFallback();
     const bioEl = $('#pf-bio');
-    if(bioEl) bioEl.textContent = (SHOW.data && SHOW.data.bio) || '';
+    if(bioEl){
+      const bio = (SHOW.data && SHOW.data.bio) || '';
+      // An empty bio leaves the pencil as the only thing in the row, which
+      // reads as a hole under the XP rule: print the affordance instead.
+      bioEl.textContent = bio || (uiLang === 'fr' ? 'Ajouter une bio' : 'Add a bio');
+      bioEl.classList.toggle('is-empty', !bio);
+    }
     const pfScope = $('#pf-title-scope');
     if(pfScope) pfScope.textContent = (uiLang === 'fr' ? 'Nv ' : 'Lv ') + level;
     renderProfileAvatar();
