@@ -30,6 +30,10 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   `expansion not open` as a definitive answer — it remembers it for the session,
   says so, and never stands in with local cards; a failed claim on any weekly
   set no longer falls back at all.
+- **POP 2 was charged 35 shards over the number it quoted.** Its `pack_plans`
+  row kept the provisional 260 after the derived cost became 225, and
+  `claim_pack` reads the row while the confirm dialog reads `WEEKLY_META` — the
+  documented drift. The row now says 225.
 - **Card detail: one inspection page, every door.** The cream card-inspection
   page was gated on `albumInspectCardId`, which only the collection album set,
   so the same sheet opened from the binder book, the pull rail, the reveal

@@ -51,6 +51,9 @@ on conflict (expansion, booster) do update set plan = excluded.plan, price = exc
 --   select expansion, price from public.pack_plans where expansion like 'pop%';
 -- should list pop1 260, pop2 260, pop3 330, pop4 305, pop5 360, pop6 225.
 --
--- Known mismatch, left alone on purpose: pop2's row charges 260 while
--- WEEKLY_META says 225, so the confirm dialog under-quotes that set by 35.
--- Aligning them is a pricing decision, not a bug fix.
+-- Also aligned in the same pass: pop2's plan still carried its PROVISIONAL
+-- price of 260 after its feed was derived (WEEKLY_META says 225, and the
+-- confirm dialog quotes that), so the server was over-charging a set players
+-- already own by 35 shards per booster. 260 -> 225, one row. The 8 pop2
+-- claims already made at 260 were not refunded: that is a call for you, and
+-- the sums are 8 x 35 = 280 shards across those claims.
