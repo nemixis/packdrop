@@ -13071,23 +13071,58 @@ function classifyTlaMainSet(cards){
     return name;
   }
 
-  // Picks the right art for an owned card: prefers the currently selected
-  // app language if the player actually owns a copy in it, otherwise falls
-  // back to whichever language they do own (rather than forcing English on
-  // someone who, say, only ever pulled the Japanese printing).
+  // TCGdex serves one path per language (`assets.tcgdex.net/<lang>/<set>/<n>/high.webp`),
+  // so a print whose scan was never stored on this entry can still be pointed at
+  // its own language segment synchronously — the same swap the market board uses.
+  // Returns null for a URL that is not TCGdex-shaped (vendored 30c scans,
+  // Scryfall): there only a real fetch can produce another language's art.
+  function tcgdexLangScan(url, lang){
+    if(!url || !lang || lang === 'en') return null;
+    const m = /^(https:\/\/assets\.tcgdex\.net\/)([a-z]{2})(\/.+)$/.exec(url);
+    return m ? m[1] + lang + m[3] : null;
+  }
+  // Picks the right art for an owned card, and it must be the SAME print the
+  // detail sheet names. `preferredViewLang()` is the one answer to "which
+  // language is this copy in?" (the sheet prints from it), so every surface that
+  // draws an owned card resolves through it here.
+  //
+  // This used to test `own.langImages[selectedLang]` — art PRESENT in the app
+  // language, not a copy OWNED in it. With the UI set to French, a card owned
+  // only in English rendered the French scan (the entry kept the FR art from a
+  // copy since recycled) while the sheet said EN — and the reverse, a French
+  // card whose scan only lived in the language pack, rendered English art under
+  // a FR label. Both are the same bug: the picture and the label came from
+  // different questions.
   function ownedDisplayImage(own, size){
     const key = size==='large' ? 'image_large' : 'image_small';
     if(!own) return null;
-    if(selectedLang !== 'en' && own.langImages && own.langImages[selectedLang]) return own.langImages[selectedLang][key];
-    const ownedEnCount = (own.langBreakdown && own.langBreakdown.en) || 0;
-    if(ownedEnCount === 0 && own.langImages){
-      const anyLang = Object.keys(own.langImages)[0];
-      if(anyLang) return own.langImages[anyLang][key];
-    }
+    const lang = preferredViewLang(own);
+    const stored = (own.langImages && own.langImages[lang]) || null;
+    if(stored && stored[key]) return stored[key];
     // A collection entry with no `card` is corrupt (hand-edited save, partial
     // write, cloud import from an older build). Returning null lets the tile
     // fall back instead of throwing and taking the whole screen with it.
-    return own.card ? own.card[key] : null;
+    const base = own.card ? (own.card[key] || own.card.image_large || own.card.image || null) : null;
+    if(lang !== 'en'){
+      // No stored scan for the owned print: ask the language pack the pull-time
+      // resolver would have used (in memory only — no fetch on a repaint), then
+      // fall back to the path swap.
+      const pack = (own.card && typeof pokemonLangPacks === 'object' && pokemonLangPacks)
+        ? pokemonLangPacks[own.card.expansion + ':' + lang] : null;
+      if(pack && own.card){
+        const hit = pack[normLocalId(own.card.collector_number)];
+        if(hit) return hit + (size === 'large' ? '/high.webp' : '/low.webp');
+      }
+      const swapped = tcgdexLangScan(base, lang);
+      if(swapped) return swapped;
+      // Last resort: another language this player actually owns beats a silent
+      // English scan that contradicts the label.
+      const bd = own.langBreakdown || {};
+      const alt = Object.keys(bd).find(l => l !== 'en' && l !== lang && bd[l] > 0 &&
+                    own.langImages && own.langImages[l] && own.langImages[l][key]);
+      if(alt) return own.langImages[alt][key];
+    }
+    return base;
   }
   function preferredViewLang(ownEntry){
     const bd = ownEntry && ownEntry.langBreakdown;
@@ -13292,7 +13327,8 @@ function classifyTlaMainSet(cards){
   // img just re-requests the same URL and shows its own fallback).
   function prefetchPackArt(pull){
     pull.forEach((s)=>{
-      const src = s.langImage ? s.langImage.image_large : (s.card && s.card.image_large);
+      const src = s.langImage ? s.langImage.image_large
+        : (tcgdexLangScan(s.card && s.card.image_large, s.lang) || (s.card && s.card.image_large));
       if(!src) return;
       const im = new Image();
       im.decoding = 'async';
@@ -14045,12 +14081,19 @@ function classifyTlaMainSet(cards){
 
   function pullThumbHtml(entry){
     const card = entry.card;
-    const src = card.image_small || card.image || '';
+    const enSrc = card.image_small || card.image || '';
+    // The rail and the pull log are a second door into the same card page, so
+    // they show the print that page names. They always painted the English scan,
+    // which put an EN thumbnail next to a FR sheet.
+    const own = collection[collectionKeyFor(card.id, entry.foil)];
+    const src = (own && ownedDisplayImage(own, 'small')) || enSrc;
+    const imgErr = (src && enSrc && src !== enSrc)
+      ? ` onerror="this.onerror=null;this.src=${JSON.stringify(enSrc)}"` : '';
     const cls = ['pull-thumb'];
     if(entry.foil) cls.push('pull-foil');
     if(!entry.nw) cls.push('pull-dupe');
     return `<button class="${cls.join(' ')}" data-pull="${entry.i}" title="${card.name}">`
-      + (src ? `<img src="${src}" alt="" loading="lazy">` : '')
+      + (src ? `<img src="${src}"${imgErr} alt="" loading="lazy">` : '')
       + (entry.nw ? '<span class="pull-nw">NEW</span>' : '')
       + '</button>';
   }
@@ -14540,7 +14583,17 @@ function classifyTlaMainSet(cards){
     setRevealAmbient(revealTier(s).cfg.glow);
 
     const isNew = s.isNewPull;
-    const imgSrc = s.langImage ? s.langImage.image_large : s.card.image_large;
+    // The scan and the language badge must come from the SAME print. A server
+    // claim stamps `lang` on the row before any art is resolved, so an
+    // unresolved FR slot rendered the English scan under a FR badge (reported).
+    // Point the URL at its own language segment (TCGdex) and claim the language
+    // only when that is what we are showing; the error path below drops back to
+    // English art AND removes the badge.
+    const enSrc = s.card.image_large || '';
+    const langSrc = s.langImage ? s.langImage.image_large : tcgdexLangScan(enSrc, s.lang);
+    const imgSrc = langSrc || enSrc;
+    const showsLang = (s.langImage && s.lang !== 'en')
+                    || (!s.langImage && !!tcgdexLangScan(enSrc, s.lang));
     const cardEl = document.createElement('div');
     cardEl.className = 'rs-card rs-card-enter rarity-'+s.rarity + (s.foil? ' is-foil':'') + ' art-pending';
     // Presentation hook only: the printed rarity tag reads this attribute.
@@ -14564,7 +14617,7 @@ function classifyTlaMainSet(cards){
         ${isNew ? `<div class="new-ribbon">${t('newTag')}</div>`
                 : (s.copyCount > 1 ? `<div class="dupe-badge"><span class="dupe-count">×${s.copyCount}</span>${
                     s.recycleValue ? `<span class="dupe-shards">→ ${uiLang==='fr'?'classeur':'collection'}</span>` : ''}</div>` : '')}
-        ${s.lang && s.lang!=='en'? `<div class="lang-badge">${s.lang.toUpperCase()}</div>`:''}
+        ${showsLang && s.lang && s.lang!=='en'? `<div class="lang-badge">${s.lang.toUpperCase()}</div>`:''}
         <div class="rtag">${foilLabel(s.foil)}${s.displayRarity || t(s.rarity)}</div>
       </div>`;
     const old = $('#rs-card');
@@ -14597,7 +14650,12 @@ function classifyTlaMainSet(cards){
         // one retry on the lighter asset before declaring the art unavailable
         if(lowSrc && img && img.src !== lowSrc){
           const retry = new Image();
-          retry.onload = ()=>{ img.src = lowSrc; ready(false); };
+          retry.onload = ()=>{
+            img.src = lowSrc; ready(false);
+            // Now on the English scan: the language badge would be a lie.
+            const badge = card.querySelector('.lang-badge');
+            if(badge) badge.remove();
+          };
           retry.onerror = ()=>ready(true);
           retry.src = lowSrc;
           return;
@@ -14910,7 +14968,12 @@ function classifyTlaMainSet(cards){
       ? { incredible:'TIRAGE INCROYABLE !', great:'Excellent tirage !', nice:'Beau tirage !', solid:'Booster correct' }
       : { incredible:'INCREDIBLE PULL!', great:'Great pull!', nice:'Nice pull!', solid:'Solid pack' };
     $('#summary-banner').textContent = banners[tier];
-    $('#summary-img').src = (best.langImage? best.langImage.image_large : null) || best.card.image_large || best.card.image;
+    // Same rule as the reveal: the language's scan when we have it, else the
+    // TCGdex path for that language, else the English print. The recap used to
+    // fall back straight to English, so a French pack's recap was all English.
+    $('#summary-img').src = (best.langImage? best.langImage.image_large : null)
+      || tcgdexLangScan(best.card.image_large || best.card.image, best.lang)
+      || best.card.image_large || best.card.image;
     const foilLbl = uiLang==='fr' ? (best.foil==='surge'? ' · Foil Surge':' · Foil') : (best.foil==='surge'? ' · Surge Foil':' · Foil');
     $('#summary-label').textContent = best.card.name + (best.foil? foilLbl : '') + ' · ' + t(best.rarity);
     $('#summary-glow').style.setProperty('--sg-c', rarityGlowColor(best));
@@ -14924,7 +14987,8 @@ function classifyTlaMainSet(cards){
 
     $('#summary-strip').innerHTML = pull.map((s, i)=>{
       const cls = s.foil? 'strip-foil' : (s.rarity==='mythic'? 'strip-mythic' : (s.rarity==='rare'? 'strip-rare' : ''));
-      const src = (s.langImage? s.langImage.image_small : null) || s.card.image_small;
+      const src = (s.langImage? s.langImage.image_small : null)
+        || tcgdexLangScan(s.card.image_small, s.lang) || s.card.image_small;
       return `<button class="strip-thumb" data-strip="${i}" title="${s.card.name}"><img class="${cls}" src="${src}" alt=""></button>`;
     }).join('');
 
@@ -18881,7 +18945,12 @@ function classifyTlaMainSet(cards){
       const own = ownKey ? collection[ownKey] : null;
       const rk = rarityKeyFor(c);
       const cls = 'bcard rarity-'+c.rarity + ' rk-'+rk + (own? '':' unowned') + foilBadgeClass(own);
-      const imgSrc = own ? (ownedDisplayImage(own,'small') || c.image_small) : c.image_small;
+      const enSrc = c.image_small || c.image || '';
+      const imgSrc = own ? (ownedDisplayImage(own,'small') || enSrc) : enSrc;
+      // A swapped language scan can 404 on a set whose translation skipped a
+      // card; the tile then shows the English print rather than an empty pocket.
+      const imgErr = (imgSrc && enSrc && imgSrc !== enSrc)
+        ? ` onerror="this.onerror=null;this.src=${JSON.stringify(enSrc)}"` : '';
       let priceHtml = '';
       if(priceMap){
         const p = priceMap.get(key);
@@ -18890,7 +18959,7 @@ function classifyTlaMainSet(cards){
       const num = c.collector_number ? '#' + String(c.collector_number).replace(/^0+(?=\d)/,'') : '';
       return `<div class="${cls}" data-id="${key}" role="button" tabindex="0" aria-label="${displayName(c.name)}">
         <div class="bc-pock">
-          <img loading="lazy" decoding="async" src="${imgSrc}" alt="">
+          <img loading="lazy" decoding="async" src="${imgSrc}"${imgErr} alt="">
           <span class="bc-rar" aria-hidden="true">${rarityAbbr(c)}</span>
           ${own && own.count > 1 ? `<span class="count">×${own.count}</span>` : ''}
           ${recentNew.has(c.id) ? '<span class="bc-new"></span>' : ''}
@@ -21516,12 +21585,15 @@ function classifyTlaMainSet(cards){
         </button>`;
     }
     const rk = rarityKeyFor(card);
-    const img = ownedDisplayImage(own, 'small') || card.image_small || '';
+    const enImg = card.image_small || '';
+    const img = ownedDisplayImage(own, 'small') || enImg;
+    const imgErr = (img && enImg && img !== enImg)
+      ? ` onerror="this.onerror=null;this.src=${JSON.stringify(enImg)}"` : '';
     return `<div class="bd-slot has-card rk-${rk} rarity-${card.rarity}${foilBadgeClass(own)}"
         data-id="${slot.id}" data-slot="${slot.idx}" role="button" tabindex="0"
         aria-label="${displayName(card.name)}">
         <div class="bd-sleeve">
-          <img loading="lazy" decoding="async" src="${img}" alt="">
+          <img loading="lazy" decoding="async" src="${img}"${imgErr} alt="">
           <span class="bd-rar" aria-hidden="true">${rarityAbbr(card)}</span>
           ${own.count > 1 ? `<span class="bd-count">×${own.count}</span>` : ''}
         </div>
@@ -22097,10 +22169,13 @@ function classifyTlaMainSet(cards){
         .map(k=>collection[k]).find(e=> e && e.card && e.card.id === c.id && e.count > 0);
       const picked = b && b.cardIds.includes(key);
       const cls = 'bcard pick-mode rarity-'+c.rarity + (picked? ' picked':'') + foilBadgeClass(own);
-      const imgSrc = ownedDisplayImage(own,'small') || c.image_small;
+      const enSrc = c.image_small || '';
+      const imgSrc = ownedDisplayImage(own,'small') || enSrc;
+      const imgErr = (imgSrc && enSrc && imgSrc !== enSrc)
+        ? ` onerror="this.onerror=null;this.src=${JSON.stringify(enSrc)}"` : '';
       return `<div class="${cls}" data-id="${key}">
         <div class="pick-check">✓</div>
-        <img loading="lazy" decoding="async" src="${imgSrc}" alt="">
+        <img loading="lazy" decoding="async" src="${imgSrc}"${imgErr} alt="">
         ${own.count > 1 ? `<div class="count">×${own.count}</div>` : ''}
       </div>`;
     }).join('');

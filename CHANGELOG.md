@@ -44,6 +44,29 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   and now lives on `body` at `z-index:150`, and the ≥820px centred layout
   clipped its top on short screens (`1440×640` put the kicker at y=−16) —
   centred with `margin:auto` instead, so an overflowing page starts at the top.
+- **A card's picture and its language badge came from different questions.**
+  POP 3 packs showed English scans under a FR badge (and French photos with no
+  badge) because the reveal printed `slot.lang` — stamped by `claim_pack` before
+  any art exists — while the image fell back to `card.image_large` (English) when
+  the language scan had not resolved. Three surfaces fixed, one rule: the art
+  must be the print the label names.
+  · `renderCurrentSingle` points an unresolved non-English slot at its own
+  language segment on the TCGdex CDN, claims the language only when that is the
+  scan on screen, and drops the badge if the fallback lands on the English art.
+  · `ownedDisplayImage` chose the scan by asking whether art existed for the APP
+  language, not whether a copy was owned in it — with the UI in French, an
+  English-only card rendered the French scan (left behind by a recycled copy)
+  while its sheet said EN. It now resolves through `preferredViewLang()`, the
+  same function the sheet prints from, then the language pack, then the path
+  swap, then another owned language.
+  · the pull rail/log and the pack recap printed the English scan even for a
+  French pull; they now use the same resolver. Every swapped URL carries an
+  `onerror` back to the English scan, so a translation that skipped a card can
+  never leave an empty pocket.
+  Measured: EN-only copy + stale FR art + UI FR → English scan on tile and
+  sheet; FR-only copy with no stored scan → `/fr/` scan; FR slot in the reveal
+  → FR art (600px, loaded) + FR badge; a slot claiming a language with no art
+  (DE on POP) → English art, badge removed, no failed state.
 - **The set / version pickers were unreachable.** `#collection-screen` carries a
   transform from its entry animation, and any transformed ancestor makes
   `position:fixed` children position against it — the set picker opened at
