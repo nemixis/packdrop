@@ -87,3 +87,29 @@ if(extBad){
   process.exit(1);
 }
 console.log(`JS OK — ${ext} external script(s) parsed (${srcs.join(', ')})`);
+
+// ---- shipped bundle freshness ----------------------------------------------
+// app.min.js is generated (scripts/build-js.sh) and its first line carries a
+// sha256 of app.js. Editing app.js without rebuilding would ship the previous
+// bundle while every check above still passes — the page loads a file the
+// tests never parsed. Compare the stamps and fail loudly instead.
+const bundle = path.join(dir, 'app.min.js');
+const source = path.join(dir, 'app.js');
+if(fs.existsSync(bundle) && fs.existsSync(source)){
+  const crypto = require('crypto');
+  const head = fs.readFileSync(bundle, 'utf8').slice(0, 300);
+  const m = /source-sha256:\s*([0-9a-f]{64})/.exec(head);
+  const sha = crypto.createHash('sha256').update(fs.readFileSync(source)).digest('hex');
+  if(!m){
+    console.error('\nBUNDLE STAMP MISSING — app.min.js has no source-sha256 header; rebuild with scripts/build-js.sh');
+    process.exit(1);
+  }
+  if(m[1] !== sha){
+    console.error('\nBUNDLE STALE — app.js changed since app.min.js was built.');
+    console.error(`  app.js      ${sha}`);
+    console.error(`  app.min.js  ${m[1]}`);
+    console.error('  Run ./scripts/build-js.sh and commit both files.');
+    process.exit(1);
+  }
+  console.log(`BUNDLE OK — app.min.js is built from the current app.js (${sha.slice(0, 12)})`);
+}

@@ -108,6 +108,13 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   a 354px box → third column clipped) and ignored the sheet's 16px gutter.
 
 ### Changed
+- **The bundle ships stripped.** `app.js` is the readable source; the page loads
+  `app.min.js`, which terser reprints with comments and whitespace gone and no
+  name mangling or compression — same AST, so no behaviour to re-verify beyond a
+  normal smoke. 1.20 MB → 705 KB raw, **347 KB → 186 KB gzip (−46%)** on the
+  largest asset the game has. `scripts/build-js.sh` rebuilds it; `tests/jscheck.js`
+  compares the sha256 of `app.js` stamped in the bundle's header and fails the
+  check instead of shipping a stale copy. sw VERSION v31 → v32.
 - **Cold start — the document is no longer the game.** `index.html` shipped as a
   1.27 MB file with ~1.2 MB of game logic inline, so every visit re-downloaded
   the whole program as markup (363 KB gzip, 1.75 s of a 2.34 s load on a 4G
