@@ -308,9 +308,8 @@
 }
 #app #profile-screen .ls-wallet-item + .ls-wallet-item{ border-left:1.5px solid rgba(20,19,25,.16); }
 #app #profile-screen .ls-wallet-num{
-  font-family:var(--pfk-mono);
-  font-weight:700;
-  font-size:22px; line-height:1;
+  font-family:var(--pfk-disp);
+  font-size:27px; line-height:.9;
   letter-spacing:-.01em;
   color:var(--pfk-ink);
   font-variant-numeric:tabular-nums;
@@ -468,12 +467,13 @@
 #app #profile-screen .stat-chip + .stat-chip{ border-top:1.5px solid rgba(20,19,25,.16); border-left:0; }
 #app #profile-screen .stat-chip .num{
   order:2;
-  /* numbers in the mono face: Dela draws 0 as a filled blob (a ledger of them
-     reads as four dots) and its glyphs are not tabular */
-  font-family:var(--pfk-mono);
-  font-weight:700;
+  /* Dela for the figures — the user prefers its weight on the card, even
+     though its 0 is a blob and its glyphs are not tabular (alignment is held
+     by the right-hand column, not by the font). */
+  font-family:var(--pfk-disp);
+  font-weight:400;
   letter-spacing:-.02em;
-  font-size:20px;
+  font-size:24px;
   line-height:.9;
   white-space:nowrap;
   color:var(--pfk-ink);
@@ -591,8 +591,8 @@
   #app #profile-screen #ls-player-name{ font-size:23px; }
   #app #profile-screen .ls-heroart{ width:150px; right:-38px; top:-22px; }
   #app #profile-screen .ls-hero-main{ padding-right:78px; }
-  #app #profile-screen .ls-wallet-num{ font-size:24px; }
-  #app #profile-screen .stat-chip .num{ font-size:21px; }
+  #app #profile-screen .ls-wallet-num{ font-size:30px; }
+  #app #profile-screen .stat-chip .num{ font-size:26px; }
   #app #profile-screen .stat-chip{ padding:12px 1px 11px; }
   /* two columns of two: at 580px wide, four full-width rows read as empty rules */
   #app #profile-screen .stats-row{ grid-template-columns:1fr 1fr; padding:0 18px; column-gap:22px; }
@@ -614,7 +614,7 @@
   #app #profile-screen .ls-heroart{ width:104px; right:-28px; top:-12px; opacity:.5; }
   #app #profile-screen .pf-avatar{ width:56px; height:56px; }
   #app #profile-screen #ls-player-name{ font-size:21px; }
-  #app #profile-screen .ls-wallet-num{ font-size:20px; }
+  #app #profile-screen .ls-wallet-num{ font-size:23px; }
   #app #profile-screen .stat-chip{ padding:8px 1px 7px; }
   #app #profile-screen .pf-case{ padding:9px 10px 14px; }
   #app #profile-screen .pf-case-row{ gap:6px; }
@@ -1134,3 +1134,65 @@
   border-radius:2px;
   overflow:hidden;
 }
+
+/* ============================ 11. BEST PULL ============================= */
+/* One card, alone, with its name and tier: the thing a collector is proudest
+   of is not a number in a ledger. */
+#app #profile-screen .pf-best{
+  display:grid;
+  grid-template-columns:52px minmax(0,1fr);
+  align-items:center;
+  gap:12px;
+  width:100%;
+  padding:10px 14px 10px 12px;
+  margin:0;
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/190px 190px,
+    linear-gradient(164deg,#FCF7EA,var(--pfk-paper) 60%,var(--pfk-paper-2));
+  background-blend-mode:multiply,normal;
+  border:2.5px solid var(--pfk-ink);
+  border-radius:10px;
+  box-shadow:4px 5px 0 rgba(0,0,0,.5);
+  color:var(--pfk-ink);
+  text-align:left;
+  cursor:pointer;
+}
+#app #profile-screen .pf-best[hidden]{ display:none; }
+#app #profile-screen .pf-best-art{
+  width:52px;
+  aspect-ratio:5/7;
+  border:2px solid var(--pfk-ink);
+  border-radius:4px;
+  overflow:hidden;
+  background:var(--pfk-ink-2);
+}
+#app #profile-screen .pf-best-art img{ width:100%; height:100%; object-fit:cover; display:block; }
+#app #profile-screen .pf-best-body{ min-width:0; }
+#app #profile-screen .pf-best-k{
+  display:block;
+  font-family:var(--pfk-mono);
+  font-size:7.5px; font-weight:700; letter-spacing:.22em; text-transform:uppercase;
+  color:var(--pfk-red);
+}
+#app #profile-screen .pf-best-name{
+  display:block;
+  margin-top:2px;
+  font-family:var(--pfk-disp);
+  font-size:15px; line-height:1.05;
+  text-transform:uppercase;
+  color:var(--pfk-ink);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+#app #profile-screen .pf-best-meta{
+  display:block;
+  margin-top:3px;
+  font-family:var(--pfk-mono);
+  font-size:7.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+  color:rgba(20,19,25,.5);
+}
+#app #profile-screen.pf-visitor .pf-best{ display:none; }
+
+/* The floating feedback pencil lands on the last ledger row here (the page is
+   short and the ledger reaches the dock). The MORE sheet carries a feedback
+   row, so the affordance is not lost while this screen is up. */
+body:has(#profile-screen.active) #pd-fb-btn{ display:none !important; }

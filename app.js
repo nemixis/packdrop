@@ -20020,6 +20020,16 @@ function classifyTlaMainSet(cards){
     await renderProfileScreen();
   }
 
+  // tapping the best-pull plate opens the normal inspection page
+  (function bindBestPull(){
+    const host = $('#pf-best');
+    if(!host) return;
+    host.addEventListener('click', function(){
+      if(!pfBestPick || !pfBestPick.card) return;
+      openDetail(pfBestPick.card, (pfBestPick.foilCount || 0) > 0, pfBestPick.card.rarity, pfBestPick);
+    });
+  })();
+
   // A visitor's way back to their own card (the shared view has no pencils).
   (function bindOwnCardButton(){
     const btn = $('#pf-own-btn');
@@ -21067,6 +21077,33 @@ function classifyTlaMainSet(cards){
   // ---------------- Profile screen (Collector Level + progression stats) ----------------
   // The case is ranked, not filtered: foil first, then rarity, then depth.
   // Everything comes out of `collection`, so no save ever needs migrating.
+  let pfBestPick = null;
+  function renderBestPull(){
+    const host = $('#pf-best');
+    if(!host) return;
+    let best = null, bestRank = -2, bestFoil = false;
+    for(const k in collection){
+      const e = collection[k];
+      if(!e || !e.card) continue;
+      const r = RARITY_ORDER.indexOf(rarityKeyFor(e.card));
+      const foil = (e.foilCount || 0) > 0;
+      if(r > bestRank || (r === bestRank && foil && !bestFoil)){ best = e; bestRank = r; bestFoil = foil; }
+    }
+    if(!best){ host.hidden = true; pfBestPick = null; return; }
+    const c = best.card;
+    const art = cardArt(c);
+    pfBestPick = best;
+    host.hidden = false;
+    const artHost = $('#pf-best-art');
+    if(artHost) artHost.innerHTML = art ? '<img src="' + esc(art) + '" alt="" loading="lazy" decoding="async">' : '';
+    const nm = $('#pf-best-name'); if(nm) nm.textContent = c.name || c.id || '';
+    const mt = $('#pf-best-meta');
+    if(mt){
+      const tier = c.displayRarity || c.rarity || '';
+      mt.textContent = tier + (bestFoil ? ' · FOIL' : '');
+    }
+  }
+
   function renderProfileCase(){
     const host = $('#pf-case');
     if(!host) return;
@@ -21241,6 +21278,7 @@ async function renderProfileScreen(){
     }catch(_){ }
     renderDeepStats();
     renderProfileCase();
+    renderBestPull();
 
     const unclaimed = unclaimedLevels();
     // Level rewards live on the Rewards screen now; Profile only advertises how
