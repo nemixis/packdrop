@@ -151,6 +151,10 @@
 
 #app #profile-screen .ls-hero-clip{
   position:relative;
+  /* the base sheet makes this a FLEX ROW at >=900 (identity | wallet). The
+     wallet lives outside the clip now, so the row squeezed the identity into
+     152px and the name wrapped letter by letter. */
+  display:block;
   padding:14px 16px 4px 24px;
   background:
     url('./assets/design/paper-grain.svg') 0 0/190px 190px,
@@ -218,7 +222,6 @@
   font-size:9px;
 }
 #app #profile-screen #ls-player-name{
-  flex:1 1 auto;
   font-family:var(--pfk-disp);
   font-size:clamp(19px,4.6vw,23px);
   line-height:.94;
@@ -304,13 +307,15 @@
   background:linear-gradient(180deg, rgba(20,19,25,.035), transparent 70%);
 }
 #app #profile-screen .ls-wallet-item{
-  padding:9px 14px 8px 24px;
+  /* the strip must be tall enough for a 27–30px figure: with the label under
+     it the old 8px bottom padding let the footer rule cut the numerals */
+  padding:11px 14px 12px 24px;
   min-width:0;
 }
 #app #profile-screen .ls-wallet-item + .ls-wallet-item{ border-left:1.5px solid rgba(20,19,25,.16); }
 #app #profile-screen .ls-wallet-num{
   font-family:var(--pfk-disp);
-  font-size:27px; line-height:.9;
+  font-size:26px; line-height:1;
   letter-spacing:-.01em;
   color:var(--pfk-ink);
   font-variant-numeric:tabular-nums;
@@ -594,10 +599,10 @@
   #app #profile-screen > #ls-block-activity{ grid-column:2; }
 
   #app #profile-screen .pf-avatar{ width:72px; height:72px; }
-  #app #profile-screen #ls-player-name{ font-size:23px; }
+  #app #profile-screen #ls-player-name{ font-size:21px; }
   #app #profile-screen .ls-heroart{ width:150px; right:-38px; top:-22px; }
   #app #profile-screen .ls-hero-main{ padding-right:0; }
-  #app #profile-screen .ls-wallet-num{ font-size:30px; }
+  #app #profile-screen .ls-wallet-num{ font-size:28px; }
   #app #profile-screen .stat-chip .num{ font-size:26px; }
   #app #profile-screen .stat-chip{ padding:12px 1px 11px; }
   /* two columns of two: at 580px wide, four full-width rows read as empty rules */
@@ -940,11 +945,13 @@
 #app #profile-screen .pf-ed:hover{ background:rgba(20,19,25,.12); }
 
 #app #profile-screen .pf-bio-row{
-  display:flex; align-items:flex-start; gap:8px;
+  display:flex; align-items:center; gap:8px;
+  width:100%;
   margin:10px 0 2px;
   min-height:0;
 }
 #app #profile-screen .pf-bio{
+  flex:1 1 auto; min-width:0;
   margin:0;
   font-family:var(--pfk-ui);
   font-size:12px; line-height:1.5;
