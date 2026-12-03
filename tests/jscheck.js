@@ -50,3 +50,40 @@ if(bad){
   process.exit(1);
 }
 console.log(`JS OK — ${n} inline script(s) parsed (${path.basename(target)})`);
+
+// ---- external scripts -------------------------------------------------------
+// The game logic lives in app.js now (1.2MB), not inline. An inline-only check
+// would have reported "JS OK" with a broken app, so every local <script src>
+// next to the HTML is parsed too. Remote CDN tags (supabase) are skipped: they
+// are not ours to validate and cannot be read offline.
+const dir = path.dirname(target);
+const srcs = [...html.matchAll(/<script[^>]*\bsrc="([^"]+)"/gi)]
+  .map(m => m[1])
+  .filter(u => !/^https?:|^\/\//i.test(u))
+  .map(u => u.replace(/^\.\//, ''))
+  .filter(u => u.endsWith('.js'));
+
+let ext = 0, extBad = 0;
+for(const rel of srcs){
+  const file = path.join(dir, rel);
+  if(!fs.existsSync(file)){ console.error(`\nMISSING SCRIPT: ${rel} is referenced by the document but not on disk`); extBad++; continue; }
+  ext++;
+  try{
+    new vm.Script(fs.readFileSync(file, 'utf8'), { filename: rel });
+  }catch(err){
+    extBad++;
+    console.error(`\nSYNTAX ERROR in ${rel}: ${err.message}`);
+    const ln = parseInt(/(\d+)/.exec(err.stack || '') || 0, 10);
+    if(ln){
+      const linesAdd = fs.readFileSync(file, 'utf8').split('\n');
+      for(let i = Math.max(0, ln - 3); i < Math.min(linesAdd.length, ln + 2); i++){
+        console.error(`  ${String(i + 1).padStart(5)} | ${linesAdd[i]}`);
+      }
+    }
+  }
+}
+if(extBad){
+  console.error(`\nJS SYNTAX CHECK FAILED — ${extBad} external script(s) did not parse`);
+  process.exit(1);
+}
+console.log(`JS OK — ${ext} external script(s) parsed (${srcs.join(', ')})`);

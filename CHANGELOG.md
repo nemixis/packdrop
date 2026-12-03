@@ -39,6 +39,13 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   390 with the big numerals intact. sw VERSION v28 → v29 (a stylesheet change
   otherwise stays stale in the shell cache).
 ### Fixed
+- **The MORE menu blanked the app.** `#tab-more` carries `.tab` for its look but
+  owns a sheet, not a screen, and has no `data-tab` — so the shared tab handler
+  cleared `.active` off every screen and then threw on the null lookup. Opening
+  MORE hid the app behind the sheet, and dismissing the sheet left an empty
+  screen (reproduced on the deployed build; the sheet's own items still worked,
+  which is why it survived). A tab without a target screen now returns before
+  touching the screen stack.
 - **The week's set opened and kept nothing.** POP Series 3 was the current
   weekly set (weeks anchored 2026-11-16) but had no `pool_buckets` and no
   `pack_plans` row, so `claim_pack()` refused it. The client could not know:
@@ -101,6 +108,30 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   a 354px box → third column clipped) and ignored the sheet's 16px gutter.
 
 ### Changed
+- **Cold start — the document is no longer the game.** `index.html` shipped as a
+  1.27 MB file with ~1.2 MB of game logic inline, so every visit re-downloaded
+  the whole program as markup (363 KB gzip, 1.75 s of a 2.34 s load on a 4G
+  phone profile) and a deploy of the HTML invalidated the JavaScript with it.
+  The logic now lives in `app.js` (deferred, cached separately, precached by the
+  worker), and the document is 68 KB / ~20 KB gzip. `tests/jscheck.js` now also
+  parses every local `<script src>` — an inline-only check would have called a
+  broken bundle OK.
+- **Cold start — pools ship with the build.** A first visit to a TCGdex set made
+  one API request per card (~190 at 8 concurrent connections, measured 194
+  requests / 3.55 s to DOMContentLoaded). `pools/<code>-s1.json` now holds the
+  pool the app itself built, so that visit fetches one 1.4–10 KB gzipped file
+  instead: measured pool-ready 5.8 s → 0.9 s with 0 TCGdex requests, 191 cards
+  and unchanged rarity buckets. A missing or invalid snapshot falls straight
+  through to the live build, and the snapshot is written into the normal pool
+  cache so everything downstream takes the returning-player path. Regeneration
+  procedure: `scripts/build-pools.md`.
+- **Collection — an unchanged grid is no longer rebuilt.** Switching to the tab
+  rebuilt all ~190 tiles every time (measured 160 ms of main-thread work, 105
+  style recalcs) even when nothing had changed. The grid is now keyed on the
+  filters, language, pool size and a copy-count fingerprint of the collection:
+  unchanged key → no rebuild (re-entry 221 ms → 90 ms of task work), and a pull,
+  a filter, a language switch or a sort still redraws it. Verified: search
+  filters to 36 tiles and back to 91, and a new owned card invalidates the key.
 - **Sheets — picker, customisation, public profile**: the four chrome-heavy
   surfaces (full card picker, profile/binder customiser, shared profile page,
   set picker) were still the pre-shop navy sheet with antique-gold labels and
