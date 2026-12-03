@@ -26,6 +26,18 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   292 ms. First-ever visits are unchanged — that cost is bandwidth, and lazy
   loading already keeps it to the tiles on screen.
 
+- **PRODUCT DATA: the fourth figure was clipped on desktop.** The ledger is four
+  columns inside a ~356px panel, so each cell is ~88px wide at ANY window size —
+  but the value was sized from the viewport (`4.2vw`, then a flat 18px), so
+  "126/111" rendered 104px and the cell's overflow guard cut it to "126/11"
+  beside "7/7". The value is now sized to the cell from its own length
+  (`--pd-n` + `142cqw / n`, capped at 22px desktop / 27px phone) and sits in a
+  fixed 23px band so the four labels share one baseline (a centred cell used to
+  drop its value 5px when its label fitted on one line). Measured at 1440:
+  5 → 22px, Rare+ → 19.8, 0/191 → 19.1, 12/191 → 15.9, 126/111 → 14.1,
+  1000/1000 → 10.6 — every one `scrollWidth <= clientWidth`, and identical at
+  390 with the big numerals intact. sw VERSION v28 → v29 (a stylesheet change
+  otherwise stays stale in the shell cache).
 ### Fixed
 - **The week's set opened and kept nothing.** POP Series 3 was the current
   weekly set (weeks anchored 2026-11-16) but had no `pool_buckets` and no

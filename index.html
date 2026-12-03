@@ -12720,8 +12720,16 @@ function classifyTlaMainSet(cards){
       [ L('Rare+','Rare+'), L('guaranteed','garantie'), 'ok' ],
       [ comp ? (comp.owned + '/' + comp.total) : '—', L('collected','collectionnés'), '' ],
       [ String(stock) + '/' + cap, L('boosters ready','boosters prêts'), stock > 0 ? 'hot' : '' ]
-    ].map(([v,lab,mod]) =>
-      `<div class="pd-fact ${mod}"><b>${v}</b><span>${lab}</span></div>`).join('');
+    ].map(([v,lab,mod]) => {
+      // The ledger is four columns inside a ~356px panel on desktop, so a cell is
+      // ~88px wide whatever the window is: "126/111" at the house 18px is 104px
+      // and was clipped to "126/11" by the cell's overflow guard. Hand the value's
+      // LENGTH to CSS (`--pd-n`) and let chrome.css size it to the cell with cqw —
+      // a 1-digit count keeps its full numeral, a 7-char total steps down just
+      // enough to fit. Measured in the cell, not guessed from the viewport.
+      const n = String(v).length;
+      return `<div class="pd-fact ${mod}"><b style="--pd-n:${n}">${v}</b><span>${lab}</span></div>`;
+    }).join('');
 
     // measured odds rows
     let odds = '';

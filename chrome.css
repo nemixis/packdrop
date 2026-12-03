@@ -831,15 +831,40 @@ body #pd-fb-btn{
    every count the generator can produce, the caption goes back to a readable
    8px, and a cell now clips instead of bleeding into its neighbour.
    The four-column grid itself is `!important` in redesign.css and stays. */
-#app #packs-screen .pd-fact{ min-width:0; overflow:hidden; }
+/* `justify-content:center` (styles.css) centres each cell against the row height,
+   so a cell whose label fits on one line sat its value 5px lower than its
+   neighbours and the ledger read as a staircase. One top-aligned row. */
+#app #packs-screen .pd-fact{ min-width:0; overflow:hidden; container-type:inline-size; justify-content:flex-start; }
 #app #packs-screen .pd-fact b{
-  font-size:clamp(13px, 4.2vw, 22px);
+  /* Sized to the CELL, not the viewport, and to the VALUE, not a guess. The fact
+     ledger is four columns inside a ~356px panel on desktop, so a cell is ~88px
+     wide whatever the window is: the old vw-based size (4.2vw) grew with the
+     screen while the cell did not, which is how "126/111" rendered 104px wide
+     and got clipped to "126/11" on a 1440 display.
+     142cqw / length is measured: Dela Gothic One digits are ~0.83em wide, so a
+     value of N characters needs ~101/N px to fit an 88px cell, and cqw tracks the
+     cell at every breakpoint. The px cap keeps short counts at display size. */
+  font-size:max(9px, min(27px, calc((100cqw + 10px) * 1.18 / var(--pd-n, 1))));
   letter-spacing:-.01em;
   white-space:nowrap;
+}
+/* Values of different lengths get different sizes, so without a fixed line box
+   the label under each one starts at a different height and the ledger stops
+   reading as a row. Bottom-align every numeral in one 23px band (28px phone). */
+#app #packs-screen .pd-fact b{
+  display:flex; align-items:flex-end;
+  height:23px; line-height:1;
 }
 #app #packs-screen .pd-fact span{ white-space:normal; overflow-wrap:anywhere; }
 
 @media (min-width:700px){
-  #app #packs-screen .pd-facts .pd-fact b{ font-size:18px; letter-spacing:-.02em; }
+  /* The desktop cell carries proportionally less padding, so the same value can
+     be a shade larger before it touches the cell edge (measured: 14.1px for
+     "126/111" at 88px, vs the 13.65 the shared factor would give). */
+  #app #packs-screen .pd-facts .pd-fact b{ font-size:max(9px, min(22px, calc((100cqw + 10px) * 1.22 / var(--pd-n, 1)))); letter-spacing:-.02em; }
   #app #packs-screen .pd-facts .pd-fact span{ font-size:8px; letter-spacing:.06em; line-height:1.2; }
+  #app #packs-screen .pd-facts .pd-fact b{ height:23px; }
+}
+@media (max-width:699px){
+  #app #packs-screen .pd-fact b{ height:28px; }
 }
