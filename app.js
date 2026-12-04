@@ -20907,9 +20907,15 @@ function classifyTlaMainSet(cards){
 
   $('#bd-back').addEventListener('click', ()=>{
     setBdRemoveMode(false);
+    // Leaving the room drops whatever was in hand: the chip must not follow the
+    // player onto another screen, where there is no binder to place it in.
+    try{ pdSetHand(null); }catch(_){}
     $('#binder-detail-overlay').classList.remove('active');
     $('#binders-screen').classList.remove('is-detail');
     currentBinderId = null;
+    // The cover card and the value on a shelf tile come from the album's
+    // contents, which the room may have changed.
+    try{ renderBindersList(); }catch(_){}
   });
   $('#bd-menu-btn').addEventListener('click', ()=>{
     if(!currentBinderId) return;
