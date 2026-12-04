@@ -590,6 +590,25 @@
             <button class="bd-arrow" id="bd-next" type="button" aria-label="Next page">›</button>
           </div>
           <button class="btn primary" id="bd-edit-btn">Drawer</button>
+          <button class="btn bd-file-btn" id="bd-file-btn" type="button" aria-expanded="false" aria-controls="bd-file-menu">File</button>
+          <!-- ---------- FILING ----------
+               A binder on a shelf has an ORDER, and filing is one press — the
+               reason a 200-card set ever gets put in number order. "Sort this
+               binder" reorders what is already in it; "Fill from drawer" also
+               takes every loose copy and files it behind them. Both write the
+               same flat `cardIds`, so a filed album is still hand-editable. -->
+          <div class="bd-file-menu" id="bd-file-menu" hidden>
+            <div class="bfm-head">
+              <span class="bfm-title" id="bfm-title">File</span>
+              <button class="bfm-x" id="bfm-x" type="button" aria-label="Close">×</button>
+            </div>
+            <div class="bfm-orders" id="bfm-orders" role="group" aria-label="Order"></div>
+            <div class="bfm-actions">
+              <button class="bfm-act" id="bfm-sort" type="button"></button>
+              <button class="bfm-act is-primary" id="bfm-fill" type="button"></button>
+            </div>
+            <p class="bfm-note" id="bfm-note"></p>
+          </div>
         </div>
       </div>
 

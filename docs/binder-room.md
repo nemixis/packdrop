@@ -116,12 +116,53 @@ pager button, the grab and the segments; search, filters, sort, paging (36 → 6
 tidy + undo; duplicate cap; empty collection; reload persistence of album order *and* desk
 positions; no console errors; 360/390/430/768/1024/1440 with no horizontal overflow.
 
+## Filing — the binder has an order
+
+Hand placement is the editing gesture, not the filing one: nobody slides 180 cards into
+pockets one at a time. A binder now carries an **order** (`b.order`) and the dock carries a
+**File** button — the model Bindarr's storage uses (a container has a sort order, and a
+"Sort & File" that applies it):
+
+| order | what fills the pockets |
+| --- | --- |
+| Set & number | expansion, then collector number (the way a set binder is filed) |
+| Rarity | rarest first, then set & number |
+| Value | market price, highest first, then set & number |
+| Name | A–Z |
+
+Two actions, one press each:
+
+- **Sort this binder** — reorders what is already in the album. Never adds, never removes.
+- **Fill from drawer** — the album plus every *free* copy in the drawer, filed together.
+  Free means "owned minus every copy already in this binder or on the desk" (`pdFreeCopies`),
+  so a duplicate print arrives as a second copy in a second pocket and nothing is counted
+  twice. Cards on the sorting desk are left where they are: the desk is work in progress.
+
+Both write the same flat `cardIds`, so a filed album stays hand-editable afterwards. Both
+push one undo snapshot (`Ctrl/Cmd+Z` restores the previous order exactly), and the binder
+remembers the order for next time. A button that cannot act is disabled rather than toasting
+after the press: `Fill` at zero loose copies, `Sort` under two cards.
+
+Verified by driving the real UI (30-card account): fill 27 + 3 → 30 in number order with the
+drawer going 3 → 0; rarity sort puts every `rk-pikachuRare` pocket before `specialIllustrationRare`
+and `illustrationRare`; `Ctrl+Z` restores the previous id order exactly; the popover fits at
+390px and at 1440px.
+
+## The dock on a phone
+
+The album and its bar are one column under 1200px, and the bar was `position:sticky` — which
+pinned it 29px over the last row of pockets at 390px (measured: page bottom 703, dock top 674).
+The column already fits the viewport, so under 1200px the bar is now static and sits under the
+page; all nine pockets are visible again.
+
 ## Known limitations
 
 - **1024×768** (a 655px-tall viewport) cannot show a nine-pocket page and its chrome at once: the
-  pager pins over the page's last row and the album scrolls under it.
+  pager sits below the page and the album scrolls to reach it.
 - The album still has no "swap" gesture — dropping on an occupied pocket inserts (shifts), which is
   what a binder does; swapping would need its own affordance.
 - Undo covers placements only, not renames or deletions.
 - Multi-select on the desk (CRKBRD's Ctrl+click) was not implemented: nothing in the binder needs it.
 - A card dragged out of the sheet leaves the sheet closed even if the drop is refused.
+- Filing is whole-binder only: there is no "file into this page" or "file the rest", no lock,
+  and the page is fixed at nine pockets (Bindarr allows up to twelve per page).

@@ -5,6 +5,13 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
 ## Unreleased — playtest build
 
 ### Added
+- **Binders file themselves.** A binder now carries an order — **Set & number**, **Rarity**,
+  **Value** or **Name** — and the dock has a **File** button with two actions: *Sort this binder*
+  reorders what is already in the album, *Fill from drawer* also takes every loose copy and files
+  them together. The order is remembered per binder, one press is one undo (`Ctrl/Cmd+Z`), and the
+  flat `cardIds` list is untouched, so a filed album stays hand-editable. Duplicates file as
+  separate copies in separate pockets; cards left on the sorting desk are not touched. (Bindarr's
+  storage model, which is what was missing: you could only place cards by hand.)
 - **Binders 2.0 — the collector's room.** The Binder screen is now three connected
   surfaces with cards physically moving between them. A **drawer** (wood, brass pull,
   felt mouth, cards lying at slight angles) holds everything you own, browsable by
@@ -19,6 +26,8 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   Details: `docs/binder-room.md`.
 
 ### Changed
+- **Binder dock on a phone.** Under 1200px the dock was sticky and pinned itself 29px over the
+  last row of pockets at 390px; it now sits under the page, so all nine pockets are visible.
 - **Binders 2.0 — interaction pass.** The room now has two layouts over one state. On a wide
   screen the album gets the width (pockets 89px at 1440, up from 74px — the album used to be
   smaller than on a phone) and the drawer collapses to a rail; under 1200px the album owns the

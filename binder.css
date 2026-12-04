@@ -1531,3 +1531,88 @@ body.pd-dragging .bd-slot{ cursor:grabbing; }
 @media (prefers-reduced-motion:reduce){
   #app #binder-detail-overlay .bd-nav.is-hint .bd-arrow:not(:disabled){ animation:none !important; outline:2px solid var(--bnd-gold); outline-offset:2px; }
 }
+
+/* ---- filing -------------------------------------------------------------
+   One press, one decision. The dock grows a File button, and the popover
+   above it holds the order (remembered per binder) and the two filings:
+   sort what is in the album, or fill it from the drawer. It sits over the
+   album on purpose — filing is a whole-binder action, not a pocket one. */
+#app #binder-detail-overlay .bd-file-btn{
+  flex:0 0 auto;
+  height:38px; padding:0 12px;
+  font-family:var(--bnd-mono); font-size:9px; font-weight:700;
+  letter-spacing:.14em; text-transform:uppercase;
+  color:rgba(246,238,220,.92);
+  background:rgba(246,238,220,.06);
+  border:2px solid rgba(246,238,220,.2);
+  border-radius:9px;
+}
+#app #binder-detail-overlay .bd-file-btn:hover{ background:rgba(246,238,220,.12); }
+#app #binder-detail-overlay .bd-file-btn[aria-expanded="true"]{
+  color:#1a1820; background:var(--bnd-gold); border-color:var(--bnd-gold);
+}
+#app #binder-detail-overlay .bd-file-menu{
+  position:absolute; right:0; bottom:calc(100% + 10px); z-index:12;
+  width:min(300px, calc(100vw - 36px));
+  padding:10px;
+  text-align:left;
+  background:rgba(26,24,32,.97);
+  border:2px solid rgba(246,238,220,.18);
+  border-radius:12px;
+  box-shadow:0 22px 42px -16px rgba(0,0,0,.9);
+}
+#app #binder-detail-overlay .bfm-head{
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:8px;
+}
+#app #binder-detail-overlay .bfm-title{
+  font-family:var(--bnd-mono); font-size:8.5px; font-weight:700;
+  letter-spacing:.2em; text-transform:uppercase; color:rgba(246,238,220,.66);
+}
+#app #binder-detail-overlay .bfm-x{
+  width:22px; height:22px; border:0; border-radius:6px;
+  background:none; color:rgba(246,238,220,.6);
+  font-size:15px; line-height:1; cursor:pointer;
+}
+#app #binder-detail-overlay .bfm-orders{ display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+#app #binder-detail-overlay .bfm-order{
+  padding:7px 8px; text-align:left; cursor:pointer;
+  font-family:var(--bnd-mono); font-size:9px; letter-spacing:.05em;
+  color:rgba(246,238,220,.8);
+  background:rgba(246,238,220,.04);
+  border:1.5px solid rgba(246,238,220,.16);
+  border-radius:7px;
+}
+#app #binder-detail-overlay .bfm-order.is-on{
+  color:#f6eedc; background:rgba(255,198,61,.16); border-color:var(--bnd-gold);
+}
+#app #binder-detail-overlay .bfm-actions{ display:grid; gap:6px; margin-top:9px; }
+#app #binder-detail-overlay .bfm-act{
+  padding:9px; cursor:pointer;
+  font-family:var(--bnd-mono); font-size:9.5px; font-weight:700;
+  letter-spacing:.1em; text-transform:uppercase;
+  color:#f6eedc; background:rgba(246,238,220,.05);
+  border:1.5px solid rgba(246,238,220,.2); border-radius:8px;
+}
+#app #binder-detail-overlay .bfm-act.is-primary{
+  color:#1a1820; background:var(--bnd-gold); border-color:var(--bnd-gold);
+}
+#app #binder-detail-overlay .bfm-note{
+  margin:9px 0 0; text-align:center;
+  font-family:var(--bnd-mono); font-size:8px; letter-spacing:.05em;
+  color:rgba(246,238,220,.45);
+}
+@media (max-width:520px){
+  #app #binder-detail-overlay .bd-file-btn{ padding:0 9px; font-size:8.5px; }
+  #app #binder-detail-overlay .bd-file-menu{ width:min(280px, calc(100vw - 28px)); }
+}
+/* On a phone the album and its bar are one column. A sticky bar pinned itself
+   over the last row of pockets (measured: 29px of the page hidden at 390), and
+   the column already fits the viewport — so the bar sits under the page. */
+@media (max-width:1199px){
+  #app #binder-detail-overlay .bd-dock{ position:static; }
+}
+
+#app #binder-detail-overlay .bfm-act[disabled]{
+  opacity:.38; cursor:not-allowed;
+}

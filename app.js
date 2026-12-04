@@ -2711,7 +2711,7 @@
       connecting:'Connecting to the Lifestream…',
       boosterLanguage:'Booster language', boosterLanguageSub:'Cards not printed in this language fall back to English.',
       newBinder:'New binder', binderName:'Binder name', cancel:'Cancel', create:'Create',
-      binderOptions:'Binder options', rename:'Rename', deleteBinder:'Delete binder',
+      binderOptions:'Binder options', bdFileTitle:'File', rename:'Rename', deleteBinder:'Delete binder',
       // The collector's room: the three surfaces of the Binder screen.
       pdKickerDrawer:'Drawer', pdKickerDesk:'Sorting desk',
       pdSearch:'Search…', pdFilters:'Filters', pdTidy:'Tidy',
@@ -2823,7 +2823,7 @@
       connecting:'Connexion à la Lifestream…',
       boosterLanguage:'Langue des boosters', boosterLanguageSub:"Les cartes non imprimées dans cette langue basculent sur l'anglais.",
       newBinder:'Nouveau classeur', binderName:'Nom du classeur', cancel:'Annuler', create:'Créer',
-      binderOptions:'Options du classeur', rename:'Renommer', deleteBinder:'Supprimer le classeur',
+      binderOptions:'Options du classeur', bdFileTitle:'Classer', rename:'Renommer', deleteBinder:'Supprimer le classeur',
       // La pièce du collectionneur : les trois surfaces de l'écran Classeurs.
       pdKickerDrawer:'Tiroir', pdKickerDesk:'Bureau de tri',
       pdSearch:'Rechercher…', pdFilters:'Filtres', pdTidy:'Ranger',
@@ -20814,6 +20814,163 @@ function classifyTlaMainSet(cards){
     const p = Number(d.dataset.p);
     if(p === bdPage) return;
     bdFlip(p > bdPage ? 1 : -1);
+  });
+
+  // ---- Filing: a binder that files itself --------------------------------
+  // A real binder has an ORDER. You file a set in number order, and once it is
+  // filed you can still slide one card out. Hand-only placement (the 2.0 model)
+  // is the editing gesture, not the filing one: a 180-card set would never get
+  // in. So a binder remembers an order (`b.order`), and one press applies it —
+  // to what is already in the album, or to the album plus every loose copy in
+  // the drawer. Both write the same flat `cardIds`, so a filed album stays
+  // hand-editable and the undo stack sees it as one placement.
+  const BD_ORDERS = [
+    { k:'set',    en:'Set & number', fr:'Série & numéro' },
+    { k:'rarity', en:'Rarity',       fr:'Rareté' },
+    { k:'value',  en:'Value',        fr:'Valeur' },
+    { k:'name',   en:'Name',         fr:'Nom' }
+  ];
+  let bdFileOrder = null;   // the chip selected in the menu (null = the binder's own)
+  function bdOrderOf(b){ return (b && b.order && BD_ORDERS.some(o => o.k === b.order)) ? b.order : 'set'; }
+  function bdNum(c){
+    const n = parseInt(String((c && c.collector_number) || '').replace(/\D+/g, ''), 10);
+    return isFinite(n) ? n : 1e9;
+  }
+  function bdComparator(order){
+    return function(a, b){
+      const ca = cardForId(a), cb = cardForId(b);
+      if(!ca || !cb) return ca ? -1 : (cb ? 1 : 0);
+      if(order === 'rarity'){
+        const d = pdRank(cb) - pdRank(ca);
+        if(d) return d;
+      } else if(order === 'value'){
+        const pa = bestKnownPriceForSort(ca), pb = bestKnownPriceForSort(cb);
+        const va = pa == null ? -1 : pa, vb = pb == null ? -1 : pb;
+        if(vb !== va) return vb - va;
+      } else if(order === 'name'){
+        const d = String(ca.name || '').localeCompare(String(cb.name || ''));
+        if(d) return d;
+      } else {
+        const d = String(expLabel(ca.expansion) || '').localeCompare(String(expLabel(cb.expansion) || ''));
+        if(d) return d;
+        const n = bdNum(ca) - bdNum(cb);
+        if(n) return n;
+      }
+      // Every order falls back to set & number: a rarity shelf with no inner
+      // order is a pile with a label on it.
+      const n2 = bdNum(ca) - bdNum(cb);
+      if(n2) return n2;
+      return String(ca.name || '').localeCompare(String(cb.name || ''));
+    };
+  }
+  // What a filing would put in the album. The drawer is "owned minus placed"
+  // (see pdFreeCopies), so duplicates come in as copies — two pockets, exactly
+  // like placing them by hand.
+  function bdFileList(fromDrawer){
+    const b = customBinders[currentBinderId];
+    if(!b) return [];
+    const out = b.cardIds.slice();
+    if(!fromDrawer) return out;
+    for(const key in collection){
+      const e = collection[key];
+      if(!e || !e.card) continue;
+      let free = pdFreeCopies(key);
+      while(free-- > 0) out.push(key);
+    }
+    return out;
+  }
+  function bdFileRun(fromDrawer){
+    const b = customBinders[currentBinderId];
+    if(!b) return;
+    const order = bdFileOrder || bdOrderOf(b);
+    const list = bdFileList(fromDrawer);
+    const added = list.length - b.cardIds.length;
+    if(!list.length){ toast(PDL('Nothing to file yet', 'Rien à classer pour le moment')); return; }
+    if(!fromDrawer && list.length < 2){ toast(PDL('One card has nowhere to sort', 'Une seule carte : rien à trier')); return; }
+    if(fromDrawer && added === 0){ toast(PDL('The drawer is empty', 'Le tiroir est vide')); return; }
+    pdPushUndo();
+    list.sort(bdComparator(order));
+    b.cardIds = list;
+    b.order = order;
+    bdPage = 0;
+    saveProfile().catch(()=>{});
+    renderBinderDetail(); renderDrawer(false);
+    if(fromDrawer) renderDesk();
+    try{ sfxSleeve(); }catch(_){}
+    vibrate(12);
+    const total = b.cardIds.length;
+    toast(fromDrawer
+      ? PDL('Filed ' + added + ' card' + (added === 1 ? '' : 's') + ' · ' + total + ' in the binder',
+            'Rangé ' + added + ' carte' + (added === 1 ? '' : 's') + ' · ' + total + ' dans le classeur')
+      : PDL('Sorted ' + total + ' card' + (total === 1 ? '' : 's'), 'Trié ' + total + ' carte' + (total === 1 ? '' : 's')));
+    bdFileClose();
+  }
+  function bdFileRender(){
+    const b = customBinders[currentBinderId];
+    if(!b) return;
+    const order = bdFileOrder || bdOrderOf(b);
+    const orders = $('#bfm-orders');
+    if(orders){
+      orders.innerHTML = BD_ORDERS.map(o =>
+        `<button class="bfm-order${o.k === order ? ' is-on' : ''}" type="button" data-order="${o.k}"
+           aria-pressed="${o.k === order}">${PDL(o.en, o.fr)}</button>`).join('');
+    }
+    const sort = $('#bfm-sort'), fill = $('#bfm-fill'), note = $('#bfm-note');
+    const title = $('#bfm-title');
+    if(title) title.textContent = PDL('File in this binder', 'Classer dans ce classeur');
+    if(sort) sort.textContent = PDL('Sort this binder', 'Trier ce classeur');
+    if(fill) fill.textContent = PDL('Fill from drawer', 'Remplir depuis le tiroir');
+    if(note){
+      let loose = 0;
+      for(const key in collection){
+        if(!collection[key] || !collection[key].card) continue;
+        loose += pdFreeCopies(key);
+      }
+      note.textContent = PDL(
+        b.cardIds.length + ' in this binder · ' + loose + ' loose in the drawer',
+        b.cardIds.length + ' dans ce classeur · ' + loose + ' libres dans le tiroir');
+      // A button that cannot do anything says so, rather than answering with
+      // a toast after the press.
+      if(fill) fill.disabled = loose === 0;
+      if(sort) sort.disabled = b.cardIds.length < 2;
+    }
+    const btn = $('#bd-file-btn');
+    if(btn) btn.setAttribute('aria-expanded', 'true');
+  }
+  function bdFileOpen(){
+    if(!currentBinderId) return;
+    bdFileOrder = bdOrderOf(customBinders[currentBinderId]);
+    const menu = $('#bd-file-menu');
+    if(!menu) return;
+    bdFileRender();
+    menu.hidden = false;
+    menu.classList.add('is-open');
+  }
+  function bdFileClose(){
+    const menu = $('#bd-file-menu');
+    if(menu){ menu.hidden = true; menu.classList.remove('is-open'); }
+    const btn = $('#bd-file-btn');
+    if(btn) btn.setAttribute('aria-expanded', 'false');
+  }
+  $('#bd-file-btn') && $('#bd-file-btn').addEventListener('click', function(e){
+    e.stopPropagation();
+    const menu = $('#bd-file-menu');
+    if(menu && !menu.hidden) bdFileClose(); else bdFileOpen();
+  });
+  $('#bfm-x') && $('#bfm-x').addEventListener('click', bdFileClose);
+  $('#bfm-orders') && $('#bfm-orders').addEventListener('click', function(e){
+    const chip = e.target.closest('.bfm-order');
+    if(!chip) return;
+    bdFileOrder = chip.dataset.order;
+    bdFileRender();
+  });
+  $('#bfm-sort') && $('#bfm-sort').addEventListener('click', function(){ bdFileRun(false); });
+  $('#bfm-fill') && $('#bfm-fill').addEventListener('click', function(){ bdFileRun(true); });
+  document.addEventListener('click', function(e){
+    const menu = $('#bd-file-menu');
+    if(!menu || menu.hidden) return;
+    if(menu.contains(e.target) || e.target.closest('#bd-file-btn')) return;
+    bdFileClose();
   });
 
   // ---- Moving a card between pockets -------------------------------------
