@@ -186,6 +186,9 @@
         pullLog, claimedSetMilestones, claimedBadges, collectionValue: savedCollectionValue
       },
       customBinders,
+      // The sorting desk travels with the save like a binder does: it is part
+      // of how this player organises their collection, not view state.
+      desk: pdDeskData(),
       playerName,
       collectorTitle,
       avatar: avatarPref,
@@ -299,6 +302,9 @@
       for(const k in s.claimedSetMilestones){ claimedBadges['set:' + k] = true; }
     }
     customBinders = p.customBinders || {};
+    // The sorting desk. Absent on every save written before it existed, which
+    // is an empty desk — not a broken one.
+    pdDesk = pdSanitizeDesk(p.desk);
     // Free-pack accrual. `accruedAt` is the timestamp the clock runs from, so
     // time spent away from the tab converts into packs on the next visit.
     //
@@ -2706,6 +2712,12 @@
       boosterLanguage:'Booster language', boosterLanguageSub:'Cards not printed in this language fall back to English.',
       newBinder:'New binder', binderName:'Binder name', cancel:'Cancel', create:'Create',
       binderOptions:'Binder options', rename:'Rename', deleteBinder:'Delete binder',
+      // The collector's room: the three surfaces of the Binder screen.
+      pdKickerDrawer:'Drawer', pdKickerDesk:'Sorting desk',
+      pdSearch:'Search…', pdFilters:'Filters', pdTidy:'Tidy',
+      pdOnlyCardsHere:'Only cards still in the drawer',
+      pdTidyNote:'Sorts the cards already on this desk. Your arrangement is replaced — you can undo it.',
+      pdBySet:'By set', pdByRarity:'By rarity', pdByName:'By name', pdUndo:'Undo',
       chooseCards:'Choose cards', done:'Done', addRemoveCards:'Add / remove cards',
       binders:'Binders', newBtn:'+ New',
       collectorLevel:'Collector Level', shardsLbl:'Shards', bonusPacks:'Bonus packs',
@@ -2811,6 +2823,12 @@
       boosterLanguage:'Langue des boosters', boosterLanguageSub:"Les cartes non imprimées dans cette langue basculent sur l'anglais.",
       newBinder:'Nouveau classeur', binderName:'Nom du classeur', cancel:'Annuler', create:'Créer',
       binderOptions:'Options du classeur', rename:'Renommer', deleteBinder:'Supprimer le classeur',
+      // La pièce du collectionneur : les trois surfaces de l'écran Classeurs.
+      pdKickerDrawer:'Tiroir', pdKickerDesk:'Bureau de tri',
+      pdSearch:'Rechercher…', pdFilters:'Filtres', pdTidy:'Ranger',
+      pdOnlyCardsHere:'Uniquement les cartes encore dans le tiroir',
+      pdTidyNote:'Range les cartes déjà sur ce bureau. Votre disposition est remplacée — c\'est annulable.',
+      pdBySet:'Par set', pdByRarity:'Par rareté', pdByName:'Par nom', pdUndo:'Annuler',
       chooseCards:'Choisir des cartes', done:'Terminé', addRemoveCards:'Ajouter / retirer des cartes',
       binders:'Classeurs', newBtn:'+ Nouveau',
       collectorLevel:'Niveau Collectionneur', shardsLbl:'Éclats', bonusPacks:'Boosters bonus',
@@ -2963,6 +2981,10 @@
     renderBinder();
     renderBindersList();
     if($('#binder-detail-overlay').classList.contains('active')) renderBinderDetail();
+    // The room's own strings (tray labels, the "drop a card" hints, the hand
+    // chip, the drawer's action) are generated in JS, so the [data-i18n] sweep
+    // above cannot reach them.
+    try{ if($('#pd-room')){ renderDrawer(true); renderDesk(); pdSyncDrawerFigs(); } }catch(_){}
     if($('#profile-screen').classList.contains('active') || $('#unlock-overlay').classList.contains('active')) renderProfileScreen();
     updateLevelUI(false);
     // The free-pack countdown is generated in JS and was missing here, so
@@ -20602,6 +20624,8 @@ function classifyTlaMainSet(cards){
     renderBinderDetail();
     $('#binder-detail-overlay').classList.add('active');
     $('#binders-screen').classList.add('is-detail');
+    // The room: drawer, desk and the album share one save and one screen.
+    try{ pdOpenRoom(); }catch(e){ console.warn('room open failed', e); }
   }
   $('#bd-visibility-btn').addEventListener('click', function(){ toggleBinderVisibility(); });
   // A rarity name has to fit a third of a phone width. The long i18n labels
@@ -20775,8 +20799,10 @@ function classifyTlaMainSet(cards){
       book.classList.remove('flip-next', 'flip-prev');
       void book.offsetWidth;
       book.classList.add(dir > 0 ? 'flip-next' : 'flip-prev');
+      setTimeout(function(){ book.classList.remove('flip-next', 'flip-prev'); }, 520);
     }
     renderBinderDetail();
+    try{ sfxPage(); }catch(_){}
   }
   $('#bd-prev') && $('#bd-prev').addEventListener('click', ()=> bdFlip(-1));
   $('#bd-next') && $('#bd-next').addEventListener('click', ()=> bdFlip(1));
@@ -20789,33 +20815,9 @@ function classifyTlaMainSet(cards){
   });
 
   // ---- Moving a card between pockets -------------------------------------
-  // Desktop: drag with the mouse. Touch: hold, then drag (so a swipe still
-  // flips the page). The drop target is the pocket under the pointer; the card
-  // is spliced into that index of cardIds and the binder is saved.
-  let bdDrag = null, bdDragSuppressClick = false;
-  function bdGhostFor(el){
-    const img = el.querySelector('img');
-    const g = document.createElement('div');
-    g.className = 'bd-ghost';
-    if(img) g.appendChild(img.cloneNode(true));
-    document.body.appendChild(g);
-    return g;
-  }
-  function bdEndDrag(commit){
-    if(!bdDrag) return;
-    const d = bdDrag;
-    bdDrag = null;
-    clearTimeout(d.timer);
-    if(d.ghost) d.ghost.remove();
-    if(d.el) d.el.classList.remove('is-dragging');
-    document.querySelectorAll('#bd-grid .is-drop, #bd-grid-b .is-drop').forEach(x=> x.classList.remove('is-drop'));
-    document.body.classList.remove('bd-dragging');
-    if(d.active){
-      bdDragSuppressClick = true;
-      setTimeout(()=>{ bdDragSuppressClick = false; }, 60);
-      if(commit && d.target != null && d.target !== d.from) bdMoveCard(d.from, d.target);
-    }
-  }
+  // Pointer handling for the pockets lives in the room's shared system (see
+  // "one pick-up-and-place system" below); this is only the reorder it calls
+  // when a card is dropped on another pocket.
   function bdMoveCard(from, to){
     const b = customBinders[currentBinderId];
     if(!b) return;
@@ -20830,68 +20832,14 @@ function classifyTlaMainSet(cards){
     toast(uiLang === 'fr' ? 'Carte déplacée' : 'Card moved');
   }
 
-  function bdBindSlots(grid){
-    if(!grid) return;
-    grid.addEventListener('pointerdown', (e)=>{
-      if(bdRemoveMode) return;
-      if(e.pointerType === 'mouse' && e.button !== 0) return;
-      const el = e.target.closest('.bd-slot.has-card');
-      if(!el) return;
-      const r = el.getBoundingClientRect();
-      bdDrag = { el, id: el.dataset.id, from: Number(el.dataset.slot),
-        x0: e.clientX, y0: e.clientY, w: r.width, h: r.height,
-        active: false, ghost: null, target: null, timer: null };
-      if(e.pointerType !== 'mouse'){
-        bdDrag.timer = setTimeout(()=>{ if(bdDrag) bdDragGo(); }, 240);
-      }
-    });
-    grid.addEventListener('pointermove', (e)=>{
-      if(!bdDrag) return;
-      const dx = e.clientX - bdDrag.x0, dy = e.clientY - bdDrag.y0;
-      if(!bdDrag.active){
-        if(Math.abs(dx) > 8 || Math.abs(dy) > 8){
-          if(e.pointerType === 'mouse') bdDragGo();
-          else { clearTimeout(bdDrag.timer); bdDrag = null; }   // it was a swipe
-        }
-        return;
-      }
-      e.preventDefault();
-      bdDrag.ghost.style.transform = 'translate3d(' + (e.clientX - bdDrag.w/2) + 'px,' + (e.clientY - bdDrag.h/2) + 'px,0)';
-      const hit = document.elementFromPoint(e.clientX, e.clientY);
-      const slot = hit && hit.closest ? hit.closest('.bd-slot') : null;
-      document.querySelectorAll('#bd-grid .is-drop, #bd-grid-b .is-drop').forEach(x=> x.classList.remove('is-drop'));
-      if(slot && slot !== bdDrag.el) { slot.classList.add('is-drop'); bdDrag.target = Number(slot.dataset.slot); }
-      else bdDrag.target = null;
-    });
-    grid.addEventListener('pointerup', ()=> bdEndDrag(true));
-    grid.addEventListener('pointercancel', ()=> bdEndDrag(false));
-    grid.addEventListener('pointerleave', ()=> { if(bdDrag && bdDrag.active) bdEndDrag(false); });
-  }
-  function bdDragGo(){
-    if(!bdDrag || bdDrag.active) return;
-    bdDrag.active = true;
-    clearTimeout(bdDrag.timer);
-    bdDrag.el.classList.add('is-dragging');
-    document.body.classList.add('bd-dragging');
-    const g = bdGhostFor(bdDrag.el);
-    g.style.width = bdDrag.w + 'px';
-    g.style.transform = 'translate3d(' + (bdDrag.x0 - bdDrag.w/2) + 'px,' + (bdDrag.y0 - bdDrag.h/2) + 'px,0)';
-    bdDrag.ghost = g;
-    if(navigator.vibrate) navigator.vibrate(10);
-  }
+  // The pockets' pointer interactions now live in the room's single
+  // pick-up-and-place system (pdDrag / pdCommit), so that a card can be dragged
+  // from the drawer to a pocket, pocket to tray, and pocket to pocket through
+  // one code path. This stays only to keep the call sites readable.
+  function bdBindSlots(){ /* handled by the room */ }
 
   function bdBindClicks(grid){
     if(!grid) return;
-    grid.addEventListener('click', (e)=>{
-      const el = e.target.closest('.bd-slot');
-      if(!el) return;
-      if(bdDragSuppressClick){ e.preventDefault(); return; }
-      const id = el.dataset.id;
-      if(!id){ openPicker(); return; }                 // empty pocket → add cards
-      if(bdRemoveMode){ removeCardFromBinder(id); return; }
-      const own = collection[id];
-      if(own && own.card) openDetail(own.card, own.foilCount>0, own.card.rarity, own);
-    });
     grid.addEventListener('keydown', (e)=>{
       if(e.key !== 'Enter' && e.key !== ' ') return;
       const el = e.target.closest('.bd-slot');
@@ -20917,7 +20865,7 @@ function classifyTlaMainSet(cards){
     book.addEventListener('pointerup', (e)=>{
       if(!swiping) return;
       swiping = false;
-      if(bdDrag && bdDrag.active) return;
+      if(pdDrag && pdDrag.active) return;
       const dx = e.clientX - sx, dy = e.clientY - sy;
       if(Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.4) bdFlip(dx < 0 ? 1 : -1);
     });
@@ -20984,25 +20932,947 @@ function classifyTlaMainSet(cards){
       $('#bd-remove-done').textContent = uiLang === 'fr' ? 'Terminé' : 'Done';
     }
   }
-  function removeCardFromBinder(id){
-    const b = customBinders[currentBinderId];
-    if(!b) return;
-    const i = b.cardIds.indexOf(id);
-    if(i < 0) return;
-    const card = cardForId(id);
-    b.cardIds.splice(i, 1);
-    saveProfile();
-    renderBinderDetail();
-    renderBindersList();
-    toast((uiLang === 'fr' ? 'Retiré · ' : 'Removed · ') + ((card && card.name) || ''));
-    if(navigator.vibrate) navigator.vibrate(8);
-  }
   $('#bd-remove-action').addEventListener('click', ()=>{
     $('#bd-action-modal').classList.remove('active');
     setBdRemoveMode(true);
   });
   $('#bd-remove-done').addEventListener('click', ()=> setBdRemoveMode(false));
 
+
+
+  // ==========================================================================
+  // BINDER 2.0 — THE COLLECTOR'S ROOM
+  // --------------------------------------------------------------------------
+  // The Binders screen used to be one surface: a shelf, then a book. It is now
+  // a small room with three connected surfaces, and cards physically travel
+  // between them:
+  //
+  //     DRAWER  everything you own
+  //     DESK    four trays you arrange by hand and name yourself
+  //     BINDER  the album (unchanged pages, unchanged ids, unchanged CSS)
+  //
+  // THE ONE RULE THE WHOLE THING RESTS ON
+  //   `collection` stays the only truth about ownership. A location is just an
+  //   ordered list of collection KEYS — `customBinders[id].cardIds` for the
+  //   album, `pdDesk.trays` for the desk. The drawer is DERIVED: every owned
+  //   copy, minus the copies of that key already in this album or on this desk.
+  //   So no interaction can create or destroy a card. Moving one only changes
+  //   which list holds it, and "back to the drawer" is simply "in no list".
+  //   That is what makes duplication and loss structurally impossible here.
+  //
+  //   Copies: a key may sit in `cardIds` more than once, up to the number the
+  //   player owns, so two copies of one print can fill two pockets.
+  // ==========================================================================
+  const PD_TRAYS = 4;
+  const PD_DRAWER_PAGE = 36;
+
+  let pdDesk = null;              // { trays:[[key,..]x4], labels:[..] } — per player
+  let pdTidyUndo = null;          // one level: the arrangement Tidy replaced
+  let pdRoom = { q:'', rarity:'all', set:'all', sort:'name', onlyAvail:false,
+                 shown:PD_DRAWER_PAGE, open:true, hand:null, list:[] };
+  let pdDrag = null;              // the live pick-up
+  let pdSettling = null;          // where a card just landed (for the settle beat)
+  let pdSuppressClick = false;
+
+  function PDL(en, fr){ return uiLang === 'fr' ? fr : en; }
+
+  function pdSanitizeDesk(d){
+    const out = { trays: [[], [], [], []], labels: ['', '', '', ''] };
+    if(!d || typeof d !== 'object') return out;
+    const trays = Array.isArray(d.trays) ? d.trays : [];
+    for(let i = 0; i < PD_TRAYS; i++){
+      const src = Array.isArray(trays[i]) ? trays[i] : [];
+      out.trays[i] = src.filter(k => typeof k === 'string' && k).slice(0, 200);
+    }
+    const lb = Array.isArray(d.labels) ? d.labels : [];
+    for(let i = 0; i < PD_TRAYS; i++) out.labels[i] = typeof lb[i] === 'string' ? lb[i].slice(0, 16) : '';
+    return out;
+  }
+  function pdDeskData(){
+    if(!pdDesk) pdDesk = pdSanitizeDesk(null);
+    return pdDesk;
+  }
+
+  // ---- how many copies of a key live where ---------------------------------
+  function pdOwnedCount(key){
+    const e = collection[key];
+    const n = e ? (e.count | 0) : 0;
+    return n > 0 ? n : 0;
+  }
+  function pdBinderCount(key){
+    const b = customBinders[currentBinderId];
+    if(!b || !Array.isArray(b.cardIds)) return 0;
+    let n = 0;
+    for(let i = 0; i < b.cardIds.length; i++) if(b.cardIds[i] === key) n++;
+    return n;
+  }
+  function pdDeskCount(key){
+    const d = pdDeskData();
+    let n = 0;
+    for(let t = 0; t < d.trays.length; t++){
+      const tray = d.trays[t];
+      for(let i = 0; i < tray.length; i++) if(tray[i] === key) n++;
+    }
+    return n;
+  }
+  // Copies of `key` that are in neither the open album nor on the desk: the
+  // drawer's stock. Never negative — a save edited by hand cannot invent cards.
+  function pdFreeCopies(key){
+    return Math.max(0, pdOwnedCount(key) - pdBinderCount(key) - pdDeskCount(key));
+  }
+
+  // A key the player no longer owns (sold on the Exchange, or a save written by
+  // an older build) must not keep a tray occupied.
+  //
+  // The guard is the important part: an empty `collection` means the save has
+  // not loaded yet, not that the player owns nothing. Pruning then would delete
+  // the whole arrangement. Both reconcilers take the same guard.
+  function pdCollectionReady(){
+    for(const k in collection){ if(collection[k] && collection[k].card) return true; }
+    return false;
+  }
+  function pdReconcileDesk(){
+    const d = pdDeskData();
+    if(!pdCollectionReady()) return false;
+    let changed = false;
+    for(let t = 0; t < d.trays.length; t++){
+      const kept = d.trays[t].filter(k => !!collection[k]);
+      if(kept.length !== d.trays[t].length){ d.trays[t] = kept; changed = true; }
+    }
+    if(changed) saveProfile().catch(()=>{});
+    return changed;
+  }
+  // The album's side of the same rule: a pocket holding a card that is gone is
+  // a hole the player cannot explain, and the hero's card count would disagree
+  // with the wall. Removing it is not "losing" the card — ownership already
+  // ended elsewhere; this only clears the empty pocket it left behind.
+  function pdReconcileBinder(){
+    const b = customBinders[currentBinderId];
+    if(!b || !Array.isArray(b.cardIds)) return false;
+    if(!pdCollectionReady()) return false;
+    const kept = b.cardIds.filter(k => !!collection[k]);
+    if(kept.length === b.cardIds.length) return false;
+    b.cardIds = kept;
+    saveProfile().catch(()=>{});
+    return true;
+  }
+
+  // ---- the drawer's list ----------------------------------------------------
+  // Recency for the "recent" sort: the pull log is newest-first, so its index
+  // is a usable acquisition order without a new field in the save.
+  function pdRecencyMap(){
+    const map = {};
+    for(let i = 0; i < pullLog.length; i++){
+      const p = pullLog[i];
+      const k = collectionKeyFor(p.id, !!p.foil);
+      if(map[k] == null) map[k] = i;
+    }
+    return map;
+  }
+  function pdRank(c){
+    const i = RARITY_ORDER.indexOf(rarityKeyFor(c));
+    return i < 0 ? 0 : i;
+  }
+  function pdDrawerList(){
+    const q = String(pdRoom.q || '').trim().toLowerCase();
+    const rec = pdRecencyMap();
+    const out = [];
+    for(const key in collection){
+      const e = collection[key];
+      if(!e || !e.card) continue;
+      const owned = pdOwnedCount(key);
+      if(!owned) continue;
+      const free = pdFreeCopies(key);
+      if(pdRoom.onlyAvail && free <= 0) continue;
+      const c = e.card;
+      if(pdRoom.rarity !== 'all' && rarityKeyFor(c) !== pdRoom.rarity) continue;
+      if(pdRoom.set !== 'all' && cardSetGroup(c) !== pdRoom.set) continue;
+      if(q){
+        const hay = (String(c.name || '') + ' ' + String(expLabel(c.expansion) || '') + ' ' +
+                     String(c.collector_number || '')).toLowerCase();
+        if(hay.indexOf(q) < 0) continue;
+      }
+      out.push({ key, e, c, owned, free, rec: (rec[key] == null ? 1e9 : rec[key]) });
+    }
+    const sort = pdRoom.sort;
+    out.sort(function(a, b){
+      if(sort === 'rarity'){
+        const d = pdRank(b.c) - pdRank(a.c);
+        if(d) return d;
+      } else if(sort === 'recent'){
+        if(a.rec !== b.rec) return a.rec - b.rec;
+      } else if(sort === 'set'){
+        const d = String(expLabel(a.c.expansion) || '').localeCompare(String(expLabel(b.c.expansion) || ''));
+        if(d) return d;
+        const n = String(a.c.collector_number || '').localeCompare(String(b.c.collector_number || ''));
+        if(n) return n;
+      }
+      return String(a.c.name || '').localeCompare(String(b.c.name || ''));
+    });
+    return out;
+  }
+
+  function pdDrawerCardHtml(x){
+    const c = x.c;
+    const rk = rarityKeyFor(c);
+    const img = ownedDisplayImage(x.e, 'small') || c.image_small || c.image_large || '';
+    const stowed = x.free <= 0;
+    const cls = 'pd-dcard rk-' + rk + foilBadgeClass(x.e) + (stowed ? ' is-stowed' : '');
+    const note = stowed ? PDL('in this album', 'déjà au classeur') : '';
+    return '<div class="' + cls + '" role="button" tabindex="0" data-pd-key="' + esc(x.key) + '"'
+      + ' aria-label="' + esc(displayName(c.name) + (note ? ' — ' + note : '')) + '"'
+      + ' title="' + esc(displayName(c.name)) + '">'
+      + '<span class="pd-dcard-frame"><img loading="lazy" decoding="async" src="' + esc(img) + '" alt="">'
+      + '<span class="pd-dcard-rar" aria-hidden="true">' + esc(rarityAbbr(c)) + '</span></span>'
+      + (x.free > 1 ? '<span class="pd-dcard-n">×' + x.free + '</span>' : '')
+      + (stowed ? '<span class="pd-dcard-tag">' + PDL('IN ALBUM', 'AU CLASSEUR') + '</span>' : '')
+      + '</div>';
+  }
+
+  // Rarity and set chips. Both are built from what the player actually owns, so
+  // a chip never filters to nothing.
+  function renderDrawerFilters(){
+    const owned = [];
+    for(const key in collection){
+      const e = collection[key];
+      if(e && e.card) owned.push(e.card);
+    }
+    const rar = { all: owned.length };
+    owned.forEach(function(c){ const k = rarityKeyFor(c); rar[k] = (rar[k] || 0) + 1; });
+    const rarityRow = $('#pd-rarity-row');
+    if(rarityRow){
+      const order = ['all'].concat(RARITY_ORDER.filter(function(k){ return rar[k] > 0; }));
+      rarityRow.innerHTML = order.map(function(k){
+        return '<button type="button" class="pd-chip' + (pdRoom.rarity === k ? ' on' : '') + '" data-pd-r="' + k + '">'
+          + (k === 'all' ? PDL('All', 'Toutes') : esc(rareShortLabel(k, uiLang === 'fr'))) + ' · ' + (rar[k] || 0) + '</button>';
+      }).join('');
+    }
+    const setRow = $('#pd-set-row');
+    if(setRow){
+      const counts = { all: owned.length, main: 0, bonus: 0, commander: 0, extras: 0 };
+      owned.forEach(function(c){ const g = cardSetGroup(c); counts[g] = (counts[g] || 0) + 1; });
+      const order = ['all', 'main', 'bonus', 'commander', 'extras'].filter(function(k){ return k === 'all' || counts[k] > 0; });
+      setRow.innerHTML = order.map(function(k){
+        const label = k === 'all' ? PDL('All sets', 'Tous les sets') : setLabelFor(k);
+        return '<button type="button" class="pd-chip' + (pdRoom.set === k ? ' on' : '') + '" data-pd-s="' + k + '">'
+          + esc(label) + ' · ' + (counts[k] || 0) + '</button>';
+      }).join('');
+    }
+    const only = $('#pd-only-avail');
+    if(only) only.checked = !!pdRoom.onlyAvail;
+  }
+
+  function renderDrawer(reset){
+    const body = $('#pd-drawer-body');
+    if(!body) return;
+    const list = pdDrawerList();
+    pdRoom.list = list;
+    if(reset !== false) pdRoom.shown = PD_DRAWER_PAGE;
+    const slice = list.slice(0, pdRoom.shown);
+    body.innerHTML = slice.map(pdDrawerCardHtml).join('');
+    body.scrollTop = (reset === false) ? body.scrollTop : 0;
+    const empty = $('#pd-drawer-empty');
+    if(empty){
+      empty.hidden = list.length > 0;
+      empty.textContent = !Object.keys(collection).length
+        ? PDL('Nothing in here yet — open a booster and the drawer fills up.',
+              'Rien ici pour le moment — ouvrez un booster, le tiroir se remplira.')
+        : (pdRoom.onlyAvail
+            ? PDL('Every card you own is already in this album.', 'Toutes vos cartes sont déjà dans ce classeur.')
+            : PDL('No card matches that search.', 'Aucune carte ne correspond.'));
+    }
+    renderDrawerFilters();
+    pdSyncDrawerFigs();
+  }
+  function pdDrawerMore(){
+    const body = $('#pd-drawer-body');
+    if(!body) return;
+    const list = pdRoom.list || [];
+    if(pdRoom.shown >= list.length) return;
+    const from = pdRoom.shown;
+    const to = Math.min(list.length, from + PD_DRAWER_PAGE);
+    body.insertAdjacentHTML('beforeend', list.slice(from, to).map(pdDrawerCardHtml).join(''));
+    pdRoom.shown = to;
+  }
+  // "1,204 cards · 986 in the drawer" — two numbers that always agree with the
+  // wall, because both are counted from the same lists.
+  function pdSyncDrawerFigs(){
+    const fig = $('#pd-drawer-fig');
+    if(!fig) return;
+    let inDrawer = 0, owned = 0, keys = 0;
+    for(const key in collection){
+      const e = collection[key];
+      if(!e || !e.card) continue;
+      const n = pdOwnedCount(key);
+      if(!n) continue;
+      keys++;
+      owned += n;
+      inDrawer += pdFreeCopies(key);
+    }
+    fig.textContent = inDrawer.toLocaleString(uiLang === 'fr' ? 'fr-FR' : 'en-GB');
+    fig.title = PDL(inDrawer + ' of ' + owned + ' cards are in the drawer',
+                    inDrawer + ' cartes sur ' + owned + ' sont dans le tiroir');
+    const sortBtn = $('#pd-sort-btn');
+    if(sortBtn){
+      sortBtn.textContent = ({ name: PDL('Name', 'Nom'), rarity: PDL('Rarity', 'Rareté'),
+                               set: PDL('Set', 'Set'), recent: PDL('Recent', 'Récent') })[pdRoom.sort] || 'Name';
+    }
+    const drawer = $('#pd-drawer');
+    if(drawer) drawer.classList.toggle('is-open', !!pdRoom.open);
+    const pull = $('#pd-pull');
+    if(pull) pull.setAttribute('aria-expanded', pdRoom.open ? 'true' : 'false');
+    const cta = $('#bd-edit-btn');
+    if(cta){
+      // One short word: at 390px the dock has a page nav to fit as well.
+      cta.textContent = PDL('Drawer', 'Tiroir');
+      cta.classList.toggle('is-open', !!pdRoom.open);
+      cta.setAttribute('aria-expanded', pdRoom.open ? 'true' : 'false');
+      cta.title = pdRoom.open
+        ? PDL('Drawer open — tap to close', 'Tiroir ouvert — touchez pour fermer')
+        : PDL('Pull the drawer open', "Tirez le tiroir pour l'ouvrir");
+    }
+    const deskFig = $('#pd-desk-fig');
+    if(deskFig){
+      let n = 0;
+      pdDeskData().trays.forEach(function(t){ n += t.length; });
+      deskFig.textContent = n ? String(n) : '';
+    }
+  }
+
+  // ---- the desk ------------------------------------------------------------
+  function pdTrayCardHtml(key, tray, ti){
+    const e = collection[key];
+    if(!e || !e.card) return '';
+    const c = e.card;
+    const rk = rarityKeyFor(c);
+    const img = ownedDisplayImage(e, 'small') || c.image_small || c.image_large || '';
+    return '<div class="pd-tcard rk-' + rk + foilBadgeClass(e) + '" role="button" tabindex="0"'
+      + ' data-pd-key="' + esc(key) + '" data-pd-tray="' + tray + '" data-pd-ti="' + ti + '"'
+      + ' aria-label="' + esc(displayName(c.name)) + '" title="' + esc(displayName(c.name)) + '">'
+      + '<img loading="lazy" decoding="async" src="' + esc(img) + '" alt="">'
+      + '</div>';
+  }
+  function renderDesk(){
+    const host = $('#pd-trays');
+    if(!host) return;
+    const d = pdDeskData();
+    host.innerHTML = d.trays.map(function(cards, i){
+      const label = d.labels[i];
+      const cardsHtml = cards.map(function(k, ti){ return pdTrayCardHtml(k, i, ti); }).join('');
+      return '<div class="pd-tray' + (cards.length ? ' has-cards' : '') + '" data-pd-tray="' + i + '">'
+        + '<div class="pd-tray-head">'
+        +   '<button type="button" class="pd-tray-tag' + (label ? ' is-named' : '') + '"'
+        +     ' data-pd-tray-label="' + i + '" title="' + PDL('Name this tray', 'Nommer ce bac') + '">'
+        +     (label ? esc(label) : PDL('Label', 'Étiquette')) + '</button>'
+        +   (cards.length ? '<button type="button" class="pd-tray-clear" data-pd-tray-clear="' + i + '"'
+              + ' title="' + PDL('Return these to the drawer', 'Remettre dans le tiroir') + '"'
+              + ' aria-label="' + PDL('Return these to the drawer', 'Remettre dans le tiroir') + '">↩</button>' : '')
+        + '</div>'
+        + '<div class="pd-tray-cards">' + cardsHtml
+        +   (cards.length ? '' : '<span class="pd-tray-hint">' + PDL('drop a card', 'déposez une carte') + '</span>')
+        + '</div>'
+        + '</div>';
+    }).join('');
+    pdSyncDrawerFigs();
+  }
+
+  // ---- one pick-up-and-place system for the whole room ---------------------
+  // Pointer events, one source of truth. Mouse: any move past 8px lifts the
+  // card. Touch: a 220ms hold lifts it, so a swipe still scrolls the drawer.
+  // Every drop resolves through pdCommit(), which is the only writer.
+  function pdInfoFor(el){
+    if(el.classList.contains('bd-slot')){
+      const id = el.dataset.id;
+      if(!id) return null;
+      return { key:id, area:'binder', slot: Number(el.dataset.slot) };
+    }
+    const key = el.dataset.pdKey;
+    if(!key) return null;
+    if(el.classList.contains('pd-tcard'))
+      return { key:key, area:'desk', tray: Number(el.dataset.pdTray), ti: Number(el.dataset.pdTi) };
+    return { key:key, area:'drawer' };
+  }
+  function pdDropTargetAt(x, y){
+    const hit = document.elementFromPoint(x, y);
+    if(!hit || !hit.closest) return null;
+    const slot = hit.closest('.bd-slot');
+    if(slot) return { kind:'binder', slot: Number(slot.dataset.slot), el: slot };
+    const tray = hit.closest('[data-pd-tray]');
+    if(tray) return { kind:'desk', tray: Number(tray.dataset.pdTray), el: tray };
+    const dr = hit.closest('#pd-drawer');
+    if(dr) return { kind:'drawer', el: dr };
+    return null;
+  }
+  function pdCanDrop(info, t){
+    if(!info || !t) return false;
+    if(info.area === 'binder'){
+      if(t.kind === 'binder') return t.slot !== info.slot;
+      return true;                                   // to the desk, or home
+    }
+    if(info.area === 'desk'){
+      if(t.kind === 'desk' && t.tray === info.tray) return true;
+      return true;                                   // a relocation needs no free copy
+    }
+    if(info.area === 'drawer') return pdFreeCopies(info.key) > 0 && t.kind !== 'drawer';
+    return false;
+  }
+  function pdMarkOver(t){
+    $$('.is-pd-over').forEach(function(el){ el.classList.remove('is-pd-over'); });
+    if(t && t.el && pdDrag && pdCanDrop(pdDrag.info, t)) t.el.classList.add('is-pd-over');
+  }
+  function pdGo(){
+    if(!pdDrag || pdDrag.active) return;
+    pdDrag.active = true;
+    clearTimeout(pdDrag.timer);
+    pdDrag.el.classList.add('is-lifted');
+    document.body.classList.add('pd-dragging');
+    const g = document.createElement('div');
+    g.className = 'pd-ghost';
+    const img = pdDrag.el.querySelector('img');
+    if(img) g.appendChild(img.cloneNode(true));
+    g.style.width = pdDrag.w + 'px';
+    document.body.appendChild(g);
+    pdDrag.ghost = g;
+    try{ sfxPick(); }catch(_){}
+    vibrate(8);
+  }
+  function pdEndDrag(commit, x, y){
+    if(!pdDrag) return;
+    const d = pdDrag;
+    pdDrag = null;
+    clearTimeout(d.timer);
+    if(d.ghost) d.ghost.remove();
+    if(d.el) d.el.classList.remove('is-lifted');
+    document.querySelectorAll('.is-pd-over').forEach(function(el){ el.classList.remove('is-pd-over'); });
+    document.body.classList.remove('pd-dragging');
+    if(!d.active) return;
+    pdSuppressClick = true;
+    setTimeout(function(){ pdSuppressClick = false; }, 80);
+    if(!commit) return;
+    const t = pdDropTargetAt(x, y);
+    if(pdCanDrop(d.info, t)) pdCommit(d.info, t);
+  }
+
+  // The only writer. Takes the card out of its list, puts it in the target's
+  // list, saves once, and paints once.
+  function pdCommit(info, t){
+    const b = customBinders[currentBinderId];
+    if(!b || !info || !t) return false;
+
+    // 1 — lift it out of wherever it was
+    if(info.area === 'binder'){
+      const i = (b.cardIds[info.slot] === info.key) ? info.slot : b.cardIds.indexOf(info.key);
+      if(i < 0) return false;
+      b.cardIds.splice(i, 1);
+    } else if(info.area === 'desk'){
+      const d = pdDeskData();
+      const tray = d.trays[info.tray] || [];
+      const j = (tray[info.ti] === info.key) ? info.ti : tray.indexOf(info.key);
+      if(j >= 0) tray.splice(j, 1);
+    }
+
+    // 2 — set it down
+    if(t.kind === 'binder'){
+      const at = Math.max(0, Math.min(t.slot, b.cardIds.length));
+      b.cardIds.splice(at, 0, info.key);
+      pdSettling = { area:'binder', slot:at };
+    } else if(t.kind === 'desk'){
+      const d = pdDeskData();
+      d.trays[t.tray] = d.trays[t.tray] || [];
+      d.trays[t.tray].push(info.key);
+      pdSettling = { area:'desk', tray:t.tray, key:info.key };
+    } else {
+      pdSettling = { area:'drawer', key:info.key };
+    }
+
+    saveProfile().catch(function(){});
+    renderBinderDetail();
+    renderDesk();
+    renderDrawer(false);
+    vibrate(t.kind === 'binder' ? 12 : 8);
+    try{ t.kind === 'binder' ? sfxSleeve() : sfxDrop(); }catch(_){}
+    pdSettlePaint();
+    return true;
+  }
+
+  // A card that has just landed gets a short settle: a small drop and a squash.
+  function pdSettlePaint(){
+    if(!pdSettling) return;
+    const s = pdSettling;
+    pdSettling = null;
+    let el = null;
+    if(s.area === 'binder'){
+      el = document.querySelector('#bd-grid .bd-slot[data-slot="' + s.slot + '"], #bd-grid-b .bd-slot[data-slot="' + s.slot + '"]');
+    } else if(s.area === 'desk'){
+      el = document.querySelector('.pd-tray[data-pd-tray="' + s.tray + '"] .pd-tcard[data-pd-key="' + (window.CSS && CSS.escape ? CSS.escape(s.key) : s.key) + '"]');
+      if(!el) el = document.querySelector('.pd-tray[data-pd-tray="' + s.tray + '"]');
+    } else {
+      el = document.querySelector('.pd-dcard[data-pd-key="' + (window.CSS && CSS.escape ? CSS.escape(s.key) : s.key) + '"]');
+    }
+    if(!el) return;
+    el.classList.remove('pd-land');
+    void el.offsetWidth;
+    el.classList.add('pd-land');
+    setTimeout(function(){ el.classList.remove('pd-land'); }, 460);
+  }
+
+  // ---- the card in your hand (tap-to-place, works with a mouse too) --------
+  function pdSetHand(info){
+    pdRoom.hand = info || null;
+    const chip = $('#pd-hand');
+    if(!info){ if(chip) chip.hidden = true; $$('.is-inhand').forEach(function(el){ el.classList.remove('is-inhand'); }); return; }
+    // On a phone the drawer is at the bottom of a long screen and the album at
+    // the top. Picking a card out of storage should bring the place you are
+    // taking it to into view, or the fallback becomes a 700px scroll with a
+    // card in your hand.
+    if(info.area === 'drawer' && window.matchMedia('(max-width:1099px)').matches){
+      const book = $('#bd-book');
+      if(book){
+        const r = book.getBoundingClientRect();
+        if(r.top < 60 || r.top > window.innerHeight * 0.55){
+          setTimeout(function(){
+            try{ book.scrollIntoView({ block:'start', behavior:'smooth' }); }catch(_){ book.scrollIntoView(); }
+          }, 40);
+        }
+      }
+    }
+    const e = collection[info.key];
+    const c = e && e.card;
+    const art = $('#pd-hand-art');
+    if(art) art.src = (ownedDisplayImage(e, 'small') || (c && (c.image_small || c.image_large)) || '');
+    const txt = $('#pd-hand-txt');
+    if(txt) txt.textContent = (c ? displayName(c.name) + ' · ' : '') +
+      PDL('tap a tray or an empty pocket', 'touchez un bac ou une poche vide');
+    if(chip) chip.hidden = false;
+    $$('.is-inhand').forEach(function(el){ el.classList.remove('is-inhand'); });
+    const sel = info.area === 'binder'
+      ? '.bd-slot[data-slot="' + info.slot + '"]'
+      : (info.area === 'desk'
+          ? '.pd-tcard[data-pd-tray="' + info.tray + '"][data-pd-ti="' + info.ti + '"]'
+          : '.pd-dcard[data-pd-key="' + (window.CSS && CSS.escape ? CSS.escape(info.key) : info.key) + '"]');
+    const el = document.querySelector(sel);
+    if(el) el.classList.add('is-inhand');
+  }
+  function pdPlaceHand(t){
+    const h = pdRoom.hand;
+    if(!h) return false;
+    if(!pdCanDrop(h, t)){
+      if(t && t.kind === 'drawer' && h.area !== 'drawer'){ pdCommit(h, t); pdSetHand(null); return true; }
+      try{ sfxNo(); }catch(_){}
+      toast(h.area === 'drawer'
+        ? PDL('That card is already in this album', 'Cette carte est déjà dans ce classeur')
+        : PDL('It is already there', 'Elle y est déjà'));
+      return false;
+    }
+    const ok = pdCommit(h, t);
+    if(ok) pdSetHand(null);
+    return ok;
+  }
+
+  // ---- wiring: pointer, clicks, keys --------------------------------------
+  const pdRoomEl = $('#pd-room');
+  if(pdRoomEl){
+    pdRoomEl.addEventListener('pointerdown', function(e){
+      if(bdRemoveMode) return;
+      if(e.pointerType === 'mouse' && e.button !== 0) return;
+      const el = e.target.closest('.pd-dcard, .pd-tcard, .bd-slot.has-card');
+      if(!el) return;
+      if(el.closest('[data-pd-tray-label]')) return;
+      const info = pdInfoFor(el);
+      if(!info) return;
+      if(info.area === 'drawer' && pdFreeCopies(info.key) <= 0) return;   // stowed
+      const r = el.getBoundingClientRect();
+      pdDrag = { el: el, info: info, x0: e.clientX, y0: e.clientY,
+                 w: r.width, h: r.height, active:false, ghost:null, timer:null };
+      if(e.pointerType !== 'mouse'){
+        pdDrag.timer = setTimeout(function(){ if(pdDrag) pdGo(); }, 220);
+      }
+    });
+    window.addEventListener('pointermove', function(e){
+      if(!pdDrag) return;
+      const dx = e.clientX - pdDrag.x0, dy = e.clientY - pdDrag.y0;
+      if(!pdDrag.active){
+        if(Math.abs(dx) > 8 || Math.abs(dy) > 8){
+          if(e.pointerType === 'mouse') pdGo();
+          else { clearTimeout(pdDrag.timer); pdDrag = null; }   // it was a swipe
+        }
+        return;
+      }
+      if(e.cancelable) e.preventDefault();
+      pdDrag.ghost.style.transform = 'translate3d(' + (e.clientX - pdDrag.w / 2) + 'px,'
+        + (e.clientY - pdDrag.h / 2) + 'px,0) rotate(-3deg)';
+      pdMarkOver(pdDropTargetAt(e.clientX, e.clientY));
+    }, { passive:false });
+    window.addEventListener('pointerup', function(e){ pdEndDrag(true, e.clientX, e.clientY); });
+    window.addEventListener('pointercancel', function(){ pdEndDrag(false); });
+  }
+
+  // Keyboard: Enter/Space on a card picks it up, and on a target places it.
+  // This is the same model as tap-to-place, so nothing is mouse-only.
+  if(pdRoomEl){
+    pdRoomEl.addEventListener('keydown', function(e){
+      if(e.key !== 'Enter' && e.key !== ' ') return;
+      const el = e.target.closest('.pd-dcard, .pd-tcard, .bd-slot');
+      if(!el) return;
+      e.preventDefault();
+      el.click();
+    });
+  }
+
+  if(pdRoomEl){
+    pdRoomEl.addEventListener('click', function(e){
+      if(pdSuppressClick){ e.preventDefault(); return; }
+
+      // tray label / clear come first: both live inside a tray
+      const tag = e.target.closest('[data-pd-tray-label]');
+      if(tag){ pdRenameTray(Number(tag.dataset.pdTrayLabel)); return; }
+      const clr = e.target.closest('[data-pd-tray-clear]');
+      if(clr){ pdClearTray(Number(clr.dataset.pdTrayClear)); return; }
+
+      const dcard = e.target.closest('.pd-dcard');
+      if(dcard){
+        const info = pdInfoFor(dcard);
+        if(!info) return;
+        if(pdRoom.hand && pdRoom.hand.key === info.key && pdRoom.hand.area === 'drawer'){ pdSetHand(null); return; }
+        if(pdFreeCopies(info.key) <= 0){
+          toast(PDL('Every copy you own is already in this album', 'Toutes vos copies sont déjà au classeur'));
+          return;
+        }
+        pdSetHand(pdRoom.hand ? null : info);
+        return;
+      }
+      const tcard = e.target.closest('.pd-tcard');
+      if(tcard){
+        const info = pdInfoFor(tcard);
+        if(pdRoom.hand){ pdPlaceHand({ kind:'desk', tray: info.tray, el: tcard.closest('[data-pd-tray]') }); return; }
+        pdSetHand(info);
+        return;
+      }
+      const slot = e.target.closest('.bd-slot');
+      if(slot){
+        const idx = Number(slot.dataset.slot);
+        const id = slot.dataset.id;
+        if(pdRoom.hand){ pdPlaceHand({ kind:'binder', slot: idx, el: slot }); return; }
+        if(!id){ openPicker(); return; }                 // empty pocket → the list
+        if(bdRemoveMode){ pdRemoveAt(idx, id); return; }
+        const own = collection[id];
+        if(own && own.card) openDetail(own.card, own.foilCount > 0, own.card.rarity, own);
+        return;
+      }
+      const tray = e.target.closest('[data-pd-tray]');
+      if(tray){
+        if(pdRoom.hand){ pdPlaceHand({ kind:'desk', tray: Number(tray.dataset.pdTray), el: tray }); return; }
+        if(tray.classList.contains('is-pd-over')) return;
+        return;
+      }
+      const drawer = e.target.closest('#pd-drawer');
+      if(drawer && pdRoom.hand){ pdPlaceHand({ kind:'drawer', el: drawer }); return; }
+    });
+  }
+
+  // Removing from a pocket by index, not by key: with two copies of one print in
+  // the album, "the first one with this id" is not necessarily the pocket tapped.
+  function pdRemoveAt(idx, id){
+    const b = customBinders[currentBinderId];
+    if(!b) return;
+    const at = (b.cardIds[idx] === id) ? idx : b.cardIds.indexOf(id);
+    if(at < 0) return;
+    const card = cardForId(b.cardIds[at]);
+    b.cardIds.splice(at, 1);
+    saveProfile().catch(function(){});
+    renderBinderDetail();
+    renderDesk();
+    renderDrawer(false);
+    renderBindersList();
+    toast(PDL('Back in the drawer · ', 'De retour au tiroir · ') + ((card && card.name) || ''));
+    vibrate(8);
+    try{ sfxDrop(); }catch(_){}
+  }
+  // The old removal path (kept for the menu's "remove" mode).
+  function removeCardFromBinder(id){
+    const b = customBinders[currentBinderId];
+    if(!b) return;
+    const i = b.cardIds.indexOf(id);
+    if(i < 0) return;
+    pdRemoveAt(i, id);
+  }
+
+  function pdRenameTray(i){
+    const d = pdDeskData();
+    const host = document.querySelector('[data-pd-tray-label="' + i + '"]');
+    if(!host || host.tagName === 'INPUT') return;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.maxLength = 16;
+    input.className = 'pd-tray-input';
+    input.value = d.labels[i] || '';
+    input.placeholder = PDL('Set / rarity / anything', 'Set / rareté / autre');
+    input.setAttribute('aria-label', PDL('Tray name', 'Nom du bac'));
+    host.replaceWith(input);
+    input.focus();
+    if(input.setSelectionRange) input.setSelectionRange(0, input.value.length);
+    let done = false;
+    function finish(ok){
+      if(done) return;
+      done = true;
+      if(ok){
+        const v = String(input.value || '').replace(/\s+/g, ' ').trim().slice(0, 16);
+        if(v !== d.labels[i]){ d.labels[i] = v; saveProfile().catch(function(){}); }
+      }
+      renderDesk();
+    }
+    input.addEventListener('keydown', function(ev){
+      if(ev.key === 'Enter'){ ev.preventDefault(); finish(true); }
+      else if(ev.key === 'Escape'){ ev.preventDefault(); finish(false); }
+    });
+    input.addEventListener('blur', function(){ finish(true); });
+  }
+  function pdClearTray(i){
+    const d = pdDeskData();
+    if(!d.trays[i] || !d.trays[i].length) return;
+    const n = d.trays[i].length;
+    d.trays[i] = [];
+    saveProfile().catch(function(){});
+    renderDesk(); renderDrawer(false);
+    toast(PDL(n + (n === 1 ? ' card back in the drawer' : ' cards back in the drawer'),
+              n + (n === 1 ? ' carte au tiroir' : ' cartes au tiroir')));
+  }
+
+  // ---- tidy: opt-in only, never automatic, and undoable --------------------
+  function pdTidy(mode){
+    const d = pdDeskData();
+    const all = [];
+    d.trays.forEach(function(t){ t.forEach(function(k){ all.push(k); }); });
+    if(!all.length){
+      toast(PDL('The desk is empty', 'Le bureau est vide'));
+      return;
+    }
+    if(mode === 'undo'){
+      if(!pdTidyUndo){ toast(PDL('Nothing to undo', 'Rien à annuler')); return; }
+      pdDesk.trays = pdTidyUndo.trays.map(function(t){ return t.slice(); });
+      pdDesk.labels = pdTidyUndo.labels.slice();
+      pdTidyUndo = null;
+      saveProfile().catch(function(){});
+      renderDesk(); renderDrawer(false);
+      toast(PDL('Arrangement restored', 'Disposition restaurée'));
+      return;
+    }
+    pdTidyUndo = { trays: d.trays.map(function(t){ return t.slice(); }), labels: d.labels.slice() };
+
+    const groups = [];
+    if(mode === 'set'){
+      const by = {};
+      all.forEach(function(k){
+        const c = cardForId(k); if(!c) return;
+        const key = expLabel(c.expansion) || '—';
+        (by[key] = by[key] || []).push(k);
+      });
+      Object.keys(by).sort().forEach(function(g){ groups.push({ label: g, cards: by[g] }); });
+    } else if(mode === 'rarity'){
+      all.sort(function(a, b){ return pdRank(cardForId(b) || {}) - pdRank(cardForId(a) || {}); });
+      const chunk = Math.ceil(all.length / PD_TRAYS);
+      for(let i = 0; i < PD_TRAYS && i * chunk < all.length; i++){
+        groups.push({ label: PDL('Tray ', 'Bac ') + (i + 1), cards: all.slice(i * chunk, (i + 1) * chunk) });
+      }
+    } else {
+      all.sort(function(a, b){
+        const ca = cardForId(a) || {}, cb = cardForId(b) || {};
+        return String(ca.name || '').localeCompare(String(cb.name || ''));
+      });
+      const cuts = [['A–F', 0], ['G–M', 1], ['N–S', 2], ['T–Z', 3]];
+      cuts.forEach(function(pair){
+        const re = pair[1] === 0 ? /^[a-f]/i : pair[1] === 1 ? /^[g-m]/i : pair[1] === 2 ? /^[n-s]/i : /^[t-z]/i;
+        groups.push({ label: pair[0], cards: all.filter(function(k){
+          const c = cardForId(k); const n = String((c && c.name) || '').toLowerCase();
+          return re.test(n);
+        }) });
+      });
+      // anything that starts with a digit or a symbol lands in the last tray
+      const placed = {};
+      groups.forEach(function(g){ g.cards.forEach(function(k){ placed[k] = 1; }); });
+      const rest = all.filter(function(k){ return !placed[k]; });
+      if(rest.length) groups[groups.length - 1].cards = groups[groups.length - 1].cards.concat(rest);
+    }
+
+    // More groups than trays: the last tray takes the overflow, never a card.
+    const trays = [[], [], [], []];
+    groups.forEach(function(g, i){
+      const at = Math.min(i, PD_TRAYS - 1);
+      trays[at] = trays[at].concat(g.cards);
+      if(i < PD_TRAYS && !d.labels[i]) d.labels[i] = g.label;
+    });
+    d.trays = trays;
+    saveProfile().catch(function(){});
+    renderDesk(); renderDrawer(false);
+    toast(PDL('Tidied — Undo is in the Tidy menu', 'Rangé — Annuler est dans le menu Ranger'));
+  }
+
+  // ---- dev hook: the room's state, readable and seedable -------------------
+  // The room renders from `collection` + `customBinders` + the desk, all of
+  // which live in this closure. A probe cannot build a rectangle without a
+  // precondition, so it gets one here, behind the same ?dev=1 flag as the rest.
+  if(document.body.classList.contains('dev-mode')){
+    window.__pdRoom = {
+      seed: function(n, opts){
+        opts = opts || {};
+        const pool = allCardsFlat.filter(function(c){ return c && c.id && c.image_small; }).slice(0, n || 24);
+        pool.forEach(function(c, i){
+          const key = collectionKeyFor(c.id, false);
+          if(!collection[key]){
+            collection[key] = { count:0, foilCount:0, card:c, langBreakdown:{}, langImages:{},
+                                finishBreakdown:{}, variantCounts:{} };
+          }
+          collection[key].count = (opts.dupes && (i % 4 === 0)) ? 3 : 1;
+        });
+        const id = 'b_room_probe';
+        customBinders[id] = customBinders[id] || { name:'Probe album', cardIds:[], isPublic:false };
+        customBinders[id].cardIds = [];
+        const fill = Math.min(opts.fill || 0, pool.length);
+        for(let i = 0; i < fill; i++) customBinders[id].cardIds.push(collectionKeyFor(pool[i].id, false));
+        if(!pdDesk) pdDesk = pdSanitizeDesk(null);
+        pdDesk.trays = [[], [], [], []];
+        pdDesk.labels = ['', '', '', ''];
+        (opts.desk || 0) && pool.slice(fill, fill + opts.desk).forEach(function(c, i){
+          pdDesk.trays[i % PD_TRAYS].push(collectionKeyFor(c.id, false));
+        });
+        renderBinderDetail();
+        renderDrawer(true);
+        renderDesk();
+        return { binder:id, cards:Object.keys(collection).length, pool:pool.length };
+      },
+      open: function(id){
+        openBinderDetail(id || Object.keys(customBinders)[0]);
+        return true;
+      },
+      read: function(){
+        const b = customBinders[currentBinderId] || { cardIds:[] };
+        let inDrawer = 0, owned = 0;
+        for(const k in collection){ if(!collection[k] || !collection[k].card) continue; owned += pdOwnedCount(k); inDrawer += pdFreeCopies(k); }
+        return { binder: b.cardIds.slice(), trays: pdDeskData().trays.map(function(t){ return t.slice(); }),
+                 labels: pdDeskData().labels.slice(), owned: owned, inDrawer: inDrawer,
+                 hand: pdRoom.hand ? { key: pdRoom.hand.key, area: pdRoom.hand.area } : null,
+                 drawerCards: document.querySelectorAll('#pd-drawer-body .pd-dcard').length,
+                 trayCards: document.querySelectorAll('#pd-trays .pd-tcard').length,
+                 slots: document.querySelectorAll('#binder-detail-overlay .bd-slot').length };
+      },
+      // The same move the pointer makes, without a pointer: proves the writer.
+      move: function(key, to){
+        const info = (function(){
+          const b = customBinders[currentBinderId];
+          const i = b.cardIds.indexOf(key);
+          if(i >= 0) return { key:key, area:'binder', slot:i };
+          const d = pdDeskData();
+          for(let t = 0; t < d.trays.length; t++){
+            const j = d.trays[t].indexOf(key);
+            if(j >= 0) return { key:key, area:'desk', tray:t, ti:j };
+          }
+          return { key:key, area:'drawer' };
+        })();
+        const t = (to && to.kind) ? to : null;
+        if(!t || !pdCanDrop(info, t)) return { ok:false, info:info, canDrop:false };
+        pdCommit(info, t);
+        return { ok:true, info:info };
+      },
+      hand: function(key){ pdSetHand(key ? { key:key, area:'drawer' } : null); return !!pdRoom.hand; },
+      place: function(slot){ return pdPlaceHand({ kind:'binder', slot:slot }); }
+    };
+  }
+
+  function sfxPick(){ if(!soundEnabled) return; tone(720, 0, 0.05, 'sine', 0.026); }
+  function sfxDrop(){ if(!soundEnabled) return; tone(300, 0, 0.055, 'triangle', 0.034); tone(180, 0.02, 0.09, 'sine', 0.024); }
+  function sfxSleeve(){ if(!soundEnabled) return; tone(240, 0, 0.05, 'triangle', 0.03); tone(640, 0.035, 0.09, 'sine', 0.019); }
+  function sfxNo(){ if(!soundEnabled) return; tone(150, 0, 0.08, 'sine', 0.02); }
+  function sfxPage(){ if(!soundEnabled) return; tone(420, 0, 0.04, 'sawtooth', 0.011); tone(210, 0.03, 0.1, 'sawtooth', 0.013); }
+
+  // ---- opening the room --------------------------------------------------
+  // Called from openBinderDetail(). Everything on this screen reads from the
+  // same save the rest of the app writes, so there is no second store to keep
+  // in sync.
+  function pdOpenRoom(){
+    if(!pdDesk) pdDesk = pdSanitizeDesk(null);
+    pdReconcileDesk();
+    if(pdReconcileBinder()) renderBinderDetail();
+    pdRoom.shown = PD_DRAWER_PAGE;
+    pdRoom.hand = null;
+    pdSetHand(null);
+    const q = $('#pd-q');
+    if(q) q.value = pdRoom.q = '';
+    if(!$('#pd-drawer').classList.contains('is-open')){
+      pdRoom.open = window.matchMedia('(min-width:900px)').matches;
+    }
+    renderDrawer(true);
+    renderDesk();
+    const tidy = $('#pd-tidy-menu'); if(tidy) tidy.hidden = true;
+  }
+  function pdPullDrawer(force){
+    pdRoom.open = (force == null) ? !pdRoom.open : !!force;
+    const drawer = $('#pd-drawer');
+    if(drawer) drawer.classList.toggle('is-open', pdRoom.open);
+    const pull = $('#pd-pull');
+    if(pull) pull.setAttribute('aria-expanded', pdRoom.open ? 'true' : 'false');
+    if(pdRoom.open){
+      renderDrawer(true);
+      try{ sfxPage(); }catch(_){}
+      // On a phone the drawer is at the bottom of a long screen: bring it up.
+      if(!window.matchMedia('(min-width:900px)').matches && drawer){
+        setTimeout(function(){ try{ drawer.scrollIntoView({ block:'nearest', behavior:'smooth' }); }catch(_){} }, 60);
+      }
+    }
+  }
+
+  if($('#pd-pull')) $('#pd-pull').addEventListener('click', function(){ pdPullDrawer(); });
+  if($('#pd-q')) $('#pd-q').addEventListener('input', function(){
+    pdRoom.q = this.value;
+    renderDrawer(true);
+  });
+  if($('#pd-filters-btn')) $('#pd-filters-btn').addEventListener('click', function(){
+    const box = $('#pd-filters');
+    const on = box.hidden;
+    box.hidden = !on;
+    this.setAttribute('aria-expanded', on ? 'true' : 'false');
+    this.classList.toggle('is-on', on);
+  });
+  if($('#pd-sort-btn')) $('#pd-sort-btn').addEventListener('click', function(){
+    const order = ['name', 'rarity', 'set', 'recent'];
+    pdRoom.sort = order[(order.indexOf(pdRoom.sort) + 1) % order.length];
+    renderDrawer(true);
+  });
+  if($('#pd-only-avail')) $('#pd-only-avail').addEventListener('change', function(){
+    pdRoom.onlyAvail = !!this.checked;
+    renderDrawer(true);
+  });
+  if($('#pd-rarity-row')) $('#pd-rarity-row').addEventListener('click', function(e){
+    const b = e.target.closest('[data-pd-r]');
+    if(!b) return;
+    pdRoom.rarity = b.dataset.pdR;
+    renderDrawer(true);
+  });
+  if($('#pd-set-row')) $('#pd-set-row').addEventListener('click', function(e){
+    const b = e.target.closest('[data-pd-s]');
+    if(!b) return;
+    pdRoom.set = b.dataset.pdS;
+    renderDrawer(true);
+  });
+  if($('#pd-drawer-body')) $('#pd-drawer-body').addEventListener('scroll', function(){
+    if(this.scrollTop + this.clientHeight > this.scrollHeight - 260) pdDrawerMore();
+  }, { passive:true });
+  if($('#pd-tidy-btn')) $('#pd-tidy-btn').addEventListener('click', function(){
+    const m = $('#pd-tidy-menu');
+    m.hidden = !m.hidden;
+    this.setAttribute('aria-expanded', m.hidden ? 'false' : 'true');
+  });
+  if($('#pd-tidy-menu')) $('#pd-tidy-menu').addEventListener('click', function(e){
+    const b = e.target.closest('[data-tidy]');
+    if(!b) return;
+    pdTidy(b.dataset.tidy);
+    $('#pd-tidy-menu').hidden = true;
+    $('#pd-tidy-btn').setAttribute('aria-expanded', 'false');
+  });
+  if($('#pd-hand-x')) $('#pd-hand-x').addEventListener('click', function(){ pdSetHand(null); });
+  // Escape drops whatever is in hand — a card must never be stuck.
+  window.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && pdRoom.hand) pdSetHand(null);
+  });
 
   // ---- Share a binder as a PNG ---------------------------------------
   // The point of a showcase is that it leaves the app. Everything is drawn on a
@@ -21198,7 +22068,15 @@ function classifyTlaMainSet(cards){
     toast(uiLang==='fr' ? 'Classeur supprimé.' : 'Binder deleted.');
   });
 
-  $('#bd-edit-btn').addEventListener('click', ()=> openPicker());
+  // The album's action is now the drawer: the physical way in. The old list
+  // picker is untouched and still opens from an empty pocket.
+  $('#bd-edit-btn').addEventListener('click', ()=>{
+    pdPullDrawer();
+    const q = $('#pd-q');
+    if(pdRoom.open && q && window.matchMedia('(min-width:900px)').matches){
+      try{ q.focus({ preventScroll:true }); }catch(_){ q.focus(); }
+    }
+  });
 
   function pickerFilteredList(){
     const owned = Object.entries(collection).map(([key,o])=> Object.assign({}, o.card, { __collectionKey:key }));
@@ -21291,10 +22169,17 @@ function classifyTlaMainSet(cards){
         const id = el.dataset.id;
         const b = customBinders[currentBinderId];
         if(!b) return;
-        const idx = b.cardIds.indexOf(id);
-        if(idx === -1){ b.cardIds.push(id); el.classList.add('picked'); }
-        else { b.cardIds.splice(idx,1); el.classList.remove('picked'); }
+        // Same rule as the drawer: one copy in, one copy out, never more copies
+        // in the album than the player owns.
+        if(!b.cardIds.includes(id)){
+          if(pdFreeCopies(id) <= 0){
+            toast(PDL('Every copy you own is already in this album', 'Toutes vos copies sont déjà au classeur'));
+            return;
+          }
+          b.cardIds.push(id); el.classList.add('picked');
+        } else { b.cardIds.splice(b.cardIds.indexOf(id),1); el.classList.remove('picked'); }
         await saveCustomBinders();
+        try{ renderDrawer(false); renderDesk(); }catch(_){}
       });
     });
   }
