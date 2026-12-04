@@ -163,7 +163,11 @@
      A tester who lands with no context opens one pack and leaves. One screen,
      once, and it points at the single next action. */
   try{
-    if(!localStorage.getItem('pd_seen_intro_v1')){
+    // A shared card link belongs to the collector who sent it, not to a new
+    // player's first run: someone opening `#p/<id>` should see the card, not a
+    // welcome screen for a game they may not play.
+    var isSharedLink = /^#(?:p|u)\/[0-9a-fA-F-]{36}$/.test(location.hash || '');
+    if(!isSharedLink && !localStorage.getItem('pd_seen_intro_v1')){
       var iStyle=document.createElement('style');
       iStyle.textContent=
         '#pd-intro{position:fixed;inset:0;z-index:9997;display:flex;align-items:center;justify-content:center;'+

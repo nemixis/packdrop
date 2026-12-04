@@ -187,7 +187,14 @@
       },
       customBinders,
       playerName,
+      collectorTitle,
       avatar: avatarPref,
+      visibility: { isPublic: profilePublic !== false },
+      // The customised card travels in the save. A signed-in player's copy is
+      // replaced by profiles.showcase when it loads, but a guest has no server
+      // row — without this their theme, banner, bio and featured cards were
+      // gone on the next reload.
+      showcase: (function(){ try{ return SHOW.data || null; }catch(_){ return null; } })(),
       packsLeft: { left: packsLeft, accruedAt: packsAccruedAt || Date.now() },
       prefs: { uiLang, selectedLang, seenAccountPrompt, soundEnabled, hapticsEnabled, onboarded },
       dailyLogin,
@@ -199,6 +206,21 @@
 
   function applyProfileSnapshot(p){
     playerName = typeof p.playerName === 'string' ? p.playerName.slice(0, 24) : '';
+    // Collected title ids only; `titleById()` re-validates the level, so a
+    // hand-edited save cannot wear a title it has not reached.
+    collectorTitle = (typeof p.collectorTitle === 'string') ? p.collectorTitle.slice(0, 16) : '';
+    // Absent = public, which is what every card written before this switch was.
+    profilePublic = !(p.visibility && p.visibility.isPublic === false);
+    // Guest save: the showcased card (theme / banner / featured / bio) is part
+    // of the snapshot. Signed-in saves get it from profiles.showcase instead,
+    // so this is only read for a guest and never fights the server copy.
+    if(!currentUserId && p.showcase){
+      try{
+        SHOW.data = normalizeShowcase(p.showcase);
+        SHOW.featured = SHOW.data.featured.slice();
+        SHOW.loaded = true;
+      }catch(_){}
+    }
     // `image` must survive the round trip: dropping it on load meant the next
     // save wrote the key back without its scan, and the leaderboard fell back to
     // monograms for everyone who had ever reloaded.
@@ -1493,6 +1515,8 @@
     // describing the pack lands on top of someone else's page.
     const pp = $('#public-profile');
     if(pp && pp.classList.contains('active')) return;
+    const pubs = document.getElementById('public-screen');
+    if(pubs && pubs.classList.contains('active')) return;
     const um = $('#update-modal');
     if(um && um.classList.contains('active')) return;
     // The auth gate covers the whole app, but it sits at z-index 100 while a hint
@@ -1560,7 +1584,7 @@
     const hadSave = await loadProfile(); // cloud if signed in, local guest save otherwise
     // A returning session has no sign-in event to hang the wallet sync off, so the mirror was only
     // refreshed after an explicit login — a reload showed 0 ◆ while the server held the balance.
-    if(currentUserId){ walletSync().catch(()=>{}); syncPackBank().catch(()=>{}); if(normalizeCollectionFinishes()) saveProfile().catch(()=>{}); hydrateClaims().catch(()=>{}); loadWishlist().catch(()=>{}); loadNotifications().catch(()=>{}); loadShowcase().catch(()=>{}); preloadOwnedPools().catch(()=>{}); refreshGate(); refreshOpenSets(); syncUnlocks().catch(()=>{}); maybeOpenPublicProfileFromHash(); }
+    if(currentUserId){ walletSync().catch(()=>{}); syncPackBank().catch(()=>{}); if(normalizeCollectionFinishes()) saveProfile().catch(()=>{}); hydrateClaims().catch(()=>{}); loadWishlist().catch(()=>{}); loadNotifications().catch(()=>{}); loadShowcase().catch(()=>{}); preloadOwnedPools().catch(()=>{}); refreshGate(); refreshOpenSets(); syncUnlocks().catch(()=>{}); }
     if(!hadSave){
       // Brand-new player: follow the browser instead of asking. A language
       // screen before the game is the wrong first impression — the topbar
@@ -1568,7 +1592,11 @@
       uiLang = detectUiLang();
       await saveProfile();
     }
-    if(REQUIRE_ACCOUNT && !currentUserId){
+    // A shared card link must open for a stranger: no account, no gate. The
+    // visitor is a reader, not a player, and the page they came for is painted
+    // from the public_profile RPC alone.
+    const PUBLIC_LINK = /^#(?:p|u)\/[0-9a-fA-F-]{36}$/.test(location.hash || '');
+    if(REQUIRE_ACCOUNT && !currentUserId && !PUBLIC_LINK){
       const closeBtn = $('#auth-close');
       if(closeBtn) closeBtn.style.display = 'none';
       openAuthScreen('signin');
@@ -1578,6 +1606,9 @@
     }
     updateProfileAuthButton();
     startApp();
+    // After the shell exists: a shared link paints the public page for owner
+    // and stranger alike, whether or not there is a session.
+    try{ maybeOpenPublicProfileFromHash(); }catch(_){}
   }
 
   // ---------------- free-pack accrual ----------------
@@ -2390,6 +2421,14 @@
   function playerNameOrFallback(){
     return playerName || (uiLang === 'fr' ? 'Collectionneur' : 'Collector');
   }
+  // The collector title the card prints. Empty = "the title my level earns",
+  // so a player who never opens the studio still has one. Titles are earned by
+  // level; see TITLES in the profile block.
+  let collectorTitle = '';
+  // Whether this card opens for someone else at all. Absent in the save means
+  // public (every card written before this switch was readable), and the RPC
+  // treats it the same way, so the two can never disagree.
+  let profilePublic = true;
   let claimedBadges = {};       // "packs:10" -> true, once that tier's shard reward was collected
   // ---------------- Achievements ----------------
   // The Showcase was a display case with no return: it cost shards, paid
@@ -3158,7 +3197,9 @@
     translateStaticDom();
     $('#settings-overlay').classList.add('active');
   }
-  $('#profile-settings-btn').addEventListener('click', openSettings);
+  // The gear opens the ACCOUNT sheet (which links on to Settings), so the
+  // paperwork does not sit under the collector's showcase. Bound below.
+  // $('#profile-settings-btn') -> openAccount() in wirePublicProfile.
   $('#settings-close').addEventListener('click', ()=> $('#settings-overlay').classList.remove('active'));
   $('#settings-lang-toggle').addEventListener('click', toggleUiLang);
   // One source of truth for the sound preference: the settings switch and the mute button on the
@@ -19238,7 +19279,12 @@ function classifyTlaMainSet(cards){
   }
 
   async function loadShowcase(){
-    if(!sb || !currentUserId){ SHOW.data = showcaseDefault(); SHOW.loaded = true; return; }
+    if(!sb || !currentUserId){
+      if(!SHOW.data) SHOW.data = showcaseDefault();
+      SHOW.loaded = true;
+      SHOW.featured = (SHOW.data.featured || []).slice();
+      return;
+    }
     try{
       const { data, error } = await sb.from('profiles').select('showcase').eq('id', currentUserId).maybeSingle();
       if(error) throw error;
@@ -20012,12 +20058,9 @@ function classifyTlaMainSet(cards){
     try{ history.replaceState(null, '', location.pathname + location.search); }catch(_){}
   }
   async function openPublicProfileById(userId){
-    if(!sb || !userId) return;
-    PF_VIEW.owner = userId;
-    // One screen: the shared card IS the profile screen, in visitor mode.
-    const tab = [...document.querySelectorAll('.tab')].find(function(t){ return t.dataset.tab === 'profile-screen'; });
-    if(tab) tab.click();
-    await renderProfileScreen();
+    if(!userId) return;
+    if(!/^[0-9a-fA-F-]{36}$/.test(userId)) return;
+    await openPublicScreen(userId, { fromLink: true });
   }
 
   // tapping the best-pull plate opens the normal inspection page
@@ -20042,61 +20085,244 @@ function classifyTlaMainSet(cards){
     });
   })();
 
+  // Legacy `#u/<id>` links keep working: they redirect to the public page.
   function maybeOpenPublicProfileFromHash(){
-    const m = /^#u\/([0-9a-fA-F-]{36})$/.exec(location.hash || '');
+    const m = /^#(?:p|u)\/([0-9a-fA-F-]{36})$/.exec(location.hash || '');
     if(!m) return false;
     openPublicProfileById(m[1]);
     return true;
   }
 
   (function wirePublicProfile(){
-    const share = $('#pp-share-btn');
-    if(share){
-      share.addEventListener('click', async function(){
-        if(!currentUserId){ toast(uiLang === 'fr' ? 'Connectez-vous pour partager' : 'Sign in to share your card'); return; }
-        const url = publicProfileUrl(currentUserId);
-        const lbl = $('#pp-share-lbl');
-        const done = function(){
-          if(lbl) lbl.textContent = uiLang === 'fr' ? 'Lien copié ✓' : 'Link copied ✓';
-          setTimeout(function(){ if(lbl) lbl.textContent = uiLang === 'fr' ? 'Partager' : 'Share'; }, 1600);
-        };
-        try{
-          if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(url); done(); }
-          else { location.hash = '#u/' + currentUserId; }
-        }catch(_){ location.hash = '#u/' + currentUserId; }
-      });
-    }
-    // On your own page each customisable thing carries its own pencil.
-    document.addEventListener('click', function(e){
-      const ed = e.target.closest('[data-ppedit]');
-      if(ed && ed.dataset.ppedit === 'avatar'){ openAvatarSheet(); return; }
-      if(ed){ renderPpPop(ed.dataset.ppedit); return; }
-      if(e.target.closest('#pp-copybtn')){
-        const url = publicProfileUrl(currentUserId);
-        const done = function(){
-          const b = $('#pp-copybtn');
-          if(b) b.textContent = uiLang === 'fr' ? 'Lien copié ✓' : 'Link copied ✓';
-          setTimeout(function(){ const b2 = $('#pp-copybtn');
-            if(b2) b2.textContent = uiLang === 'fr' ? 'Copier le lien' : 'Copy link'; }, 1600);
-        };
-        if(navigator.clipboard && navigator.clipboard.writeText){
-          navigator.clipboard.writeText(url).then(done).catch(function(){});
-        }else{
-          const ta = document.createElement('textarea');
-          ta.value = url; document.body.appendChild(ta); ta.select();
-          try{ document.execCommand('copy'); done(); }catch(_){}
-          document.body.removeChild(ta);
-        }
+    // ---- share ---------------------------------------------------------
+    // A genuine link: `#p/<uuid>` is painted from the public_profile RPC, so it
+    // opens for a signed-out stranger on another device. A guest has no server
+    // row, so there is no link to give them and the button is not shown.
+    async function shareProfile(){
+      if(!currentUserId){
+        toast(uiLang === 'fr' ? 'Connectez-vous pour partager' : 'Sign in to share your card');
         return;
       }
+      if(profilePublic === false){
+        toast(uiLang === 'fr' ? 'Votre fiche est privée — activez le partage dans Compte'
+                              : 'Your card is private — turn sharing on in Account');
+        return;
+      }
+      const url = location.origin + location.pathname + '#p/' + currentUserId;
+      const lbl = $('#pp-share-lbl');
+      const fr = uiLang === 'fr';
+      const done = function(){
+        if(lbl) lbl.textContent = fr ? 'Lien copié ✓' : 'Link copied ✓';
+        setTimeout(function(){ if(lbl) lbl.textContent = fr ? 'Partager' : 'Share'; }, 1700);
+      };
+      try{
+        if(navigator.share){
+          await navigator.share({ title: playerNameOrFallback(), text: fr ? 'Ma fiche de collection PackDrop' : 'My PackDrop collector card', url: url });
+          return;
+        }
+      }catch(_){ /* user cancelled the native sheet, or it is unavailable */ }
+      try{
+        if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(url); done(); return; }
+      }catch(_){}
+      const ta = document.createElement('textarea');
+      ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); done(); }catch(_){ toast(url); }
+      document.body.removeChild(ta);
+    }
+    const share = $('#pp-share-btn');
+    if(share) share.addEventListener('click', shareProfile);
+
+    // ---- studio --------------------------------------------------------
+    const stBtn = $('#pf-studio-btn');
+    if(stBtn) stBtn.addEventListener('click', function(){ openStudio(); });
+    const stSave = $('#st-save');
+    if(stSave) stSave.addEventListener('click', function(){ studioCommit().catch(function(e){ console.warn(e); }); });
+    const stCancel = $('#st-cancel');
+    if(stCancel) stCancel.addEventListener('click', function(){ closeStudio(); });
+
+    // The studio's own click delegation: tabs, trays, slots, grid, picks.
+    const studio = $('#studio-screen');
+    if(studio){
+      studio.addEventListener('click', function(e){
+        const d = STUDIO.draft;
+        if(!d) return;
+        const tab = e.target.closest('[data-sttab]');
+        if(tab){ STUDIO.tab = tab.dataset.sttab; renderStudio(); return; }
+        const board = e.target.closest('[data-sttheme]');
+        if(board){ d.theme = board.dataset.sttheme; STUDIO.dirty = true; renderStudio(); return; }
+        const title = e.target.closest('[data-sttitle]');
+        if(title){ d.title = title.dataset.sttitle; STUDIO.dirty = true; renderStudio(); return; }
+        const cos = e.target.closest('[data-stcos]');
+        if(cos){
+          const parts = String(cos.dataset.stcos).split(':');
+          const slot = parts.shift();
+          const id = parts.join(':');
+          if(id === '__none') delete d.cosmetics[slot];
+          else d.cosmetics[slot] = id;
+          STUDIO.dirty = true; renderStudio(); return;
+        }
+        const clear = e.target.closest('[data-stclear]');
+        if(clear){
+          if(clear.dataset.stclear === 'banner') d.banner = null;
+          STUDIO.dirty = true; renderStudio(); return;
+        }
+        const pack = e.target.closest('[data-stpack]');
+        if(pack){ openStudioCardPicker(pack.dataset.stpack); return; }
+        if(e.target.closest('#st-pick-avatar')){ openStudioAvatarPicker(); return; }
+        if(e.target.closest('#st-clear-avatar')){ d.avatar = null; STUDIO.dirty = true; renderStudio(); return; }
+        const slot = e.target.closest('[data-stslot]');
+        if(slot){
+          const i = Number(slot.dataset.stslot);
+          if(d.featured[i]) d.featured.splice(i, 1);
+          STUDIO.dirty = true; renderStudioSlots(); renderStudio(); return;
+        }
+        if(e.target.closest('#st-pick-back')){ STUDIO.pick = null; renderStudio(); return; }
+        const card = e.target.closest('[data-stcard]');
+        if(card){
+          const k = card.dataset.stcard;
+          // Picking a banner / portrait assigns that slot; picking in the
+          // featured tray toggles membership of the six.
+          if(STUDIO.pick === 'banner'){
+            const art = artForKey(k, 'en');
+            d.banner = { k: k, lang: 'en', finish: 'normal', image: art };
+            STUDIO.dirty = true;
+            STUDIO.pick = null;
+            STUDIO.tab = 'banner';
+            renderStudio();
+            return;
+          }
+          if(STUDIO.pick === 'avatar'){
+            d.avatar = { k: k, lang: 'en', image: artForKey(k, 'en') };
+            STUDIO.dirty = true;
+            STUDIO.pick = null;
+            STUDIO.tab = 'avatar';
+            renderStudio();
+            return;
+          }
+          const at = d.featured.findIndex(function(f){ return f.k === k; });
+          if(at >= 0) d.featured.splice(at, 1);
+          else if(d.featured.length < 6) d.featured.push({ k: k, lang: 'en', finish: 'normal' });
+          STUDIO.dirty = true; renderStudio();
+          try{ renderStudioSlots(); renderStudioGrid((document.getElementById('st-search') || {}).value || ''); }catch(_){}
+          return;
+        }
+        if(e.target.closest('#st-open-public')){
+          const data = localCardData({
+            showcase: { theme: d.theme, bio: d.bio, banner: d.banner, featured: d.featured },
+            cosmetics: d.cosmetics, title: d.title, avatar: d.avatar
+          });
+          openPublicScreen(null, { previewData: data, fromLink: false });
+          return;
+        }
+      });
+      studio.addEventListener('input', function(e){
+        const d = STUDIO.draft;
+        if(!d) return;
+        if(e.target.id === 'st-search'){ renderStudioGrid(e.target.value); return; }
+        if(e.target.id === 'st-bio'){
+          d.bio = String(e.target.value || '').slice(0, 140);
+          STUDIO.dirty = true;
+          const c = document.getElementById('st-bio-count');
+          if(c) c.textContent = d.bio.length;
+          // Repaint the preview only — re-rendering the panel would steal focus
+          // from the textarea mid-word.
+          const cardHost = document.getElementById('st-preview');
+          if(cardHost){
+            cardHost.innerHTML = pubCardHtml(localCardData({
+              showcase: { theme: d.theme, bio: d.bio, banner: d.banner, featured: d.featured },
+              cosmetics: d.cosmetics, title: d.title, avatar: d.avatar
+            }), { preview: true, setLimit: 3, stampLimit: 4 });
+          }
+          return;
+        }
+      });
+    }
+
+    // ---- public page ---------------------------------------------------
+    const pubBack = $('#pub-back');
+    if(pubBack) pubBack.addEventListener('click', function(){ backToProfile(); });
+    const pubOwn = $('#pub-own');
+    if(pubOwn) pubOwn.addEventListener('click', function(){ backToProfile(); });
+
+    // ---- account sheet -------------------------------------------------
+    const sheet = $('#account-sheet');
+    function openAccount(){
+      if(!sheet) return;
+      const fr = uiLang === 'fr';
+      const k = $('#acct-k'); if(k) k.textContent = fr ? 'Compte' : 'Account';
+      const lbl = $('#acct-vis-lbl'); if(lbl) lbl.textContent = fr ? 'Fiche publique' : 'Public profile';
+      const note = $('#acct-vis-note');
+      const tog = $('#acct-vis-toggle');
+      const row = $('#acct-vis-row');
+      if(row) row.style.display = currentUserId ? '' : 'none';
+      if(tog) tog.checked = profilePublic !== false;
+      if(note) note.textContent = currentUserId
+        ? (profilePublic !== false
+            ? (fr ? 'Votre lien s’ouvre pour n’importe qui. Désactivez-le pour le fermer.'
+                  : 'Your link opens for anyone. Turn it off to close it.')
+            : (fr ? 'Votre fiche est privée : le lien répond « privé ».'
+                  : 'Your card is private: the link answers “private”.'))
+        : (fr ? 'Créez un compte pour obtenir un lien de fiche publique.'
+              : 'Create an account to get a public card link.');
+      const si = $('#profile-signin-entry');
+      if(si){
+        si.textContent = fr ? 'Créer un compte / Se connecter' : 'Create account / Sign in';
+        si.style.display = currentUserId ? 'none' : '';
+      }
+      const so = $('#profile-signout');
+      if(so) so.style.display = currentUserId ? '' : 'none';
+      try{ updateProfileAuthButton(); }catch(_){}
+      sheet.classList.add('active');
+      sheet.setAttribute('aria-hidden', 'false');
+    }
+    function closeAccount(){
+      if(!sheet) return;
+      sheet.classList.remove('active');
+      sheet.setAttribute('aria-hidden', 'true');
+    }
+    const gear = $('#profile-settings-btn');
+    if(gear) gear.addEventListener('click', openAccount);
+    const ac = $('#acct-close');
+    if(ac) ac.addEventListener('click', closeAccount);
+    if(sheet) sheet.addEventListener('click', function(e){ if(e.target === sheet) closeAccount(); });
+    const visToggle = $('#acct-vis-toggle');
+    if(visToggle) visToggle.addEventListener('change', function(){
+      profilePublic = !!visToggle.checked;
+      saveProfile().catch(function(){});
+      openAccount();
+      toast(uiLang === 'fr'
+        ? (profilePublic ? 'Fiche publique' : 'Fiche privée')
+        : (profilePublic ? 'Card is public' : 'Card is private'));
     });
-    const closeP = $('#pp-close');
-    if(closeP) closeP.addEventListener('click', closePublicProfile);
-    const sheetP = $('#public-profile');
-    if(sheetP) sheetP.addEventListener('click', function(e){ if(e.target.id === 'public-profile') closePublicProfile(); });
-    document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closePublicProfile(); });
+    const toSettings = $('#acct-open-settings');
+    if(toSettings) toSettings.addEventListener('click', function(){ closeAccount(); openSettings(); });
+    const so2 = $('#profile-signout');
+    if(so2) so2.addEventListener('click', closeAccount);
+
+    // ---- badges / rewards hops ----------------------------------------
+    const achAll = $('#pf-ach-all');
+    if(achAll) achAll.addEventListener('click', function(){
+      const t = document.querySelector('.tab[data-tab="achievements-screen"]');
+      if(t) t.click();
+    });
+    const achStrip = $('#pf-ach-strip');
+    if(achStrip) achStrip.addEventListener('click', function(){
+      const t = document.querySelector('.tab[data-tab="achievements-screen"]');
+      if(t) t.click();
+    });
+
     window.addEventListener('hashchange', function(){ maybeOpenPublicProfileFromHash(); });
   })();
+  // The pencils on the card itself: one control per customisable thing, so a
+  // quick edit never costs a trip through the Studio. They write the saved
+  // showcase directly (auto-save), exactly as before.
+  document.addEventListener('click', function(e){
+    const ed = e.target.closest('[data-ppedit]');
+    if(!ed) return;
+    if(ed.dataset.ppedit === 'avatar'){ openAvatarSheet(); return; }
+    renderPpPop(ed.dataset.ppedit);
+  });
 
   // ---------------- server sync: pick up trades made by other sessions ----------------
   // A sale moves shards and stock server-side, but the seller's open client was
@@ -21241,6 +21467,783 @@ function classifyTlaMainSet(cards){
     }
   }
 
+  /* ==========================================================================
+     PROFILE 2.0
+
+     Three surfaces, ONE card component. `pubCardHtml()` builds the collector
+     card out of a plain data object; the public page, the studio preview and
+     the owner's own preview all call it. That is the whole architecture: not
+     two renderers kept in step by hand (which is how this screen drifted the
+     first time), but one renderer given different data.
+     ========================================================================== */
+
+  // ---- collector title ----------------------------------------------------
+  // Earned by LEVEL, never bought: no currency, no new reward track, no new
+  // unlock condition. A title is a name for a band of progression the player
+  // already has; choosing one only changes what the card prints.
+  const TITLES = [
+    { id:'lv:1',   lv:1,   en:'Curious Collector', fr:'Collectionneur curieux' },
+    { id:'lv:5',   lv:5,   en:'Sleeve Keeper',     fr:'Gardien des pochettes' },
+    { id:'lv:10',  lv:10,  en:'Binder Builder',    fr:'Bâtisseur de classeurs' },
+    { id:'lv:15',  lv:15,  en:'Foil Hunter',       fr:'Chasseur de foil' },
+    { id:'lv:25',  lv:25,  en:'Set Archivist',     fr:'Archiviste de série' },
+    { id:'lv:35',  lv:35,  en:'Master Curator',    fr:'Conservateur en chef' },
+    { id:'lv:50',  lv:50,  en:'Vault Keeper',      fr:'Gardien du coffre' },
+    { id:'lv:75',  lv:75,  en:'Living Legend',     fr:'Légende vivante' },
+    { id:'lv:100', lv:100, en:'Completist',        fr:'Complétiste' }
+  ];
+  function titleById(id){
+    for(let i=0;i<TITLES.length;i++){ if(TITLES[i].id === id) return TITLES[i]; }
+    return null;
+  }
+  function titlesEarned(level){
+    return TITLES.filter(function(t){ return level >= t.lv; });
+  }
+  function titleText(t){ return !t ? '' : (uiLang === 'fr' ? t.fr : t.en); }
+  // The title the card prints. A save edited by hand cannot wear one it has not
+  // reached, so the level is re-checked here and the highest earned one wins.
+  function currentTitle(){
+    const lv = levelForXp(collectorXp);
+    const earned = titlesEarned(lv);
+    let pick = titleById(collectorTitle || '');
+    if(pick && lv < pick.lv) pick = null;
+    if(!pick) pick = earned[earned.length - 1] || TITLES[0];
+    return pick;
+  }
+
+  // ---- figures ------------------------------------------------------------
+  function overallCompletion(){
+    try{
+      const m = deepStatsModel();
+      let owned = 0, total = 0;
+      (m.sets || []).forEach(function(s){ owned += s.owned || 0; total += s.total || 0; });
+      return { owned: owned, total: total, pct: total ? Math.round((owned / total) * 100) : 0 };
+    }catch(_){ return { owned: 0, total: 0, pct: 0 }; }
+  }
+  function completionMap(){
+    const out = {};
+    try{
+      const m = deepStatsModel();
+      // deepStatsModel rows carry the expansion code as `key` (and a display
+      // `name`); keying on `code` produced a single "undefined" set row.
+      (m.sets || []).forEach(function(s){
+        if(!s || !s.key) return;
+        out[s.key] = { owned: s.owned || 0, total: s.total || 0 };
+      });
+    }catch(_){}
+    return out;
+  }
+  // One badge per family at the tier the player actually reached, plus the
+  // 100% set badges. The strip is a trophy shelf, not a progress list.
+  function badgeStamps(limit){
+    let all = [];
+    try{ all = achievementsAll(); }catch(_){ return []; }
+    // Debug hook, same shape as the other `__pd*` ones: read-only.
+    try{ window.__pdBadges = function(){ return all.map(function(a){ return [a.family.id, a.target, a.current, a.earned, a.tierIndex]; }); }; }catch(_){}
+    const best = {};
+    const setsDone = [];
+    all.forEach(function(a){
+      if(a.family.id === 'set'){
+        if(a.earned && a.target === 100) setsDone.push(a);
+        return;
+      }
+      // An unearned tier is not a trophy: it never enters the strip.
+      if(!a.earned) return;
+      const cur = best[a.family.id];
+      if(!cur || a.tierIndex > cur.tierIndex) best[a.family.id] = a;
+    });
+    const fam = Object.keys(best).map(function(k){ return best[k]; });
+    const all2 = fam.concat(setsDone);
+    all2.sort(function(a,b){ return (b.tierIndex||0) - (a.tierIndex||0); });
+    return limit ? all2.slice(0, limit) : all2;
+  }
+  function stampHtml(a, tiny){
+    if(!a) return '';
+    return '<span class="pf-stamp t-' + esc(a.tier && a.tier.key || 'bronze') + (tiny ? ' is-tiny' : '') + '" title="' + esc(a.title) + '">'
+      + '<span class="pf-stamp-medal">' + achIcon(a.icon) + '</span>'
+      + '<span class="pf-stamp-body">'
+      +   '<b class="pf-stamp-name">' + esc(a.title) + '</b>'
+      +   '<i class="pf-stamp-tier">' + esc(achTierName(a.tier)) + '</i>'
+      + '</span></span>';
+  }
+
+  // ---- the card component -------------------------------------------------
+  // `lang` for art: the owner's chosen print, falling back to the app language.
+  function artForKey(k, lang){
+    if(!k) return '';
+    const c = ownedCardByKey(String(k));
+    if(!c) return '';
+    return exCardArt(c, lang || 'en') || cardArt(c) || '';
+  }
+  function cosPayload(slot){
+    const id = cosmeticsEquipped && cosmeticsEquipped[slot];
+    const it = id ? shopItemById(id) : null;
+    return it && it.payload ? it.payload : null;
+  }
+  // A card data object shaped EXACTLY like the public_profile payload, built
+  // from local state. The studio renders from this, which is why a preview is
+  // never a guess at what the public page will do — it is the same input.
+  function localCardData(over){
+    const sc = (over && over.showcase) || SHOW.data || showcaseDefault();
+    const st = {
+      xp: collectorXp,
+      packsOpened: packsOpenedTotal,
+      collectionSize: Object.keys(collection).length,
+      raresPulled: raresPulledTotal,
+      badgesEarned: Object.keys(claimedBadges || {}).length,
+      mintedCount: Object.keys((mint && mint.grades) || {}).length
+    };
+    const cos = {};
+    ['frame','banner','name'].forEach(function(slot){
+      const id = (over && over.cosmetics && over.cosmetics[slot] !== undefined)
+        ? over.cosmetics[slot] : (cosmeticsEquipped || {})[slot];
+      if(!id) return;
+      const it = shopItemById(id);
+      cos[slot] = { id: id, payload: (it && it.payload) || {} };
+    });
+    return {
+      id: currentUserId || 'local',
+      name: playerNameOrFallback(),
+      title: (over && over.title !== undefined) ? over.title : (collectorTitle || ''),
+      showcase: sc,
+      stats: st,
+      featured: (sc.featured || []).map(function(f){
+        return { k: f.k, lang: f.lang, finish: f.finish, expansion: '', grade: (mint.grades || {})[f.k] || '' };
+      }),
+      binders: publicBindersForCard(),
+      completion: completionMap(),
+      badges: Object.keys(claimedBadges || {}),
+      cosmetics: cos,
+      avatar: (over && over.avatar !== undefined) ? over.avatar : (avatarPref || null),
+      trades: []
+    };
+  }
+  function publicBindersForCard(){
+    const out = [];
+    try{
+      Object.keys(customBinders || {}).forEach(function(id){
+        const b = customBinders[id];
+        if(!b || !b.isPublic) return;
+        out.push({ id: id, name: b.name || 'Binder', cards: (b.cardIds || []).map(function(k){
+          return { k: k, expansion: '' };
+        }) });
+      });
+    }catch(_){}
+    return out;
+  }
+
+  function pubCardHtml(d, opt){
+    opt = opt || {};
+    const fr = uiLang === 'fr';
+    const sc = normalizeShowcase(d.showcase || {});
+    const theme = themeById(sc.theme);
+    const st = d.stats || {};
+    const lp = levelProgress(st.xp || 0);
+    const cos = d.cosmetics || {};
+    const ring = cos.frame && cos.frame.payload && cos.frame.payload.ring;
+    const ringCol = ring ? (String(ring).match(/#[0-9a-f]{3,8}/i) || [null])[0] : null;
+    const holo = !!(cos.frame && cos.frame.payload && cos.frame.payload.holo);
+    const bannerBg = cos.banner && cos.banner.payload && cos.banner.payload.bg;
+    const bannerFx = cos.banner && cos.banner.payload && cos.banner.payload.effect;
+    const nameCol = cos.name && cos.name.payload && cos.name.payload.color;
+    const title = titleById(d.title || '');
+    const titleStr = title ? titleText(title) : titleText(titlesEarned(lp.level).slice(-1)[0]);
+
+    const av = d.avatar || null;
+    const avArt = (av && av.image) ? av.image : (av && av.k ? artForKey(av.k, av.lang) : '');
+    const mono = String(d.name || 'C').trim().charAt(0).toUpperCase() || 'C';
+
+    const bannerArt = sc.banner && sc.banner.k ? artForKey(sc.banner.k, sc.banner.lang) : '';
+
+    const feats = (d.featured || []).filter(function(f){ return f && f.k; });
+    // Resolve each featured card's art ONCE. A key whose set cannot be loaded
+    // here resolves to '' and is left off rather than printed as an empty grey
+    // slab, which reads as a broken card.
+    const arted = feats.map(function(f){ return { f: f, art: artForKey(f.k, f.lang) }; })
+                       .filter(function(x){ return !!x.art; });
+    const heroX = arted[0] || null;
+    const hero = heroX ? heroX.f : null;
+    const heroArt = heroX ? heroX.art : '';
+    const strip = arted.slice(1, 6).map(function(x){ return { f: x.f, art: x.art }; });
+    const comp = d.completion || {};
+    const codes = Object.keys(comp).sort(function(a,b){
+      return (comp[b].total ? comp[b].owned / comp[b].total : 0) - (comp[a].total ? comp[a].owned / comp[a].total : 0);
+    }).slice(0, opt.setLimit || 4);
+
+    const style = [
+      '--pp-c1:' + theme.c1,
+      '--pp-c2:' + theme.c2,
+      ringCol ? '--pc-ring:' + ringCol : '',
+      nameCol ? '--pc-name:' + nameCol : '',
+      bannerBg ? '--pc-banner:' + bannerBg : ''
+    ].filter(Boolean).join(';');
+
+    const n = function(v){ return Number(v || 0).toLocaleString(fr ? 'fr-FR' : 'en-US'); };
+    const esc2 = esc;
+
+    let h = '';
+    h += '<article class="pc' + (opt.preview ? ' is-preview' : '') + (holo ? ' is-holo' : '') + '" data-theme="' + esc(sc.theme) + '"'
+       + ' style="' + style + '"' + (bannerFx ? ' data-banner-fx="' + esc(bannerFx) + '"' : '') + '>';
+
+    // ---- A. identity -----------------------------------------------------
+    h += '<header class="pc-hero">';
+    if(bannerArt) h += '<img class="pc-hero-art" src="' + esc(bannerArt) + '" alt="" loading="lazy" decoding="async">';
+    h += '<div class="pc-hero-veil"></div>';
+    h += '<div class="pc-hero-in">';
+    h += '<div class="pc-avatar' + (avArt ? ' has-art' : '') + '">'
+       + (avArt ? '<img src="' + esc(avArt) + '" alt="" decoding="async">' : '<span class="pc-avatar-mono">' + esc2(mono) + '</span>')
+       + '</div>';
+    h += '<div class="pc-id">';
+    h += '<div class="pc-kick"><span class="pc-kick-a">PACKDROP</span><span class="pc-kick-b">' + (fr ? 'FICHE DE COLLECTION' : 'COLLECTOR CARD') + '</span></div>';
+    h += '<h1 class="pc-name">' + esc2(d.name || (fr ? 'Collectionneur' : 'Collector')) + '</h1>';
+    if(titleStr) h += '<div class="pc-title">' + esc2(titleStr) + '</div>';
+    h += '<div class="pc-chips">'
+       + '<span class="pc-lv">' + (fr ? 'Nv ' : 'Lv ') + lp.level + '</span>'
+       + '<span class="pc-xp"><i style="width:' + Math.min(100, Math.round((lp.into / lp.need) * 100)) + '%"></i></span>'
+       + '<span class="pc-xpnum">' + lp.into + ' / ' + lp.need + ' XP</span>'
+       + '</div>';
+    h += '</div></div>';
+    h += '</header>';
+
+    // ---- B. featured card ------------------------------------------------
+    h += '<section class="pc-main">';
+    h += '<div class="pc-feat">';
+    if(hero && heroArt){
+      h += '<figure class="pc-feat-card">'
+         + '<img src="' + esc(heroArt) + '" alt="" decoding="async">'
+         + (hero.grade ? '<span class="pc-feat-grade">' + esc(hero.grade) + '</span>' : '')
+         + '<figcaption class="pc-feat-cap">' + (fr ? 'Carte vedette' : 'Featured card') + '</figcaption>'
+         + '</figure>';
+    }else{
+      h += '<div class="pc-feat-empty"><b>' + (fr ? 'Aucune carte vedette' : 'No featured card yet') + '</b>'
+         + '<span>' + (fr ? 'Choisissez une carte de votre collection.' : 'Pick a card from the collection.') + '</span></div>';
+    }
+    h += '</div>';
+
+    // ---- C. ledger + shelf -----------------------------------------------
+    // They share the right-hand column at desktop: the figures sit beside the
+    // featured card and the shelf fills the space under them, instead of a
+    // narrow ledger strip above a wide band of nothing.
+    h += '<div class="pc-ledgecol">';
+    h += '<div class="pc-ledger">';
+    h += '<div class="pc-fig"><b>' + n(st.packsOpened) + '</b><span>' + (fr ? 'Boosters ouverts' : 'Packs opened') + '</span></div>';
+    h += '<div class="pc-fig"><b>' + n(st.collectionSize) + '</b><span>' + (fr ? 'Cartes possédées' : 'Cards owned') + '</span></div>';
+    h += '<div class="pc-fig"><b>' + n(st.raresPulled) + '</b><span>' + (fr ? 'Rares+ tirées' : 'Rare+ pulled') + '</span></div>';
+    h += '<div class="pc-fig"><b>' + n(st.badgesEarned) + '</b><span>' + (fr ? 'Badges' : 'Badges') + '</span></div>';
+    h += '</div>';
+    if(strip.length){
+      h += '<div class="pc-shelflab">' + (fr ? 'Aussi sur la fiche' : 'Also on the card') + '</div>';
+      h += '<div class="pc-strip">' + strip.map(function(x){
+        return '<span class="pc-strip-card"><img src="' + esc(x.art) + '" alt="" loading="lazy" decoding="async"></span>';
+      }).join('') + '</div>';
+    }
+    h += '</div>';
+    h += '</section>';
+
+    // ---- D. achievements --------------------------------------------------
+    const stamps = badgeStamps(opt.stampLimit || 6);
+    if(stamps.length){
+      h += '<section class="pc-block pc-badges">';
+      h += '<div class="pc-block-head"><span class="pc-block-k">' + (fr ? 'Distinctions' : 'Distinctions') + '</span>'
+         + '<span class="pc-block-n">' + n(st.badgesEarned) + '</span></div>';
+      h += '<div class="pc-stamps">' + stamps.map(function(a){ return stampHtml(a, true); }).join('') + '</div>';
+      h += '</section>';
+    }
+
+    // ---- E. collection ----------------------------------------------------
+    if(codes.length){
+      h += '<section class="pc-block pc-sets">';
+      h += '<div class="pc-block-head"><span class="pc-block-k">' + (fr ? 'Progression des séries' : 'Set progress') + '</span>'
+         + '<span class="pc-block-n">' + codes.length + '</span></div>';
+      h += '<div class="pc-setrows">' + codes.map(function(code){
+        const c = comp[code] || { owned: 0, total: 0 };
+        const pct = c.total ? Math.min(100, Math.round((c.owned / c.total) * 100)) : 0;
+        let label = code;
+        try{ label = expLabel(code) || code; }catch(_){ label = code; }
+        return '<div class="pc-setrow">'
+          + '<span class="pc-set-name">' + esc(label) + '</span>'
+          + '<span class="pc-set-track"><i style="width:' + Math.max(pct, pct > 0 ? 1.5 : 0) + '%"' + (pct >= 100 ? ' class="done"' : '') + '></i></span>'
+          + '<span class="pc-set-num">' + c.owned + '/' + c.total + '</span>'
+          + '</div>';
+      }).join('') + '</div>';
+      h += '</section>';
+    }
+
+    // ---- F. binder --------------------------------------------------------
+    const bin = (d.binders || [])[0];
+    if(bin && bin.cards && bin.cards.length){
+      h += '<section class="pc-block pc-binder">';
+      h += '<div class="pc-block-head"><span class="pc-block-k">' + (fr ? 'Classeur public' : 'Public binder') + '</span>'
+         + '<span class="pc-block-n">' + esc(bin.name) + '</span></div>';
+      h += '<div class="pc-binder-row">' + bin.cards.slice(0, 6).map(function(c){
+        const a = artForKey(c.k, 'en');
+        return '<span class="pc-binder-card">' + (a ? '<img src="' + esc(a) + '" alt="" loading="lazy" decoding="async">' : '') + '</span>';
+      }).join('') + '</div>';
+      h += '</section>';
+    }
+
+    // ---- G. public activity ----------------------------------------------
+    const trades = (d.trades || []).slice(0, 3);
+    if(trades.length){
+      h += '<section class="pc-block pc-feed">';
+      h += '<div class="pc-block-head"><span class="pc-block-k">' + (fr ? 'Activité de marché' : 'Market activity') + '</span></div>';
+      h += '<div class="pc-feed-rows">' + trades.map(function(t){
+        const when = (function(){
+          try{ return new Date(t.at).toLocaleDateString(fr ? 'fr-FR' : 'en-US', { month:'short', day:'numeric' }); }
+          catch(_){ return ''; }
+        })();
+        const what = t.side === 'sold' ? (fr ? 'Vendu' : 'Sold') : (fr ? 'Acheté' : 'Bought');
+        return '<div class="pc-feed-row"><span class="pc-feed-what">' + what + '</span>'
+          + '<span class="pc-feed-card">' + esc(t.card_key || '') + '</span>'
+          + '<span class="pc-feed-when">' + esc(when) + '</span></div>';
+      }).join('') + '</div>';
+      h += '</section>';
+    }
+
+    h += '<footer class="pc-foot"><span class="pc-foot-bar" aria-hidden="true"></span>'
+       + '<span class="pc-foot-txt">PACKDROP · ' + (fr ? 'FICHE DE COLLECTION' : 'COLLECTOR CARD') + '</span></footer>';
+    h += '</article>';
+    return h;
+  }
+
+  // ==========================================================================
+  //  SCREEN PLUMBING
+  // ==========================================================================
+  function showScreenId(id){
+    const t = document.getElementById(id);
+    if(!t) return false;
+    $$('.screen').forEach(function(s){ s.classList.remove('active'); });
+    t.classList.add('active');
+    document.body.classList.toggle('pc-bare', id === 'public-screen');
+    try{ removeCoach(); }catch(_){}
+    try{ window.scrollTo(0, 0); }catch(_){}
+    return true;
+  }
+  // The studio and the public page are not tabs: the app's tab bar keeps the
+  // Profile chip lit so the player still knows which room they came from.
+  function backToProfile(){
+    const tab = document.querySelector('.tab[data-tab="profile-screen"]');
+    document.body.classList.remove('pc-bare');
+    if(tab){ tab.click(); return; }
+    showScreenId('profile-screen');
+  }
+
+  // ==========================================================================
+  //  PUBLIC PAGE
+  // ==========================================================================
+  const PUB = { userId: null, data: null, loading: false };
+
+  async function openPublicScreen(userId, opts){
+    opts = opts || {};
+    PUB.userId = userId || null;
+    const isOwn = !userId || userId === currentUserId;
+    const scrub = document.getElementById('pub-back');
+    if(scrub) scrub.hidden = isOwn && !opts.fromLink;
+    const ownBtn = document.getElementById('pub-own');
+    if(ownBtn) ownBtn.hidden = !(isOwn && opts.fromLink);
+    showScreenId('public-screen');
+    await renderPublicScreen(opts);
+  }
+
+  async function renderPublicScreen(opts){
+    opts = opts || {};
+    const host = document.getElementById('pub-body');
+    if(!host) return;
+    const fr = uiLang === 'fr';
+    const userId = PUB.userId;
+    const isOwn = !userId || userId === currentUserId;
+
+    let d = null;
+    if(isOwn && opts.previewData){
+      d = opts.previewData;                       // studio preview: local draft
+    }else if(isOwn && !currentUserId){
+      d = localCardData();                        // guest, own card, local only
+      opts.localOnly = true;
+    }else if(isOwn){
+      d = localCardData();                        // owner, own card, local first
+    }else{
+      if(!sb){
+        host.innerHTML = '<div class="pub-msg"><b>' + (fr ? 'Profil indisponible' : 'Profile unavailable') + '</b>'
+          + '<span>' + (fr ? 'Connexion au serveur impossible.' : 'Could not reach the server.') + '</span></div>';
+        return;
+      }
+      if(!PUB.data || PUB.userId !== userId || opts.force){
+        host.innerHTML = '<div class="pub-msg is-loading"><b>' + (fr ? 'Chargement…' : 'Loading…') + '</b></div>';
+        try{
+          const { data, error } = await sb.rpc('public_profile', { p_user_id: userId });
+          if(error) throw error;
+          PUB.data = data;
+        }catch(e){
+          console.warn('[public] load failed', e);
+          PUB.data = null;
+        }
+      }
+      d = PUB.data;
+      if(d && d.hidden){
+        host.innerHTML = '<div class="pub-msg"><b>' + (fr ? 'Ce profil est privé' : 'This profile is private') + '</b>'
+          + '<span>' + (fr ? 'Son propriétaire a désactivé le partage.' : 'Its owner turned sharing off.') + '</span></div>';
+        return;
+      }
+      if(!d){
+        host.innerHTML = '<div class="pub-msg"><b>' + (fr ? 'Profil introuvable' : 'Profile not found') + '</b>'
+          + '<span>' + (fr ? 'Ce lien ne correspond à aucun collectionneur.' : 'That link does not match a collector.') + '</span>'
+          + '<a class="pub-msg-cta" href="' + esc(location.pathname) + '">' + (fr ? 'Ouvrir PackDrop' : 'Open PackDrop') + '</a></div>';
+        return;
+      }
+    }
+
+    // Art for featured / banner cards comes from the set pools; a visitor has
+    // none of them loaded, so load only the sets this card actually uses.
+    const need = [];
+    (d.featured || []).forEach(function(f){ if(f.expansion) need.push(f.expansion); });
+    if(d.avatar && d.avatar.expansion) need.push(d.avatar.expansion);
+    if(d.showcase && d.showcase.banner && d.showcase.banner.k){
+      const c = ownedCardByKey(d.showcase.banner.k);
+      const ex = c && c.expansion;
+      if(ex) need.push(ex);
+    }
+    for(const ex of [...new Set(need)]){
+      try{ if(!pools[ex]) await loadExpansionPools(ex); }catch(_){}
+    }
+
+    host.innerHTML = '<div class="pub-wrap">' + pubCardHtml(d, { setLimit: 5, stampLimit: 8 }) + '</div>';
+    // A local-only card says so, plainly, instead of pretending the link works.
+    if(opts.localOnly){
+      host.insertAdjacentHTML('beforeend',
+        '<p class="pub-localnote">' + (fr
+          ? 'Aperçu local : créez un compte pour que ce lien fonctionne pour quelqu’un d’autre.'
+          : 'Local preview: create an account so this link works for someone else.') + '</p>');
+    }
+    try{ applyCosmetics(); }catch(_){}
+  }
+
+  function openStudioCardPicker(kind){
+    STUDIO.pick = kind;
+    const host = document.getElementById('st-panel');
+    if(!host) return;
+    const fr = uiLang === 'fr';
+    host.innerHTML = '<div class="st-group"><div class="st-pickhead">'
+      + '<button class="st-btn-ghost is-quiet" id="st-pick-back" type="button">‹ ' + (fr ? 'Retour' : 'Back') + '</button>'
+      + '<span class="st-gk">' + (kind === 'avatar' ? (fr ? 'Choisir le portrait' : 'Choose the portrait') : (fr ? 'Choisir la bannière' : 'Choose the banner')) + '</span>'
+      + '</div>'
+      + '<input class="st-search" id="st-search" type="search" placeholder="' + (fr ? 'Chercher une carte…' : 'Search a card…') + '">'
+      + '<div class="st-grid" id="st-grid"></div></div>';
+    renderStudioGrid('');
+    try{ (document.getElementById('st-search') || {}).focus(); }catch(_){}
+  }
+  function openStudioAvatarPicker(){ openStudioCardPicker('avatar'); }
+
+  // ==========================================================================
+  //  PROFILE STUDIO
+  // ==========================================================================
+  const STUDIO = {
+    open: false,
+    tab: 'banner',
+    draft: null,      // { theme, bio, banner, featured[], cosmetics{}, title, avatar }
+    dirty: false
+  };
+
+  function studioSnapshot(){
+    const sc = SHOW.data || showcaseDefault();
+    return {
+      theme: sc.theme || 'gold',
+      bio: sc.bio || '',
+      banner: sc.banner ? Object.assign({}, sc.banner) : null,
+      featured: (sc.featured || []).map(function(f){ return Object.assign({}, f); }),
+      cosmetics: Object.assign({}, cosmeticsEquipped || {}),
+      // Clamp on open: the studio edits the title the card actually prints, not
+      // whatever a hand-edited save claims.
+      title: currentTitle() ? currentTitle().id : '',
+      avatar: avatarPref ? Object.assign({}, avatarPref) : null
+    };
+  }
+
+  function openStudio(){
+    STUDIO.draft = studioSnapshot();
+    STUDIO.dirty = false;
+    STUDIO.pick = null;
+    STUDIO.open = true;
+    showScreenId('studio-screen');
+    renderStudio();
+    // The trays show what the player OWNS, which lives on the server. Paint
+    // once with whatever is cached, then again when the catalogue lands so a
+    // frame bought a minute ago is not missing from its tray.
+    if(currentUserId){
+      loadShopCatalogue().then(function(){ if(STUDIO.open) renderStudio(); }).catch(function(){});
+    }
+  }
+  async function closeStudio(force){
+    if(!force && STUDIO.dirty){
+      const fr = uiLang === 'fr';
+      const ok = await showConfirm({
+        icon: '↩',
+        title: fr ? 'Abandonner les modifications ?' : 'Discard your changes?',
+        message: fr ? 'La fiche reviendra à son dernier enregistrement.' : 'The card will go back to its last save.',
+        confirmLabel: fr ? 'Abandonner' : 'Discard',
+        cancelLabel: fr ? 'Continuer' : 'Keep editing'
+      });
+      if(!ok) return;
+    }
+    STUDIO.open = false;
+    STUDIO.draft = null;
+    STUDIO.dirty = false;
+    backToProfile();
+  }
+
+  function renderStudio(){
+    if(!STUDIO.open) return;
+    const fr = uiLang === 'fr';
+    const d = STUDIO.draft;
+    const lv = levelForXp(collectorXp);
+    const scope = document.getElementById('st-scope');
+    if(scope) scope.textContent = (fr ? 'Nv ' : 'Lv ') + lv;
+    const save = document.getElementById('st-save');
+    if(save){ save.disabled = !STUDIO.dirty; save.classList.toggle('is-ready', STUDIO.dirty); }
+
+    // preview: the SAME component the public page renders
+    const cardHost = document.getElementById('st-preview');
+    if(cardHost){
+      const data = localCardData({
+        showcase: { theme: d.theme, bio: d.bio, banner: d.banner, featured: d.featured },
+        cosmetics: d.cosmetics,
+        title: d.title,
+        avatar: d.avatar
+      });
+      cardHost.innerHTML = pubCardHtml(data, { preview: true, setLimit: 3, stampLimit: 4 });
+    }
+
+    const tabs = [
+      ['banner', fr ? 'Bannière' : 'Banner'],
+      ['frame',  fr ? 'Cadre' : 'Frame'],
+      ['avatar', fr ? 'Avatar' : 'Avatar'],
+      ['title',  fr ? 'Titre' : 'Title'],
+      ['card',   fr ? 'Carte' : 'Card'],
+      ['bio',    fr ? 'Bio' : 'Bio']
+    ];
+    const tabHost = document.getElementById('st-tabs');
+    if(tabHost){
+      tabHost.innerHTML = tabs.map(function(t){
+        return '<button class="st-tab' + (STUDIO.tab === t[0] ? ' on' : '') + '" data-sttab="' + t[0] + '" type="button" role="tab">' + t[1] + '</button>';
+      }).join('');
+    }
+    renderStudioPanel();
+  }
+
+  function renderStudioPanel(){
+    const host = document.getElementById('st-panel');
+    if(!host || !STUDIO.draft) return;
+    const fr = uiLang === 'fr';
+    const d = STUDIO.draft;
+    const tab = STUDIO.tab;
+    let h = '';
+
+    if(tab === 'banner'){
+      h += '<div class="st-group"><span class="st-gk">' + (fr ? 'Ambiance de la fiche' : 'Card mood') + '</span>'
+        + '<div class="st-boards">' + SHOW_THEMES.map(function(t){
+          return '<button class="st-board' + (d.theme === t.id ? ' on' : '') + '" data-sttheme="' + t.id + '" type="button"'
+            + ' style="--b1:' + t.c1 + ';--b2:' + t.c2 + '"><i></i><span>' + esc(fr ? t.fr : t.en) + '</span></button>';
+        }).join('') + '</div></div>';
+      h += '<div class="st-group"><span class="st-gk">' + (fr ? 'Bannière du haut' : 'Top banner') + '</span>'
+        + '<p class="st-ghelp">' + (fr ? 'Une carte de votre collection, agrandie derrière votre nom.' : 'A card from your collection, blown up behind your name.') + '</p>'
+        + '<div class="st-picks" id="st-banner-picks"></div>'
+        + '<button class="st-btn-ghost" data-stpack="banner" type="button">' + (fr ? 'Choisir une carte…' : 'Choose a card…') + '</button></div>';
+      const sprays = cosmeticItemsFor('banner');
+      if(sprays.length) h += cosmeticTrayHtml('banner', sprays, d, fr);
+    }
+
+    if(tab === 'frame'){
+      const items = cosmeticItemsFor('frame');
+      if(!items.length){
+        h += studioEmptyCos('frame');
+      }else{
+        h += '<div class="st-group"><span class="st-gk">' + (fr ? 'Cadre de l’avatar' : 'Avatar frame') + '</span>'
+          + '<p class="st-ghelp">' + (fr ? 'Acheté à l’Atelier, porté ici.' : 'Bought in the Atelier, worn here.') + '</p>'
+          + '<div class="st-cos">' + cosmeticTiles('frame', items, d, fr) + '</div></div>';
+      }
+      const names = cosmeticItemsFor('name');
+      if(names.length){
+        h += '<div class="st-group"><span class="st-gk">' + (fr ? 'Couleur du nom' : 'Name colour') + '</span>'
+          + '<div class="st-cos st-cos-name">' + cosmeticTiles('name', names, d, fr) + '</div></div>';
+      }
+    }
+
+    if(tab === 'avatar'){
+      const art = d.avatar && d.avatar.k ? artForKey(d.avatar.k, d.avatar.lang) : '';
+      h += '<div class="st-group"><span class="st-gk">' + (fr ? 'Portrait' : 'Portrait') + '</span>'
+        + '<p class="st-ghelp">' + (fr ? 'Une carte de votre collection fait office de photo.' : 'A card from your collection stands in for a photo.') + '</p>'
+        + '<div class="st-avatar-row">'
+        +   '<span class="st-avatar-prev">' + (art ? '<img src="' + esc(art) + '" alt="">' : '<i>' + esc(String(playerNameOrFallback() || 'C').charAt(0).toUpperCase()) + '</i>') + '</span>'
+        +   '<button class="st-btn-ghost" id="st-pick-avatar" type="button">' + (fr ? 'Changer le portrait…' : 'Change portrait…') + '</button>'
+        +   (d.avatar && d.avatar.k ? '<button class="st-btn-ghost is-quiet" id="st-clear-avatar" type="button">' + (fr ? 'Retirer' : 'Remove') + '</button>' : '')
+        + '</div></div>';
+    }
+
+    if(tab === 'title'){
+      const lv = levelForXp(collectorXp);
+      h += '<div class="st-group"><span class="st-gk">' + (fr ? 'Titre de collectionneur' : 'Collector title') + '</span>'
+        + '<p class="st-ghelp">' + (fr ? 'Débloqué par le niveau. Aucun achat.' : 'Unlocked by level. Nothing to buy.') + '</p>'
+        + '<div class="st-titles">' + TITLES.map(function(t){
+          const got = lv >= t.lv;
+          const on = (d.title || '') === t.id || (!d.title && got && titlesEarned(lv).slice(-1)[0].id === t.id);
+          return '<button class="st-title' + (on ? ' on' : '') + (got ? '' : ' is-locked') + '" type="button"'
+            + (got ? ' data-sttitle="' + t.id + '"' : ' disabled')
+            + '><b>' + esc(titleText(t)) + '</b>'
+            + '<i>' + (got ? (on ? (fr ? 'Porté' : 'Worn') : (fr ? 'Choisir' : 'Choose')) : (fr ? 'Nv ' : 'Lv ') + t.lv) + '</i></button>';
+        }).join('') + '</div></div>';
+    }
+
+    if(tab === 'card'){
+      h += '<div class="st-group"><span class="st-gk">' + (fr ? 'Sur la fiche' : 'On the card') + '</span>'
+        + '<p class="st-ghelp">' + (fr ? 'La première carte est la vedette ; les suivantes forment l’étagère.' : 'The first card is the hero; the rest fill the shelf.') + '</p>'
+        + '<div class="st-slots" id="st-slots"></div>'
+        + '<input class="st-search" id="st-search" type="search" placeholder="' + (fr ? 'Chercher une carte…' : 'Search a card…') + '">'
+        + '<div class="st-grid" id="st-grid"></div></div>';
+      setTimeout(function(){ try{ renderStudioSlots(); renderStudioGrid(''); }catch(_){} }, 0);
+    }
+
+    if(tab === 'bio'){
+      h += '<div class="st-group"><span class="st-gk">' + (fr ? 'Bio' : 'Bio') + '</span>'
+        + '<p class="st-ghelp">' + (fr ? 'Une phrase, affichée sous votre nom.' : 'One line, printed under your name.') + '</p>'
+        + '<textarea class="st-bio" id="st-bio" maxlength="140" rows="4">' + esc(d.bio || '') + '</textarea>'
+        + '<div class="st-count"><span id="st-bio-count">' + (d.bio || '').length + '</span> / 140</div></div>';
+    }
+
+    host.innerHTML = h;
+    try{ paintBannerPicks(); }catch(_){}
+  }
+
+  function cosmeticItemsFor(slot){
+    const items = (shopCat && shopCat.items) || [];
+    return items.filter(function(i){ return i.slot === slot && i.kind === 'profile'; });
+  }
+  function studioEmptyCos(slot){
+    const fr = uiLang === 'fr';
+    return '<div class="st-group"><span class="st-gk">' + (fr ? 'Cadre de l’avatar' : 'Avatar frame') + '</span>'
+      + '<p class="st-ghelp">' + (currentUserId
+        ? (fr ? 'Aucun cadre au catalogue pour le moment.' : 'No frames in the catalogue yet.')
+        : (fr ? 'Connectez-vous pour porter les cadres achetés à l’Atelier.' : 'Sign in to wear frames bought in the Atelier.'))
+      + '</p></div>';
+  }
+  function cosmeticTrayHtml(slot, items, d, fr){
+    return '<div class="st-group"><span class="st-gk">' + (fr ? 'Bannière de fond' : 'Backdrop') + '</span>'
+      + '<div class="st-cos">' + cosmeticTiles(slot, items, d, fr) + '</div></div>';
+  }
+  function cosmeticTiles(slot, items, d, fr){
+    const worn = (d.cosmetics || {})[slot] || '';
+    const out = [];
+    out.push('<button class="st-cos-tile' + (worn ? '' : ' on') + '" data-stcos="' + slot + ':__none" type="button">'
+      + '<span class="st-cos-plate is-none"><i>' + (fr ? 'Aucun' : 'None') + '</i></span>'
+      + '<b>' + (fr ? 'Aucun' : 'None') + '</b>'
+      + '<i class="st-cos-state">' + (worn ? '' : (fr ? 'Porté' : 'Worn')) + '</i></button>');
+    items.forEach(function(it){
+      const owned = shopOwned(it.id);
+      const on = worn === it.id;
+      const pl = it.payload || {};
+      const isName = !!pl.color && !pl.ring && !pl.bg;
+      const bg = pl.ring || pl.bg || 'linear-gradient(140deg,#2a2a34,#14141c)';
+      out.push('<button class="st-cos-tile' + (on ? ' on' : '') + (owned ? '' : ' is-locked') + '"'
+        + (owned ? ' data-stcos="' + slot + ':' + esc(it.id) + '"' : ' disabled')
+        + ' title="' + esc(fr ? it.name_fr : it.name_en) + '">'
+        + '<span class="st-cos-plate"' + (isName ? ' style="color:' + esc(pl.color) + '"' : ' style="background:' + esc(bg) + '"') + '>'
+        + (isName ? 'Aa' : '') + (owned ? '' : '<em class="st-lock">◈' + it.price + '</em>') + '</span>'
+        + '<b>' + esc(fr ? it.name_fr : it.name_en) + '</b>'
+        + '<i class="st-cos-state">' + (on ? (fr ? 'Porté' : 'Worn') : owned ? (fr ? 'Acquis' : 'Owned') : '') + '</i></button>');
+    });
+    return out.join('');
+  }
+
+  function paintBannerPicks(){
+    const host = document.getElementById('st-banner-picks');
+    if(!host || !STUDIO.draft) return;
+    const fr = uiLang === 'fr';
+    const b = STUDIO.draft.banner;
+    const art = b && b.k ? artForKey(b.k, b.lang) : '';
+    host.innerHTML = '<button class="st-banner-pick' + (b && b.k ? ' has-art' : '') + '" data-stpack="banner" type="button">'
+      + (art ? '<img src="' + esc(art) + '" alt="">' : '<i>' + (fr ? 'Aucune' : 'None') + '</i>')
+      + '</button>'
+      + (b && b.k ? '<button class="st-btn-ghost is-quiet" data-stclear="banner" type="button">' + (fr ? 'Retirer' : 'Remove') + '</button>' : '');
+  }
+
+  function renderStudioSlots(){
+    const host = document.getElementById('st-slots');
+    if(!host || !STUDIO.draft) return;
+    const fr = uiLang === 'fr';
+    const feats = STUDIO.draft.featured || [];
+    const slots = [];
+    for(let i = 0; i < 6; i++){
+      const f = feats[i];
+      const art = f && f.k ? artForKey(f.k, f.lang) : '';
+      slots.push('<button class="st-slot' + (f ? ' has-art' : '') + (i === 0 ? ' is-hero' : '') + '" data-stslot="' + i + '" type="button">'
+        + (art ? '<img src="' + esc(art) + '" alt="">' : '<i>' + (i + 1) + '</i>')
+        + (i === 0 ? '<em class="st-slot-k">' + (fr ? 'Vedette' : 'Hero') + '</em>' : '')
+        + '</button>');
+    }
+    host.innerHTML = slots.join('');
+  }
+
+  function ownedCardsFlat(){
+    const out = [];
+    Object.keys(collection || {}).forEach(function(k){
+      const e = collection[k];
+      if(!e || !e.card) return;
+      out.push({ k: k, card: e.card });
+    });
+    return out;
+  }
+  function renderStudioGrid(q){
+    const host = document.getElementById('st-grid');
+    if(!host || !STUDIO.draft) return;
+    const fr = uiLang === 'fr';
+    const term = String(q || '').toLowerCase().trim();
+    const picked = (STUDIO.draft.featured || []).map(function(f){ return f.k; });
+    let list = ownedCardsFlat();
+    if(term){
+      list = list.filter(function(e){
+        const nm = String(e.card.name || '').toLowerCase();
+        const ex = String(e.card.expansion || '').toLowerCase();
+        return nm.indexOf(term) >= 0 || ex.indexOf(term) >= 0;
+      });
+    }
+    list.sort(function(a,b){
+      return (RARITY_ORDER.indexOf(rarityKeyFor(b.card))) - (RARITY_ORDER.indexOf(rarityKeyFor(a.card)));
+    });
+    const slice = list.slice(0, 60);
+    if(!slice.length){
+      host.innerHTML = '<div class="st-grid-empty">' + (fr ? 'Aucune carte ne correspond.' : 'No card matches.') + '</div>';
+      return;
+    }
+    host.innerHTML = slice.map(function(e){
+      const art = cardArt(e.card);
+      const on = picked.indexOf(e.k) >= 0;
+      return '<button class="st-gcard' + (on ? ' on' : '') + '" data-stcard="' + esc(e.k) + '" type="button" title="' + esc(e.card.name || '') + '">'
+        + (art ? '<img src="' + esc(art) + '" alt="" loading="lazy" decoding="async">' : '')
+        + (on ? '<span class="st-gcard-tick">✓</span>' : '')
+        + '</button>';
+    }).join('');
+  }
+
+  async function studioCommit(){
+    const d = STUDIO.draft;
+    if(!d) return;
+    const fr = uiLang === 'fr';
+    SHOW.data = normalizeShowcase({
+      theme: d.theme, bio: d.bio, banner: d.banner, featured: d.featured
+    });
+    SHOW.featured = SHOW.data.featured.slice();
+    cosmeticsEquipped = Object.assign({}, d.cosmetics || {});
+    collectorTitle = d.title || '';
+    avatarPref = d.avatar ? Object.assign({}, d.avatar) : null;
+    await saveProfile();
+    try{ await saveShowcase(); }catch(_){}
+    STUDIO.dirty = false;
+    toast(fr ? 'Fiche enregistrée' : 'Card saved');
+    try{ applyCosmetics(); }catch(_){}
+    STUDIO.open = false;
+    STUDIO.draft = null;
+    backToProfile();
+    try{ renderProfileScreen(); }catch(_){}
+  }
+
 /* Whose card is on screen: null = mine, a uuid = a shared card someone sent.
    One screen, two modes — the visitor gets the same DOM with the editable
    things (and the wallet) removed. */
@@ -21279,6 +22282,47 @@ async function renderProfileScreen(){
     renderDeepStats();
     renderProfileCase();
     renderBestPull();
+
+    // ---- identity: the title the card prints ------------------------------
+    const tEl = $('#pf-title');
+    if(tEl) tEl.textContent = titleText(currentTitle());
+    const studioLbl = $('#pf-studio-lbl');
+    if(studioLbl) studioLbl.textContent = uiLang === 'fr' ? 'Studio' : 'Studio';
+    const shareBtn = $('#pp-share-btn');
+    if(shareBtn) shareBtn.hidden = !currentUserId;
+    const ownBtn = $('#pf-own-btn');
+    if(ownBtn) ownBtn.hidden = true;      // no visitor mode on this screen any more
+
+    // ---- figures: one dial, not six identical chips ------------------------
+    const oc = overallCompletion();
+    const dnum = $('#pf-completion-num');
+    if(dnum) dnum.textContent = oc.pct + '%';
+    const dfill = $('#pf-dial-fill');
+    if(dfill){
+      const C = 2 * Math.PI * 18;
+      dfill.setAttribute('stroke-dasharray', C.toFixed(1));
+      dfill.setAttribute('stroke-dashoffset', (C * (1 - Math.min(100, oc.pct) / 100)).toFixed(1));
+    }
+    const dsub = $('#pf-completion-sub');
+    if(dsub) dsub.textContent = oc.owned.toLocaleString() + ' / ' + oc.total.toLocaleString()
+      + (uiLang === 'fr' ? ' cartes' : ' cards');
+    const dk = $('#pf-completion-lbl');
+    if(dk) dk.textContent = uiLang === 'fr' ? 'Complétion de la collection' : 'Collection completion';
+
+    // ---- badges: a trophy strip, not a counter ----------------------------
+    const strip = $('#pf-ach-strip');
+    if(strip){
+      const stamps = badgeStamps(8);
+      strip.innerHTML = stamps.length
+        ? stamps.map(function(a){ return stampHtml(a); }).join('')
+        : '<p class="pf-ach-empty">' + (uiLang === 'fr'
+            ? 'Ouvrez un booster : le premier badge tombe tout de suite.'
+            : 'Open a booster — the first badge is one pack away.') + '</p>';
+    }
+    const achK = $('#pf-ach-k');
+    if(achK) achK.textContent = uiLang === 'fr' ? 'Distinctions' : 'Distinctions';
+    const achAll = $('#pf-ach-all');
+    if(achAll) achAll.textContent = uiLang === 'fr' ? 'Tout voir' : 'See all';
 
     const unclaimed = unclaimedLevels();
     // Level rewards live on the Rewards screen now; Profile only advertises how

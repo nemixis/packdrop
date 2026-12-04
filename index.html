@@ -817,32 +817,30 @@
         <span class="title-scope" id="pf-title-scope"></span>
       </div>
       <div class="binder-head-actions">
+        <button class="pf-studio-btn" id="pf-studio-btn" type="button">
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h3.5L20 7.5a2.5 2.5 0 0 0-3.5-3.5L4 16.5z"/><path d="M14.5 5.5 18.5 9.5"/></svg>
+          <span id="pf-studio-lbl">Studio</span>
+        </button>
         <button class="pp-share-btn" id="pp-share-btn" type="button">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8 15.7 6.2M8.3 13.2l7.4 4.6"/></svg>
           <span id="pp-share-lbl">Share</span>
         </button>
-        <button class="icon-gear" id="profile-settings-btn" style="width:30px; height:30px; font-size:14px;">⚙️</button>
+        <button class="icon-gear" id="profile-settings-btn" aria-label="Account" title="Account">⚙</button>
         <button class="pf-own-btn" id="pf-own-btn" type="button">My card</button>
       </div>
     </div>
-    <!-- Account card: level + XP + wallet in ONE panel. The wallet used to be a
-         second pair of cards under the level card, which is what made the top of
-         this screen read as four competing widgets. Nesting it here is a
-         container change only — every id the renderers touch is untouched. -->
-    <!-- The ID card and its display case travel together: the wrapper is the
-         grid item, so the two can never be placed into the same cell. -->
+
+    <!-- TWO COLUMNS, each flowing on its own: the card + its shelf on the
+         left, the record on the right. .pf-rail is display:contents below the
+         desktop breakpoint so the phone markup stays a single column. -->
+    <div class="pf-top">
     <div class="pf-idwrap">
     <div class="ls-hero" id="ls-hero">
       <div class="pf-id-top"><span>PACKDROP</span><span class="pf-id-top-r">COLLECTOR ID</span><button class="pf-ed pf-ed-top" data-ppedit="theme" type="button" aria-label="Banner theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="11" height="11"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></button></div>
       <div class="ls-hero-clip">
       <img class="ls-heroart" id="ls-hero-art" alt="">
       <div class="ls-hero-main">
-      <!-- The player's name is the identity that travels with a shared binder,
-           so it is editable right here rather than buried in settings. -->
       <div class="ls-hero-name">
-        <!-- The avatar is a card from the player's own collection. Clicking it
-             opens the picker; nothing is uploaded and the save only carries the
-             collection key, so a picture costs no storage. -->
         <button class="pf-avatar" id="pf-avatar" type="button" aria-label="Change profile picture">
           <span class="pf-avatar-mono" id="pf-avatar-mono">C</span>
           <span class="pf-avatar-edit" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="11" height="11"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></span>
@@ -850,6 +848,8 @@
         <span id="ls-player-name">Collector</span>
         <button class="ls-name-edit" id="ls-name-edit" type="button" aria-label="Rename"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="11" height="11"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></button>
       </div>
+      <!-- The collector title: earned by level, chosen in the Studio. -->
+      <div class="pf-id-title" id="pf-title"></div>
       <div class="pf-id-level">
         <div class="ls-hero-level" id="ls-hero-level">Lv 1</div>
         <div class="pf-id-xpwrap">
@@ -875,9 +875,6 @@
         <span class="pf-id-legal">PACKDROP · PLAYTEST</span>
       </div>
     </div>
-    <!-- The one card worth showing alone. Derived from the save: the rarest
-         thing in the collection, foil winning a tie. Tapping it opens the same
-         inspection page as every other card. -->
     <button class="pf-best" id="pf-best" type="button" hidden>
       <span class="pf-best-art" id="pf-best-art" aria-hidden="true"></span>
       <span class="pf-best-body">
@@ -886,29 +883,46 @@
         <span class="pf-best-meta" id="pf-best-meta"></span>
       </span>
     </button>
-    <!-- The display case. Five cards off the shelf, derived from the save —
-         not a second catalogue: this is the "what do I actually have" answer
-         a visitor wants in the first screen of a profile. -->
     <section class="pf-case" id="pf-case" aria-label="Showcase"></section>
     </div><!-- /pf-idwrap -->
 
     <div class="pf-rail">
-    <div class="stats-row">
-      <div class="stat-chip"><div class="num" id="profile-stat-opened">0</div><div class="lbl" data-i18n="packsOpened">Packs opened</div></div>
-      <div class="stat-chip"><div class="num" id="profile-stat-owned">0</div><div class="lbl" data-i18n="cardsOwned">Cards owned</div></div>
-      <div class="stat-chip"><div class="num" id="profile-stat-rares">0</div><div class="lbl" data-i18n="rarePulled">Rare+ pulled</div></div>
-      <div class="stat-chip"><div class="num" id="profile-stat-badges">0</div><div class="lbl" data-i18n="badgesEarned">Badges</div></div>
-      <div class="stat-chip"><div class="num" id="profile-stat-foils">0</div><div class="lbl" id="profile-stat-foils-lbl">Foils</div></div>
-      <div class="stat-chip"><div class="num" id="profile-stat-sets">0</div><div class="lbl" id="profile-stat-sets-lbl">Sets complete</div></div>
-    </div>
+    <!-- Three figures at full weight, then one dial. A row of six identical
+         chips answered nothing; the completion dial is the number a collector
+         actually keeps in their head. -->
+    <section class="pf-figs" aria-label="Collector figures">
+      <div class="pf-fig"><b class="pf-fig-num" id="profile-stat-opened">0</b><span class="pf-fig-lbl" data-i18n="packsOpened">Packs opened</span></div>
+      <div class="pf-fig"><b class="pf-fig-num" id="profile-stat-owned">0</b><span class="pf-fig-lbl" data-i18n="cardsOwned">Cards owned</span></div>
+      <div class="pf-fig"><b class="pf-fig-num" id="profile-stat-rares">0</b><span class="pf-fig-lbl" data-i18n="rarePulled">Rare+ pulled</span></div>
+    </section>
 
-    <!-- Deep stats. The four chips above answer "how far along am I"; this
-         answers "what is my collection actually made of", which is the
-         question a stats-minded player asks second. Everything here is derived
-         from data already in the save — no new tracking, so an old save gets
-         the full view the moment it loads. -->
-<!-- Level rewards moved to the Rewards screen: this tab keeps ONE entry
-         point that says how many are waiting, instead of a second claim list. -->
+    <section class="pf-dialrow" id="pf-dialrow">
+      <div class="pf-dial">
+        <svg viewBox="0 0 44 44" aria-hidden="true">
+          <circle class="pf-dial-track" cx="22" cy="22" r="18"/>
+          <circle class="pf-dial-fill" id="pf-dial-fill" cx="22" cy="22" r="18" stroke-dasharray="113.1" stroke-dashoffset="113.1"/>
+        </svg>
+        <b class="pf-dial-num" id="pf-completion-num">0%</b>
+      </div>
+      <div class="pf-dial-copy">
+        <span class="pf-dial-k" id="pf-completion-lbl">Collection completion</span>
+        <span class="pf-dial-sub" id="pf-completion-sub"></span>
+        <span class="pf-tally">
+          <span class="pf-tally-i"><b id="profile-stat-foils">0</b> <i id="profile-stat-foils-lbl">Foils</i></span>
+          <span class="pf-tally-i"><b id="profile-stat-sets">0</b> <i id="profile-stat-sets-lbl">Sets complete</i></span>
+        </span>
+      </div>
+    </section>
+
+    <section class="pf-ach" id="pf-ach">
+      <div class="pf-ach-head">
+        <span class="pf-ach-k" id="pf-ach-k">Badges</span>
+        <span class="pf-ach-n"><b id="profile-stat-badges">0</b></span>
+        <button class="pf-ach-all" id="pf-ach-all" type="button">See all</button>
+      </div>
+      <div class="pf-ach-strip" id="pf-ach-strip"></div>
+    </section>
+
     <button class="ls-rewards-entry" id="profile-rewards-entry" type="button">
       <span class="lre-ic">★</span>
       <span class="lre-label" data-i18n="rewardsTab">Rewards</span>
@@ -919,18 +933,16 @@
     <div class="ls-block" id="ls-block-collection">
     <div class="ls-section-title" id="ls-collection-title" style="display:none;" data-i18n="collectionBreakdown">Collection breakdown</div>
     <div class="ls-panel" id="ls-collection-panel" style="display:none;">
-      <!-- Stacked rarity bar. One horizontal strip reads as a whole at a
-           glance where a legend of numbers would not. -->
       <div class="ls-legend" id="ls-rarity-legend"></div>
       <div class="ls-bar" id="ls-rarity-bar" role="img"></div>
-      <!-- Foil / duplicate / new rates: the three ratios that say whether a
-           collection is deep or merely wide. -->
       <div class="ls-ratios" id="ls-ratios"></div>
     </div>
     </div>
 
     </div><!-- /pf-rail -->
+    </div><!-- /pf-top -->
 
+    <div class="pf-lower">
     <div class="ls-block" id="ls-block-sets">
     <div class="ls-section-title" id="ls-sets-title" style="display:none;" data-i18n="setProgress">Set progress</div>
     <div class="ls-panel" id="ls-sets-panel" style="display:none;">
@@ -941,25 +953,90 @@
     <div class="ls-block" id="ls-block-activity">
     <div class="ls-section-title" id="ls-activity-title" style="display:none;" data-i18n="recentActivity">Recent activity</div>
     <div class="ls-panel" id="ls-activity-panel" style="display:none;">
-      <!-- Pull-rate sparkline. A line over the last N packs is the honest
-           shape of "am I pulling well lately" without claiming a trend the
-           sample cannot support. -->
       <div class="ls-spark" id="ls-spark"></div>
       <div class="ls-activity-rows" id="ls-activity-rows"></div>
     </div>
     </div>
-
-    <button class="btn" id="profile-unlock-entry" style="display:none; width:100%; margin-top:14px;">
-      <span data-i18n="unlockExpansions">Unlock expansions</span>
-    </button>
-    <div id="profile-auth-status" style="text-align:center; font-family:'JetBrains Mono',monospace; font-size:10.5px; color:var(--text-dim); margin-top:16px;"></div>
-    <button class="btn primary" id="profile-signin-entry" style="width:100%; margin-top:8px;">
-      <span data-i18n="authCreateOrSignIn">Create account / Sign in</span>
-    </button>
-    <button class="btn" id="profile-signout" style="width:100%; margin-top:8px; opacity:0.7; display:none;">
-      <span data-i18n="authSignOut">Sign out</span>
-    </button>
+    </div><!-- /pf-lower -->
   </div>
+
+  <!-- ===================================================================
+       PROFILE STUDIO — where the card is made. Left: the card itself, the
+       same component the public page renders. Right: the trays.
+       =================================================================== -->
+  <div class="screen" id="studio-screen">
+    <div class="binder-head">
+      <div class="binder-title">
+        <span class="title-static" id="st-title">Profile studio</span>
+        <span class="title-sep"> // </span>
+        <span class="title-scope" id="st-scope"></span>
+      </div>
+      <div class="binder-head-actions">
+        <button class="st-btn st-cancel" id="st-cancel" type="button">Cancel</button>
+        <button class="st-btn st-save" id="st-save" type="button">Save</button>
+      </div>
+    </div>
+    <div class="st-body">
+      <div class="st-stage">
+        <div class="st-pin" aria-hidden="true"></div>
+        <div class="st-preview" id="st-preview"></div>
+        <div class="st-stage-foot">
+          <span class="st-stage-k" id="st-preview-k">Public preview</span>
+          <button class="st-open" id="st-open-public" type="button">Open public page ›</button>
+        </div>
+      </div>
+      <div class="st-trays">
+        <div class="st-tabs" id="st-tabs" role="tablist"></div>
+        <div class="st-panel" id="st-panel"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       PUBLIC PROFILE — the shared page. Reachable by link alone (#p/<id>),
+       painted only from the public_profile RPC, never from the viewer's save.
+       =================================================================== -->
+  <div class="screen" id="public-screen">
+    <div class="pub-bar" id="pub-bar">
+      <button class="pub-back" id="pub-back" type="button" aria-label="Back">‹</button>
+      <span class="pub-brand">PACKDROP</span>
+      <button class="pub-own" id="pub-own" type="button">My card</button>
+    </div>
+    <div class="pub-body" id="pub-body"></div>
+  </div>
+
+  <!-- Account sheet: the paperwork, kept off the showcase. The auth verbs are
+       the SAME nodes the auth renderer already drives, moved here from the
+       bottom of the profile screen so there is one set of them. -->
+  <div class="acct-sheet" id="account-sheet" aria-hidden="true">
+    <div class="acct-panel">
+      <div class="acct-head">
+        <span class="acct-k" id="acct-k">Account</span>
+        <button class="acct-close" id="acct-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="acct-body">
+        <div id="profile-auth-status" class="acct-status"></div>
+        <div class="acct-row" id="acct-vis-row">
+          <span class="acct-lbl" id="acct-vis-lbl">Public profile</span>
+          <label class="switch"><input type="checkbox" id="acct-vis-toggle" checked><span class="switch-track"></span></label>
+        </div>
+        <p class="acct-note" id="acct-vis-note"></p>
+        <button class="acct-link" id="acct-open-settings" type="button">Preferences, sound &amp; data ›</button>
+        <button class="acct-link" id="profile-unlock-entry" type="button" style="display:none;">
+          <span data-i18n="unlockExpansions">Unlock expansions</span>
+        </button>
+      </div>
+      <div class="acct-foot">
+        <button class="btn primary" id="profile-signin-entry" type="button">
+          <span data-i18n="authCreateOrSignIn">Create account / Sign in</span>
+        </button>
+        <button class="btn" id="profile-signout" type="button" style="display:none;">
+          <span data-i18n="authSignOut">Sign out</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
 
   <div id="unlock-overlay">
     <div class="bd-header">

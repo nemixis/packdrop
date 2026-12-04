@@ -5,6 +5,34 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
 ## Unreleased — playtest build
 
 ### Added
+- **Profile 2.0 — three surfaces, one card.** My Profile is the collector's
+  card opened out (identity, one completion dial, a badge trophy strip, a
+  5-card shelf); Profile Studio is a workshop where the card sits on a press bed
+  beside its trays (banner, frame, avatar, title, featured cards, bio) with an
+  explicit Save / Cancel and a live proof that *is* the public page; the Public
+  Profile is a standalone `#p/<uuid>` page that opens for a signed-out stranger
+  with no account gate. The public card and the studio preview are ONE renderer
+  (`pubCardHtml`) fed different data, so they cannot drift. Account verbs moved
+  off the showcase into an account sheet; collector titles are earned by level
+  (nothing to buy).
+
+- **The shared card shows what the player paid for.** `public_profile` now
+  returns equipped cosmetics with their payloads, the collector title, per-set
+  owned/total completion and awarded badge ids; a frame or banner bought in the
+  Atelier renders on a stranger's screen instead of nothing. An explicit
+  `visibility.isPublic:false` makes the RPC answer `{hidden:true}` — no name, no
+  id — and absent still means public, so every link already shared keeps working.
+
+- Guest customisation survives a reload: theme, banner, bio and featured cards
+  now travel in the local save (`showcase`), not only in `profiles.showcase`.
+
+### Fixed
+- The profile avatar painted as an empty ink box: the portrait-window rule sets
+  `background:` as a shorthand, which wiped the `--pf-av-img` longhand the
+  renderer writes.
+- The app overflowed horizontally at 360px (topbar clusters wanted 374px inside
+  a 340px bar).
+
 - **Sign-in — the binder wall**: the sign-in screen's background is a binder
   page drifting behind the card. Three alternating rows of sleeve pockets with
   eight local Pokémon scans and six MTG thumbnails (Scryfall CDN, verified),

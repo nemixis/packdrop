@@ -726,3 +726,13 @@ body #pd-fb-btn{
 @media (max-width:699px){
   #app #packs-screen .pd-fact b{ height:28px; }
 }
+
+
+/* 360px: the topbar's two clusters wanted 374px inside a 340px bar, which gave
+   the whole app a horizontal scrollbar at the narrowest phone the brief tests.
+   The bonus chip is the one item there that repeats a number the pack screen
+   already prints. */
+@media (max-width:400px){
+  #app .topbar .bonus-tag{ display:none !important; }
+  #app .topbar .packs-left{ min-width:0; }
+}
