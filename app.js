@@ -21557,6 +21557,43 @@ function classifyTlaMainSet(cards){
     all2.sort(function(a,b){ return (b.tierIndex||0) - (a.tierIndex||0); });
     return limit ? all2.slice(0, limit) : all2;
   }
+  // Badges as the PUBLIC page must render them: from the ids the RPC returns,
+  // not from the viewer's own save. A stranger has an empty collection, so
+  // `achievementsAll()` says "nothing earned" and the trophy strip came out
+  // blank on every shared card while the header still printed 41.
+  function stampsFromIds(ids, limit){
+    const best = {};
+    const setsDone = [];
+    (ids || []).forEach(function(raw){
+      const id = String(raw || '');
+      const parts = id.split(':');
+      if(parts[0] === 'set'){
+        const code = parts[1]; const pct = Number(parts[2]);
+        if(pct !== 100) return;
+        setsDone.push({
+          family: { id:'set', icon:'crown' },
+          title: (function(){ try{ return expLabel(code) || code; }catch(_){ return code; } })(),
+          tier: tierForIndex(4), tierIndex: 4, icon: 'crown', target: 100
+        });
+        return;
+      }
+      let fam = null;
+      for(let i = 0; i < ACH_FAMILIES.length; i++){ if(ACH_FAMILIES[i].id === parts[0]){ fam = ACH_FAMILIES[i]; break; } }
+      if(!fam) return;
+      const target = Number(parts[1]);
+      const idx = fam.tiers.indexOf(target);
+      const a = {
+        family: fam, title: fam.en, icon: fam.icon, target: target,
+        tierIndex: idx < 0 ? 0 : idx, tier: tierForIndex(idx < 0 ? 0 : idx)
+      };
+      const cur = best[fam.id];
+      if(!cur || a.tierIndex > cur.tierIndex) best[fam.id] = a;
+    });
+    const out = Object.keys(best).map(function(k){ return best[k]; }).concat(setsDone);
+    out.sort(function(a,b){ return (b.tierIndex||0) - (a.tierIndex||0); });
+    return limit ? out.slice(0, limit) : out;
+  }
+
   function stampHtml(a, tiny){
     if(!a) return '';
     return '<span class="pf-stamp t-' + esc(a.tier && a.tier.key || 'bronze') + (tiny ? ' is-tiny' : '') + '" title="' + esc(a.title) + '">'
@@ -21734,14 +21771,14 @@ function classifyTlaMainSet(cards){
     if(strip.length){
       h += '<div class="pc-shelflab">' + (fr ? 'Aussi sur la fiche' : 'Also on the card') + '</div>';
       h += '<div class="pc-strip">' + strip.map(function(x){
-        return '<span class="pc-strip-card"><img src="' + esc(x.art) + '" alt="" loading="lazy" decoding="async"></span>';
+        return '<span class="pc-strip-card"><img src="' + esc(x.art) + '" alt="" decoding="async"></span>';
       }).join('') + '</div>';
     }
     h += '</div>';
     h += '</section>';
 
     // ---- D. achievements --------------------------------------------------
-    const stamps = badgeStamps(opt.stampLimit || 6);
+    const stamps = stampsFromIds(d.badges, opt.stampLimit || 6);
     if(stamps.length){
       h += '<section class="pc-block pc-badges">';
       h += '<div class="pc-block-head"><span class="pc-block-k">' + (fr ? 'Distinctions' : 'Distinctions') + '</span>'
@@ -21777,7 +21814,7 @@ function classifyTlaMainSet(cards){
          + '<span class="pc-block-n">' + esc(bin.name) + '</span></div>';
       h += '<div class="pc-binder-row">' + bin.cards.slice(0, 6).map(function(c){
         const a = artForKey(c.k, 'en');
-        return '<span class="pc-binder-card">' + (a ? '<img src="' + esc(a) + '" alt="" loading="lazy" decoding="async">' : '') + '</span>';
+        return '<span class="pc-binder-card">' + (a ? '<img src="' + esc(a) + '" alt="" decoding="async">' : '') + '</span>';
       }).join('') + '</div>';
       h += '</section>';
     }
