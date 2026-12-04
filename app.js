@@ -20251,6 +20251,10 @@ function classifyTlaMainSet(cards){
       if(!sheet) return;
       const fr = uiLang === 'fr';
       const k = $('#acct-k'); if(k) k.textContent = fr ? 'Compte' : 'Account';
+      const prefs = $('#acct-open-settings');
+      if(prefs) prefs.textContent = fr ? 'Préférences, son et données ›' : 'Preferences, sound & data ›';
+      const unlock = document.querySelector('#profile-unlock-entry span');
+      if(unlock) unlock.textContent = fr ? 'Débloquer des extensions' : 'Unlock expansions';
       const lbl = $('#acct-vis-lbl'); if(lbl) lbl.textContent = fr ? 'Fiche publique' : 'Public profile';
       const note = $('#acct-vis-note');
       const tog = $('#acct-vis-toggle');
@@ -22034,6 +22038,14 @@ function classifyTlaMainSet(cards){
     const lv = levelForXp(collectorXp);
     const scope = document.getElementById('st-scope');
     if(scope) scope.textContent = (fr ? 'Nv ' : 'Lv ') + lv;
+    // The screen's fixed labels are not in the i18n dictionary: set them here so
+    // a French player does not get an English workshop title and buttons.
+    const setTxt = function(id, v){ const el = document.getElementById(id); if(el) el.textContent = v; };
+    setTxt('st-title', fr ? 'Studio de profil' : 'Profile studio');
+    setTxt('st-cancel', fr ? 'Annuler' : 'Cancel');
+    setTxt('st-save', fr ? 'Enregistrer' : 'Save');
+    setTxt('st-preview-k', fr ? 'Aperçu public' : 'Public preview');
+    setTxt('st-open-public', fr ? 'Ouvrir la page publique ›' : 'Open public page ›');
     const save = document.getElementById('st-save');
     if(save){ save.disabled = !STUDIO.dirty; save.classList.toggle('is-ready', STUDIO.dirty); }
 
