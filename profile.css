@@ -2420,3 +2420,25 @@ body.pc-bare #app > .screen{ grid-column:1 / -1 !important; grid-row:auto !impor
 /* The XP readout must not run into the banner card on a wide card either. */
 .pc-chips{ max-width:min(100%,340px); }
 .pc-id{ min-width:0; max-width:calc(100% - 24px); }
+
+/* ---- 12.9 the wallet strip must fit its figures -------------------------
+   The two wallet cells are 1fr 1fr with a 24px spine inset, so each number box
+   is ~75px wide at a 460px card. A 26px Dela figure is ~21px per digit: a
+   five-digit balance (36170) needed ~108px, overflowed its cell and printed on
+   top of the booster-bonus figure beside it — which then read as missing.
+   Size the numeral to the CELL from its own length, the same rule the pack's
+   product-data ledger uses. Dela's digits are ~0.83em, so N digits need
+   ~1.2*N px per pt of font size. */
+#app #profile-screen .ls-wallet-item{ container-type:inline-size; }
+/* The shard balance is the figure that GROWS (four, five, six digits) while the
+   bonus count stays one or two, so the first cell takes the extra width instead
+   of both sharing the collision. */
+#app #profile-screen .ls-wallet{ grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); }
+#app #profile-screen .ls-wallet-num{
+  /* Floor is 19px, not "as small as it takes": Dela Gothic One draws its digits
+     as very heavy shapes, and at 15px a six-digit balance printed as a row of
+     solid blobs. Below ~19px the numeral stops being a number. */
+  font-size:clamp(19px, calc((100cqw - 2px) * 1.13 / var(--pfn, 1)), 28px);
+  white-space:nowrap;
+  max-width:100%;
+}

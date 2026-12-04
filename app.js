@@ -22310,8 +22310,14 @@ async function renderProfileScreen(){
     $('#ls-hero-level').textContent = (uiLang==='fr'?'Nv ':'Lv ') + level;
     $('#ls-hero-fill').style.width = Math.min(100, Math.round((into/need)*100)) + '%';
     $('#ls-hero-xp').textContent = into + ' / ' + need + ' ' + t('xpToNextLevel');
-    $('#ls-shard-num').textContent = shards;
-    $('#ls-bonus-num').textContent = bonusPacks;
+    // The numeral is sized from its own digit count (see .ls-wallet-num): set the
+    // count here, or a five-digit balance overflows onto the bonus figure.
+    const sn = $('#ls-shard-num');
+    sn.textContent = shards;
+    sn.style.setProperty('--pfn', String(shards == null ? 0 : shards).length || 1);
+    const bn = $('#ls-bonus-num');
+    bn.textContent = bonusPacks;
+    bn.style.setProperty('--pfn', String(bonusPacks == null ? 0 : bonusPacks).length || 1);
     $('#profile-stat-opened').textContent = packsOpenedTotal;
     $('#profile-stat-owned').textContent = Object.keys(collection).length;
     $('#profile-stat-rares').textContent = raresPulledTotal;
