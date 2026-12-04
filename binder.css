@@ -1780,3 +1780,260 @@ body.pd-dragging .bd-slot{ cursor:grabbing; }
 @media (max-width:1199px){
   #app .pd-hand{ bottom:calc(84px + var(--tabbar-clearance)); }
 }
+
+/* ======================= 10. THE BINDER SKIN ============================
+   The album and its room in the language of a storage binder: a dark slate
+   ground, a muted gold strip across each page (its number left, how full it is
+   right), translucent pockets with a single hairline edge, and a caption
+   inside every filled pocket — name, then set and number. Small, crisp type;
+   no paper grain, no tape. Everything below is a SKIN: delete this section
+   and the album goes back to paper-and-brass. */
+#app #binder-detail-overlay{
+  --bd-bg:#0A0F1D;
+  --bd-panel:#131B2E;
+  --bd-panel-2:#0E1626;
+  --bd-line:rgba(255,255,255,.10);
+  --bd-edge:rgba(255,255,255,.28);
+  --bd-text:#F8FAFC;
+  --bd-dim:rgba(248,250,252,.55);
+  --bd-gold-bar:#6B5620;
+  --bd-gold-bar-2:#4A3B14;
+  background:var(--bd-bg);
+}
+
+/* ---- the room's surfaces ------------------------------------------------ */
+#app #binder-detail-overlay .pd-drawer{
+  padding:10px;
+  background:var(--bd-panel);
+  border:1px solid var(--bd-line);
+  border-radius:10px;
+  box-shadow:0 10px 30px -18px #000;
+}
+#app #binder-detail-overlay .pd-drawer-head{ margin:0 0 8px; }
+#app #binder-detail-overlay .pd-desk{
+  background:var(--bd-panel);
+  border:1px solid var(--bd-line);
+  border-radius:10px;
+  padding:10px;
+}
+#app #binder-detail-overlay .pd-desk-surface{
+  background:var(--bd-panel-2);
+  border:1px solid var(--bd-line);
+  border-radius:8px;
+}
+#app #binder-detail-overlay .pd-desk-hint{ color:rgba(248,250,252,.3); }
+#app #binder-detail-overlay .pd-kicker{ color:rgba(248,250,252,.55); }
+#app #binder-detail-overlay .pd-jp{ color:rgba(248,250,252,.22); }
+#app #binder-detail-overlay .pd-sheet-bar{
+  background:var(--bd-panel);
+  border-top:1px solid var(--bd-line);
+}
+
+/* ---- the book and its pages -------------------------------------------- */
+#app #binder-detail-overlay .bd-book{ gap:6px; }
+#app #binder-detail-overlay .bd-page{
+  display:flex; flex-direction:column;
+  gap:6px;
+  padding:6px;
+  background:var(--bd-panel-2);
+  border:1px solid var(--bd-line);
+  border-radius:10px;
+  box-shadow:0 16px 40px -28px #000;
+}
+#app #binder-detail-overlay .bd-page::before,
+#app #binder-detail-overlay .bd-page::after{ display:none; }
+#app #binder-detail-overlay .bd-page-tab{ display:none; }
+#app #binder-detail-overlay .bd-page-num{ display:none; }
+
+#app #binder-detail-overlay .bd-phead{
+  display:flex; align-items:center; justify-content:space-between;
+  height:22px; padding:0 8px;
+  background:linear-gradient(180deg,var(--bd-gold-bar),var(--bd-gold-bar-2));
+  border:1px solid rgba(0,0,0,.45);
+  border-radius:5px;
+  color:#F7EDD2;
+  font-family:var(--bnd-mono); font-size:8px; font-weight:700;
+  letter-spacing:.14em; text-transform:uppercase;
+}
+#app #binder-detail-overlay .bd-pfill{ color:rgba(255,255,255,.62); letter-spacing:.08em; }
+#app #binder-detail-overlay .bd-pfill.is-full{ color:var(--bnd-gold); }
+
+#app #binder-detail-overlay .bd-grid{ gap:6px; }
+
+/* ---- the pockets -------------------------------------------------------- */
+#app #binder-detail-overlay .bd-slot{ transition:transform .14s ease; }
+#app #binder-detail-overlay .bd-slot.has-card:hover{ transform:translateY(-2px); }
+#app #binder-detail-overlay .bd-sleeve{
+  padding:0; overflow:hidden;
+  background:rgba(255,255,255,.05);
+  border:1px solid var(--bd-edge);
+  border-radius:6px;
+  box-shadow:none;
+}
+#app #binder-detail-overlay .bd-sleeve::after{ display:none; }
+#app #binder-detail-overlay .bd-sleeve img{
+  border-radius:0;
+  aspect-ratio:5/7;
+  background:#0b1120;
+}
+#app #binder-detail-overlay .bd-slot.rk-rare .bd-sleeve,
+#app #binder-detail-overlay .bd-slot.rk-doubleRare .bd-sleeve,
+#app #binder-detail-overlay .bd-slot.rk-illustrationRare .bd-sleeve,
+#app #binder-detail-overlay .bd-slot.rk-specialIllustrationRare .bd-sleeve,
+#app #binder-detail-overlay .bd-slot.rk-hyperRare .bd-sleeve{ box-shadow:none; }
+
+/* the caption printed in the pocket */
+#app #binder-detail-overlay .bd-cap{
+  display:flex; flex-direction:column; gap:1px;
+  padding:4px 1px 0;
+  min-width:0;
+}
+#app #binder-detail-overlay .bd-cap-name{
+  font-family:var(--bnd-ui);
+  font-size:9px; font-weight:600; line-height:1.2;
+  color:var(--bd-text);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+#app #binder-detail-overlay .bd-cap-meta{
+  font-family:var(--bnd-mono);
+  font-size:7px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--bd-dim);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+#app #binder-detail-overlay .bd-slotnum{
+  position:absolute; right:2px; bottom:0;
+  font-family:var(--bnd-mono); font-size:6.5px; font-weight:700;
+  letter-spacing:.06em; color:rgba(248,250,252,.26);
+}
+#app #binder-detail-overlay .bd-rar{
+  top:3px; left:3px;
+  font-size:6.5px; padding:1px 3px;
+  background:rgba(10,15,29,.8);
+  border:0; border-radius:3px;
+  color:rgba(248,250,252,.8);
+}
+#app #binder-detail-overlay .bd-count{
+  top:3px; right:3px;
+  font-size:7px; padding:1px 3px;
+  background:rgba(10,15,29,.85);
+  border:0; border-radius:3px;
+}
+
+/* an empty pocket is a well, not a hole */
+#app #binder-detail-overlay .bd-slot.is-empty{
+  background:rgba(255,255,255,.03);
+  border:1px dashed rgba(255,255,255,.16);
+  border-radius:6px;
+  min-height:0;
+  aspect-ratio:5/7;
+}
+#app #binder-detail-overlay .bd-slot.is-empty .bd-plus{ color:rgba(255,255,255,.22); font-size:16px; }
+#app #binder-detail-overlay .bd-slot.is-empty .bd-slotnum{ color:rgba(255,255,255,.2); }
+
+/* ---- the controls ------------------------------------------------------- */
+#app #binder-detail-overlay .bd-hero{
+  background:var(--bd-panel);
+  border:1px solid var(--bd-line);
+  border-radius:10px;
+  padding:8px 10px;
+}
+#app #binder-detail-overlay .bdh b{ color:var(--bd-text); }
+#app #binder-detail-overlay .bdh span{ color:var(--bd-dim); }
+#app #binder-detail-overlay .bd-dock{
+  background:var(--bd-panel);
+  border:1px solid var(--bd-line);
+  border-radius:10px;
+  box-shadow:0 14px 30px -20px #000;
+}
+#app #binder-detail-overlay .bd-arrow{
+  background:rgba(255,255,255,.05);
+  border:1px solid var(--bd-line);
+  color:var(--bd-text);
+}
+#app #binder-detail-overlay .bd-dot{ background:rgba(255,255,255,.22); }
+#app #binder-detail-overlay .bd-dot.on{ background:var(--bnd-gold); }
+#app #binder-detail-overlay .bd-pagelabel{ color:var(--bd-dim); }
+#app #binder-detail-overlay .bd-dock .btn.primary{
+  background:var(--bnd-gold); color:#0A0F1D; border-color:var(--bnd-gold);
+}
+#app #binder-detail-overlay .bd-file-btn{
+  background:rgba(255,255,255,.05);
+  border-color:var(--bd-line);
+  color:var(--bd-text);
+}
+#app #binder-detail-overlay .bd-file-menu,
+#app #binder-detail-overlay .pd-filter-panel{
+  background:#101827;
+  border:1px solid var(--bd-line);
+  border-radius:10px;
+}
+#app .pd-hand{
+  background:#101827;
+  border:1px solid rgba(255,198,61,.55);
+}
+
+/* ---- hero strip and primary action, in the skin ------------------------ */
+#app #binder-detail-overlay .bdh-row{
+  background:var(--bd-panel);
+  border:1px solid var(--bd-line);
+  border-radius:8px;
+  box-shadow:none;
+  color:var(--bd-text);
+}
+#app #binder-detail-overlay .bdh{ border-left-color:var(--bd-line); }
+#app #binder-detail-overlay .bdh b{ color:var(--bd-text); }
+#app #binder-detail-overlay .bdh b.rare{ color:var(--bnd-gold); }
+#app #binder-detail-overlay .bdh span{ color:var(--bd-dim); }
+#app #binder-detail-overlay .bd-dock .btn.primary,
+#app #binder-detail-overlay .bd-dock #bd-edit-btn{
+  background:var(--bnd-gold);
+  color:#0A0F1D;
+  border:1px solid var(--bnd-gold);
+  box-shadow:none;
+}
+#app #binder-detail-overlay .bd-dock .btn.primary.is-open{
+  background:rgba(255,198,61,.16);
+  color:var(--bnd-gold);
+}
+/* the feedback pencil sits exactly on the dock's File button here */
+body.pd-binder-open #pd-fb-btn{ display:none !important; }
+
+/* a pocket is a sleeve, not a frame: the card sits inside a 3px inset, and the
+   page mascot has no place on a working page */
+#app #binder-detail-overlay .bd-sleeve{ padding:3px; }
+#app #binder-detail-overlay .bd-sleeve img{ border-radius:3px; }
+#app #binder-detail-overlay .bd-mascot{ display:none; }
+
+/* On a phone the caption goes on ONE line (name, then set and number) so the
+   page still ends above the dock: three two-line captions cost 36px the screen
+   did not have. */
+@media (max-width:1199px){
+  #app #binder-detail-overlay .bd-cap{
+    flex-direction:row; align-items:baseline; gap:4px;
+    padding:2px 1px 0;
+  }
+  #app #binder-detail-overlay .bd-cap-name{ font-size:8.5px; flex:0 1 auto; }
+  #app #binder-detail-overlay .bd-cap-meta{ font-size:6.5px; flex:1 1 auto; text-align:right; }
+  #app #binder-detail-overlay .bd-page{ padding:5px; }
+  #app #binder-detail-overlay .bd-grid{ gap:5px; }
+}
+/* `display:flex` on a page outranks the UA's [hidden] rule — the second page
+   then showed under the first on a phone. Honour the attribute. */
+#app #binder-detail-overlay .bd-page[hidden]{ display:none !important; }
+
+/* The controls sit ABOVE the book on a wide screen, the way a binder's page
+   controls sit in the strip over the page — and they can then never cover a
+   pocket. A phone keeps them under the page, in thumb reach. */
+@media (min-width:1200px){
+  #app #binder-detail-overlay .pd-stage{ display:flex; flex-direction:column; }
+  #app #binder-detail-overlay .bd-dock{
+    order:-1;
+    position:static;
+    margin:0 0 10px;
+  }
+  #app #binder-detail-overlay .bd-book{ margin:0; }
+}
+@media (min-width:1200px){
+  /* order: title strip of figures, then the page controls, then the book */
+  #app #binder-detail-overlay .bd-hero{ order:-2; margin:0 0 8px; }
+}

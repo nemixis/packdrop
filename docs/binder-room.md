@@ -192,6 +192,33 @@ Fixed while in there: the collapsed-rail `.pd-kicker` rule matched the desk's ki
 (both surfaces wear the class), so "SORTING DESK" rendered vertically whenever the drawer was
 a rail.
 
+## The page itself
+
+The album now wears the language of a storage binder, taken from the reference app
+(Bindarr's storage page) and its measured values: `#0A0F1D` ground, pages `#0E1626`,
+pockets `rgba(255,255,255,.05)` behind a single hairline edge, and small crisp type.
+
+- **Every page has a strip**: muted gold bar, `Page 01` left, `9 / 9` right (the count turns
+  gold when the page is full). It replaces the red corner tab and the bottom caption.
+- **Every filled pocket is labelled**: the card's name, then its set code and collector number
+  (`CEL · 004`). That single change is what makes the page read as a collection instead of a
+  grid of art; two lines at desktop, one line under 1200px so the page still ends above the dock.
+- **Pockets are sleeves**: a 3px inset around the art, 6px radius, no shadow, no paper grain.
+  Empty pockets are wells with a dashed hairline and their slot number, not holes.
+- **The controls moved above the book** on a wide screen — figures strip, then pager + Drawer +
+  File, then the pages — so they can never cover a pocket. A phone keeps them under the page.
+- The mascot is hidden inside the room; the room's drawer, desk, file menu and filter panel are
+  re-skinned to the same slate panels so the screen reads as one object.
+- Art loads eagerly in the album (`loading="eager"`): lazy loading left pockets blank for seconds
+  after a page turn, which reads as a bug.
+
+Two bugs fixed on the way: `display:flex` on `.bd-page` outranked the UA `[hidden]` rule, so page 2
+rendered *under* page 1 on a phone; and the floating feedback pencil sat exactly on the dock's
+File button, so it is hidden while the binder is open.
+
+The skin is one block at the end of `binder.css` (§10). Deleting it returns the album to the
+paper-and-brass look without touching behaviour.
+
 ## Known limitations
 
 - **1024×768** (a 655px-tall viewport) cannot show a nine-pocket page and its chrome at once: the

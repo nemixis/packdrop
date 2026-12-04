@@ -26,6 +26,12 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   Details: `docs/binder-room.md`.
 
 ### Changed
+- **The album looks like a binder now.** Pages are dark sheets with a muted gold strip (`Page 01`
+  left, `9 / 9` right), pockets are translucent wells with a hairline edge, and **every filled
+  pocket carries the card's name, set and number** — the thing that makes a page read as a
+  collection. Controls moved above the book on a wide screen so they can never cover a pocket.
+  Reference: Bindarr's storage page, matching its measured palette and density. The skin is a
+  single block at the end of `binder.css` and can be deleted without touching behaviour.
 - **The drawer grew tools instead of a chip strip.** Filters is a real panel: a **set list** by
   expansion with counts (the old "sets" were main/bonus/commander/extras, not sets at all), a
   two-column rarity grid, an active-filter badge, Clear and a live "N cards". The column is 276px

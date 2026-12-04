@@ -20626,6 +20626,8 @@ function classifyTlaMainSet(cards){
     renderBinderDetail();
     $('#binder-detail-overlay').classList.add('active');
     $('#binders-screen').classList.add('is-detail');
+    // The feedback pencil floats over the dock's File button in this screen.
+    document.body.classList.add('pd-binder-open');
     // The room: drawer, desk and the album share one save and one screen.
     try{ pdOpenRoom(); }catch(e){ console.warn('room open failed', e); }
   }
@@ -20722,13 +20724,21 @@ function classifyTlaMainSet(cards){
     const img = ownedDisplayImage(own, 'small') || enImg;
     const imgErr = (img && enImg && img !== enImg)
       ? ` onerror="this.onerror=null;this.src=${JSON.stringify(enImg)}"` : '';
+    // A filled pocket is labelled: the card's name, then its set and number.
+    // That is what makes a page read as a collection rather than a grid of art.
+    const setName = String(expLabel(card.expansion) || card.expansion || '');
+    const setCode = String(card.expansion || '').toUpperCase();
     return `<div class="bd-slot has-card rk-${rk} rarity-${card.rarity}${foilBadgeClass(own)}"
         data-id="${slot.id}" data-slot="${slot.idx}" role="button" tabindex="0"
         aria-label="${displayName(card.name)}">
         <div class="bd-sleeve">
-          <img loading="lazy" decoding="async" src="${img}"${imgErr} alt="">
+          <img loading="eager" fetchpriority="low" decoding="async" src="${img}"${imgErr} alt="">
           <span class="bd-rar" aria-hidden="true">${rarityAbbr(card)}</span>
           ${own.count > 1 ? `<span class="bd-count">×${own.count}</span>` : ''}
+        </div>
+        <div class="bd-cap" title="${esc(setName + ' · ' + (card.collector_number || ''))}">
+          <span class="bd-cap-name">${esc(displayName(card.name))}</span>
+          <span class="bd-cap-meta">${esc(setCode)} · ${esc(String(card.collector_number || '').padStart(3, '0'))}</span>
         </div>
         <span class="bd-slotnum">${num}</span>
       </div>`;
@@ -20756,6 +20766,14 @@ function classifyTlaMainSet(cards){
       const tab = $('#bd-page-tab-' + k), num = $('#bd-page-num-' + k);
       const show = spread || k === 'a';
       if(tab){ tab.hidden = !show; tab.textContent = String(p + 1).padStart(2, '0'); }
+      // The page strip: its number on the left, how full it is on the right.
+      const ptitle = $('#bd-ptitle-' + k), pfill = $('#bd-pfill-' + k);
+      if(ptitle) ptitle.textContent = PDL('Page ', 'Page ') + String(p + 1).padStart(2, '0');
+      if(pfill){
+        const filled = bdSlotsFor(b, p).filter(function(s){ return s.id && collection[s.id]; }).length;
+        pfill.textContent = filled + ' / ' + BD_PAGE_SIZE;
+        pfill.classList.toggle('is-full', filled >= BD_PAGE_SIZE);
+      }
       if(num){
         num.hidden = !show;
         const emptyBook = bdOwnedCount() === 0;
@@ -21058,6 +21076,7 @@ function classifyTlaMainSet(cards){
     try{ pdSetHand(null); }catch(_){}
     $('#binder-detail-overlay').classList.remove('active');
     $('#binders-screen').classList.remove('is-detail');
+    document.body.classList.remove('pd-binder-open');
     currentBinderId = null;
     // The cover card and the value on a shelf tile come from the album's
     // contents, which the room may have changed.
@@ -21630,17 +21649,22 @@ function classifyTlaMainSet(cards){
     if((PD.over && PD.over.el) && (!t || PD.over.el !== t.el)) PD.over.el.classList.remove('is-pd-over');
     if(ok && t.el && t.el !== (PD.over && PD.over.el)) t.el.classList.add('is-pd-over');
     PD.over = ok ? t : null;
-    pdEdgeCarry(e.clientX);
+    pdEdgeCarry(e.clientX, e.clientY);
   }
   // Hold a card against the spine of the book and the page turns under it —
   // the way you carry a card across a page in a real binder.
-  function pdEdgeCarry(x){
+  function pdEdgeCarry(x, y){
     const book = $('#bd-book');
     if(!book || PD.mode !== 'drag') return;
+    // Holding a card over a POCKET is not holding it against the spine. The
+    // outer 54px of the book covers the whole first column of the left page,
+    // so a drop into that column used to arm a page turn under the card.
+    const hit = document.elementFromPoint(x, y == null ? 0 : y);
+    if(hit && hit.closest && hit.closest('.bd-slot')){ pdEdgeStop(); return; }
     const r = book.getBoundingClientRect();
     const inside = x > r.left && x < r.right;
-    const nearL = inside && x < r.left + 54;
-    const nearR = inside && x > r.right - 54;
+    const nearL = inside && x < r.left + 38;
+    const nearR = inside && x > r.right - 38;
     const side = nearL ? -1 : nearR ? 1 : 0;
     if(!side){ pdEdgeStop(); return; }
     const next = bdPage + side * (bdSpread() ? 2 : 1);
