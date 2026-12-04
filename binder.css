@@ -887,7 +887,9 @@ body.bd-dragging .bd-slot{ cursor:grabbing; }
 }
 #app #binder-detail-overlay .pd-drawer:not(.is-open) .pd-drawer-body,
 #app #binder-detail-overlay .pd-drawer:not(.is-open) .pd-tools,
+#app #binder-detail-overlay .pd-drawer:not(.is-open) .pd-toolrow,
 #app #binder-detail-overlay .pd-drawer:not(.is-open) .pd-filters,
+#app #binder-detail-overlay .pd-drawer:not(.is-open) .pd-filter-panel,
 #app #binder-detail-overlay .pd-drawer:not(.is-open) .pd-drawer-empty{ display:none; }
 
 #app #binder-detail-overlay .pd-tools{
@@ -1452,7 +1454,7 @@ body.pd-dragging .bd-slot{ cursor:grabbing; }
    rule that follows it (a media query adds no specificity). */
 @media (min-width:1200px){
   #app #binder-detail-overlay .pd-room{
-    grid-template-columns:232px minmax(258px, .8fr) minmax(0, 1.5fr);
+    grid-template-columns:276px minmax(258px, .8fr) minmax(0, 1.5fr);
     gap:14px;
   }
   #app #binder-detail-overlay .pd-room[data-drawer="collapsed"]{
@@ -1484,7 +1486,7 @@ body.pd-dragging .bd-slot{ cursor:grabbing; }
     gap:8px;
     margin:0;
   }
-  #app #binder-detail-overlay .pd-room[data-drawer="collapsed"] .pd-kicker{
+  #app #binder-detail-overlay .pd-room[data-drawer="collapsed"] .pd-drawer .pd-kicker{
     writing-mode:vertical-rl;
     justify-content:center;
     gap:8px;
@@ -1493,6 +1495,7 @@ body.pd-dragging .bd-slot{ cursor:grabbing; }
     letter-spacing:.22em;
   }
   #app #binder-detail-overlay .pd-room[data-drawer="collapsed"] .pd-drawer-fig{ margin:0; font-size:12px; }
+  #app #binder-detail-overlay .pd-room[data-drawer="collapsed"] .pd-drawer-head{ align-items:center; }
   #app #binder-detail-overlay .pd-room[data-drawer="collapsed"] .pd-pull{
     width:22px; height:34px;
   }
@@ -1615,4 +1618,165 @@ body.pd-dragging .bd-slot{ cursor:grabbing; }
 
 #app #binder-detail-overlay .bfm-act[disabled]{
   opacity:.38; cursor:not-allowed;
+}
+
+/* ======================= 8. THE DRAWER'S TOOLS ==========================
+   Search on its own line, then a real Filters button and the sort. The filter
+   panel is a popover with rows you can hit: a set list with counts, the
+   rarities, and the "only in the drawer" switch. It replaces the strip of
+   7.5px chips that crammed four controls into one 30px line. */
+#app #binder-detail-overlay .pd-drawer{ position:relative; }
+#app #binder-detail-overlay .pd-drawer:not(.is-open) .pd-filter-panel{ display:none; }
+
+#app #binder-detail-overlay .pd-tools{ margin:0 0 6px; }
+#app #binder-detail-overlay .pd-q{ height:34px; font-size:12px; padding:0 10px; }
+
+#app #binder-detail-overlay .pd-toolrow{
+  display:flex; align-items:center; gap:6px;
+  margin:0 0 8px;
+}
+#app #binder-detail-overlay .pd-tool{
+  height:32px; padding:0 10px;
+  display:inline-flex; align-items:center; gap:6px;
+  font-size:8.5px;
+}
+#app #binder-detail-overlay .pd-tool svg{ flex:0 0 auto; opacity:.8; }
+#app #binder-detail-overlay .pd-tool.pd-sort{ margin-left:auto; }
+#app #binder-detail-overlay .pd-tool-n{
+  min-width:15px; height:15px; padding:0 4px;
+  display:inline-flex; align-items:center; justify-content:center;
+  border-radius:999px;
+  background:var(--bnd-gold); color:var(--bnd-ink);
+  font-size:8px; font-weight:800; letter-spacing:0;
+}
+#app #binder-detail-overlay .pd-tool.is-on{ border-color:var(--bnd-gold); }
+
+#app #binder-detail-overlay .pd-filter-panel{
+  position:absolute; left:4px; right:4px; top:76px; z-index:14;
+  display:flex; flex-direction:column;
+  max-height:min(62vh, 460px);
+  background:rgba(24,17,11,.985);
+  border:2px solid rgba(246,238,220,.22);
+  border-radius:10px;
+  box-shadow:0 18px 34px -14px rgba(0,0,0,.9);
+  overflow:hidden;
+}
+#app #binder-detail-overlay .pd-filter-panel[hidden]{ display:none !important; }
+#app #binder-detail-overlay .pf-head{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:8px 10px;
+  border-bottom:1px solid rgba(246,238,220,.12);
+}
+#app #binder-detail-overlay .pf-title{
+  font-family:var(--bnd-mono); font-size:9px; font-weight:800;
+  letter-spacing:.18em; text-transform:uppercase; color:var(--bnd-paper);
+}
+#app #binder-detail-overlay .pf-x{
+  width:24px; height:24px; border:0; border-radius:6px;
+  background:none; color:rgba(246,238,220,.6); font-size:16px; line-height:1;
+}
+#app #binder-detail-overlay .pf-body{
+  padding:8px 10px 10px;
+  overflow-y:auto; overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+#app #binder-detail-overlay .pf-label{
+  margin:2px 0 6px;
+  font-family:var(--bnd-mono); font-size:7.5px; font-weight:700;
+  letter-spacing:.16em; text-transform:uppercase; color:rgba(246,238,220,.5);
+}
+#app #binder-detail-overlay .pf-label:not(:first-child){ margin-top:12px; }
+
+#app #binder-detail-overlay .pf-sets{ display:flex; flex-direction:column; gap:3px; }
+#app #binder-detail-overlay .pf-set{
+  display:flex; align-items:center; gap:8px;
+  min-height:34px; padding:0 9px;
+  text-align:left;
+  background:rgba(246,238,220,.05);
+  border:1px solid rgba(246,238,220,.14);
+  border-radius:6px;
+  color:rgba(246,238,220,.86);
+  font-family:var(--bnd-ui); font-size:11px;
+}
+#app #binder-detail-overlay .pf-set-name{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#app #binder-detail-overlay .pf-set-n{
+  font-family:var(--bnd-mono); font-size:9px; color:rgba(246,238,220,.55);
+}
+#app #binder-detail-overlay .pf-tick{ opacity:0; color:var(--bnd-gold); }
+#app #binder-detail-overlay .pf-set.on{
+  background:rgba(255,198,61,.14);
+  border-color:var(--bnd-gold);
+  color:var(--bnd-paper); font-weight:700;
+}
+#app #binder-detail-overlay .pf-set.on .pf-tick{ opacity:1; }
+#app #binder-detail-overlay .pf-set.on .pf-set-n{ color:var(--bnd-gold); }
+
+#app #binder-detail-overlay .pf-chips{ display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+#app #binder-detail-overlay .pd-chip{
+  display:flex; align-items:center; justify-content:space-between; gap:6px;
+  min-height:30px; padding:0 8px;
+  border-radius:6px;
+  font-size:8px; letter-spacing:.04em;
+}
+#app #binder-detail-overlay .pd-chip b{
+  font-size:8.5px; color:rgba(246,238,220,.5); font-weight:700;
+}
+#app #binder-detail-overlay .pd-chip.on b{ color:var(--bnd-ink); }
+
+#app #binder-detail-overlay .pd-only{
+  margin-top:12px;
+  font-size:8px; letter-spacing:.04em; line-height:1.4;
+  text-transform:none;
+}
+#app #binder-detail-overlay .pd-only input{ width:16px; height:16px; }
+
+#app #binder-detail-overlay .pf-foot{
+  display:flex; gap:6px; padding:8px 10px;
+  border-top:1px solid rgba(246,238,220,.12);
+  background:rgba(0,0,0,.25);
+}
+#app #binder-detail-overlay .pf-clear,
+#app #binder-detail-overlay .pf-done{
+  flex:1 1 auto; height:34px;
+  border-radius:7px;
+  font-family:var(--bnd-mono); font-size:8.5px; font-weight:700;
+  letter-spacing:.1em; text-transform:uppercase;
+}
+#app #binder-detail-overlay .pf-clear{
+  background:rgba(246,238,220,.06); color:rgba(246,238,220,.8);
+  border:1.5px solid rgba(246,238,220,.18);
+}
+#app #binder-detail-overlay .pf-done{
+  background:var(--bnd-gold); color:var(--bnd-ink);
+  border:1.5px solid var(--bnd-gold);
+}
+
+/* ---- the hand's two destinations -------------------------------------- */
+#app .pd-hand-desk{
+  flex:0 0 auto;
+  height:28px; padding:0 10px;
+  border-radius:999px;
+  background:rgba(246,238,220,.1);
+  border:1.5px solid rgba(246,238,220,.34);
+  color:var(--bnd-paper);
+  font-family:var(--bnd-mono); font-size:8px; font-weight:700;
+  letter-spacing:.1em; text-transform:uppercase;
+  white-space:nowrap;
+}
+#app .pd-hand-desk:active{ background:var(--bnd-gold); color:var(--bnd-ink); }
+
+/* ---- the card in the air: a shadow with some weight to it --------------- */
+.pd-ghost{
+  filter:drop-shadow(0 26px 24px rgba(0,0,0,.68)) drop-shadow(0 4px 8px rgba(0,0,0,.5));
+  transform-origin:50% 50%;
+}
+
+/* ---- the card in hand must not sit on the controls ---------------------
+   The chip is fixed, and the dock (Drawer / File / pager) is at the bottom of
+   the album. Lift the chip clear of it at both widths. */
+@media (min-width:1200px){
+  #app .pd-hand{ bottom:112px; }
+}
+@media (max-width:1199px){
+  #app .pd-hand{ bottom:calc(84px + var(--tabbar-clearance)); }
 }

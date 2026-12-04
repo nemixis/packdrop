@@ -21118,9 +21118,13 @@ function classifyTlaMainSet(cards){
   const PD_UNDO_MAX = 24;
 
   let pdDesk = null;                      // { cards:[{k,x,y,z}] } — per player
-  let pdRoom = { q:'', rarity:'all', set:'all', sort:'name', onlyAvail:false,
+  let pdRoom = { q:'', rarity:'all', exp:'all', sort:'name', onlyAvail:false,
                  shown:PD_DRAWER_PAGE, list:[], panel:'drawer' };
   let pdSuppressClick = false;
+  // The drawer is a column on a wide screen, and it takes a third of the room.
+  // While a card is being carried it steps back to its rail so the desk and the
+  // album can take the width; `drawerCollapsed` stays the player's own choice.
+  let pdDrawerPeek = false;
   let pdLastCommit = 0, pdLastSig = '';
 
   function PDL(en, fr){ return uiLang === 'fr' ? fr : en; }
@@ -21229,7 +21233,7 @@ function classifyTlaMainSet(cards){
       if(pdRoom.onlyAvail && free <= 0) continue;
       const c = e.card;
       if(pdRoom.rarity !== 'all' && rarityKeyFor(c) !== pdRoom.rarity) continue;
-      if(pdRoom.set !== 'all' && cardSetGroup(c) !== pdRoom.set) continue;
+      if(pdRoom.exp !== 'all' && String(c.expansion || '') !== pdRoom.exp) continue;
       if(q){
         const hay = (String(c.name || '') + ' ' + String(expLabel(c.expansion) || '') + ' ' +
                      String(c.collector_number || '')).toLowerCase();
@@ -21275,29 +21279,67 @@ function classifyTlaMainSet(cards){
       const e = collection[key];
       if(e && e.card) owned.push(e.card);
     }
+
+    // ---- sets ------------------------------------------------------------
+    // This used to filter by the card's ROLE in its set (main / bonus /
+    // commander / extras), which is not a set and never answered "where is my
+    // Paldea Evolved?". Every expansion the drawer holds gets a row with its
+    // count; the rows scroll once there are more than a handful.
+    const counts = {};
+    owned.forEach(function(c){
+      const code = String(c.expansion || '');
+      if(code) counts[code] = (counts[code] || 0) + 1;
+    });
+    const codes = Object.keys(counts).sort(function(a, b){
+      return String(expLabel(a) || a).localeCompare(String(expLabel(b) || b));
+    });
+    if(pdRoom.exp !== 'all' && counts[pdRoom.exp] == null) pdRoom.exp = 'all';
+    const setRow = $('#pd-set-row');
+    if(setRow){
+      setRow.innerHTML = ['all'].concat(codes).map(function(k){
+        const on = pdRoom.exp === k;
+        const n = k === 'all' ? owned.length : counts[k];
+        return '<button type="button" class="pf-set' + (on ? ' on' : '') + '" data-pd-e="' + esc(k) + '" aria-pressed="' + on + '">'
+          + '<span class="pf-set-name">' + esc(k === 'all' ? PDL('All sets', 'Tous les sets') : expLabel(k)) + '</span>'
+          + '<b class="pf-set-n">' + n + '</b>'
+          + '<svg class="pf-tick" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 10 18 20 6"/></svg>'
+          + '</button>';
+      }).join('');
+    }
+
+    // ---- rarity ----------------------------------------------------------
     const rar = { all: owned.length };
     owned.forEach(function(c){ const k = rarityKeyFor(c); rar[k] = (rar[k] || 0) + 1; });
     const rarityRow = $('#pd-rarity-row');
     if(rarityRow){
       const order = ['all'].concat(RARITY_ORDER.filter(function(k){ return rar[k] > 0; }));
       rarityRow.innerHTML = order.map(function(k){
-        return '<button type="button" class="pd-chip' + (pdRoom.rarity === k ? ' on' : '') + '" data-pd-r="' + k + '">'
-          + (k === 'all' ? PDL('All', 'Toutes') : esc(rareShortLabel(k, uiLang === 'fr'))) + ' · ' + (rar[k] || 0) + '</button>';
+        const on = pdRoom.rarity === k;
+        return '<button type="button" class="pd-chip' + (on ? ' on' : '') + '" data-pd-r="' + k + '" aria-pressed="' + on + '">'
+          + (k === 'all' ? PDL('All', 'Toutes') : esc(rareShortLabel(k, uiLang === 'fr')))
+          + '<b>' + (rar[k] || 0) + '</b></button>';
       }).join('');
     }
-    const setRow = $('#pd-set-row');
-    if(setRow){
-      const counts = { all: owned.length, main: 0, bonus: 0, commander: 0, extras: 0 };
-      owned.forEach(function(c){ const g = cardSetGroup(c); counts[g] = (counts[g] || 0) + 1; });
-      const order = ['all', 'main', 'bonus', 'commander', 'extras'].filter(function(k){ return k === 'all' || counts[k] > 0; });
-      setRow.innerHTML = order.map(function(k){
-        const label = k === 'all' ? PDL('All sets', 'Tous les sets') : setLabelFor(k);
-        return '<button type="button" class="pd-chip' + (pdRoom.set === k ? ' on' : '') + '" data-pd-s="' + k + '">'
-          + esc(label) + ' · ' + (counts[k] || 0) + '</button>';
-      }).join('');
-    }
+
     const only = $('#pd-only-avail');
     if(only) only.checked = !!pdRoom.onlyAvail;
+
+    // ---- the button says how many filters are biting ----------------------
+    const active = (pdRoom.exp !== 'all' ? 1 : 0) + (pdRoom.rarity !== 'all' ? 1 : 0) + (pdRoom.onlyAvail ? 1 : 0);
+    const badge = $('#pd-filters-n');
+    if(badge){ badge.textContent = String(active); badge.hidden = active === 0; }
+    const fbtn = $('#pd-filters-btn');
+    if(fbtn) fbtn.classList.toggle('is-on', active > 0);
+
+    // ---- labels live here so EN and FR cannot drift apart ----------------
+    const title = $('#pf-title'); if(title) title.textContent = PDL('Filters', 'Filtres');
+    const sl = $('#pf-set-label'); if(sl) sl.textContent = PDL('Set', 'Série');
+    const rl = $('#pf-rarity-label'); if(rl) rl.textContent = PDL('Rarity', 'Rareté');
+    const clear = $('#pf-clear'); if(clear) clear.textContent = PDL('Clear', 'Effacer');
+    const done = $('#pf-done');
+    if(done) done.textContent = (pdRoom.list ? pdRoom.list.length : 0) + ' ' + PDL('cards', 'cartes');
+    const ptitle = $('#pd-filters-btn span');
+    if(ptitle && !ptitle.textContent) ptitle.textContent = PDL('Filters', 'Filtres');
   }
 
   function renderDrawer(reset){
@@ -21360,12 +21402,13 @@ function classifyTlaMainSet(cards){
       sortBtn.textContent = ({ name: PDL('Name', 'Nom'), rarity: PDL('Rarity', 'Rareté'),
                                set: PDL('Set', 'Set'), recent: PDL('Recent', 'Récent') })[pdRoom.sort] || 'Name';
     }
-    const drawerOpen = pdIsSheetMode() ? (pdSheetIsOpen() && pdRoom.panel === 'drawer') : !pdRoom.drawerCollapsed;
+    const drawerCollapsed = pdRoom.drawerCollapsed || pdDrawerPeek;
+    const drawerOpen = pdIsSheetMode() ? (pdSheetIsOpen() && pdRoom.panel === 'drawer') : !drawerCollapsed;
     const drawer = $('#pd-drawer');
     if(drawer) drawer.classList.toggle('is-open', drawerOpen);
     const room = $('#pd-room');
     if(room){
-      room.setAttribute('data-drawer', pdRoom.drawerCollapsed ? 'collapsed' : 'open');
+      room.setAttribute('data-drawer', drawerCollapsed ? 'collapsed' : 'open');
       room.setAttribute('data-panel', pdRoom.panel);
       room.setAttribute('data-sheet', pdSheetIsOpen() ? 'open' : 'closed');
     }
@@ -21377,7 +21420,7 @@ function classifyTlaMainSet(cards){
     });
     const cta = $('#bd-edit-btn');
     if(cta){
-      const open = pdIsSheetMode() ? pdSheetIsOpen() : !pdRoom.drawerCollapsed;
+      const open = pdIsSheetMode() ? pdSheetIsOpen() : !(pdRoom.drawerCollapsed || pdDrawerPeek);
       cta.textContent = PDL('Drawer', 'Tiroir');
       cta.classList.toggle('is-open', open);
       cta.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -21386,7 +21429,7 @@ function classifyTlaMainSet(cards){
     }
     const pull = $('#pd-pull');
     if(pull){
-      const open = pdIsSheetMode() ? pdSheetIsOpen() : !pdRoom.drawerCollapsed;
+      const open = pdIsSheetMode() ? pdSheetIsOpen() : !(pdRoom.drawerCollapsed || pdDrawerPeek);
       pull.setAttribute('aria-expanded', open ? 'true' : 'false');
     }
     const grab = $('#pd-grab');
@@ -21418,6 +21461,12 @@ function classifyTlaMainSet(cards){
   function renderDesk(){
     const host = $('#pd-desk-surface');
     if(!host) return;
+    // Drag is a mouse gesture. On a phone the card comes from the drawer, so
+    // the empty desk asks for the tap path instead of a drag that never comes.
+    const dHint = $('#pd-desk-hint');
+    if(dHint) dHint.textContent = pdIsSheetMode()
+      ? PDL('Pick a card, then tap here to put it down', 'Prenez une carte, puis touchez ici')
+      : PDL('Drag cards here to sort them', 'Glissez des cartes ici pour les trier');
     const cards = pdDeskCards();
     host.style.setProperty('--pd-cw', pdCardWidth() + 'px');
     host.classList.toggle('is-empty', cards.length === 0);
@@ -21453,6 +21502,13 @@ function classifyTlaMainSet(cards){
     room.classList.toggle('is-drag', m === 'drag');
     document.body.classList.toggle('pd-dragging', m === 'drag');
     if(m !== 'hand' && PD.hand){ PD.hand = null; }
+    // Carrying a card is the moment the room needs its width: the drawer
+    // steps back to the rail, and comes back when the card is put down.
+    const peek = (m === 'hand' || m === 'drag');
+    if(peek !== pdDrawerPeek && !pdIsSheetMode()){
+      pdDrawerPeek = peek;
+      pdSyncChrome();
+    }
     if(m !== 'drag'){ PD.over = null; $$('.is-pd-over').forEach(function(el){ el.classList.remove('is-pd-over'); }); }
     // In hand mode every pocket that can take the card says so, at once.
     if(m === 'hand'){
@@ -21515,13 +21571,43 @@ function classifyTlaMainSet(cards){
     g.className = 'pd-ghost';
     const img = d.el.querySelector('img');
     if(img) g.appendChild(img.cloneNode(true));
-    g.style.width = d.w + 'px';
-    g.style.transform = 'translate3d(' + (PD.lastX - d.w / 2) + 'px,' + (PD.lastY - d.h / 2) + 'px,0)';
+    // The card in the air is a little bigger than the one in the pocket: it is
+    // nearer to you. Its size is fixed at pickup so it cannot reflow mid-drag.
+    d.gw = Math.round(Math.min(d.w * 1.18, d.w + 26));
+    d.gh = Math.round(d.gw * (d.h / Math.max(1, d.w)));
+    g.style.width = d.gw + 'px';
+    d.gx = PD.lastX - d.gw / 2;
+    d.gy = PD.lastY - d.gh / 2;
+    d.tx = d.gx; d.ty = d.gy;
+    g.style.transform = 'translate3d(' + d.gx + 'px,' + d.gy + 'px,0) scale(.86)';
     document.body.appendChild(g);
     d.ghost = g;
+    // one rAF loop owns the transform: the card eases toward the pointer
+    // instead of teleporting with every mouse sample, and its tilt comes from
+    // how fast it is actually travelling.
+    d.raf = requestAnimationFrame(pdGhostStep);
     try{ sfxPick(); }catch(_){}
     vibrate(8);
   }
+  // The one animation loop for the card in the air. Easing toward the pointer
+  // is what makes it read as weight rather than a sticker glued to the cursor;
+  // the tilt is the card's own horizontal velocity, so a fast flick swings it
+  // and a slow drift barely does.
+  function pdGhostStep(){
+    const d = PD.drag;
+    if(!d || !d.ghost){ if(d) d.raf = 0; return; }
+    const dx = d.tx - d.gx, dy = d.ty - d.gy;
+    d.gx += dx * 0.34;
+    d.gy += dy * 0.34;
+    d.rot = Math.max(-9, Math.min(9, d.rot * 0.84 + dx * 0.55));
+    const lift = Math.min(1, (d.lift || 0) + 0.09);
+    d.lift = lift;
+    const squeeze = Math.min(.05, Math.abs(dx) * 0.0025);
+    d.ghost.style.transform = 'translate3d(' + d.gx.toFixed(1) + 'px,' + d.gy.toFixed(1) + 'px,0)'
+      + ' rotate(' + d.rot.toFixed(2) + 'deg) scale(' + (0.86 + 0.14 * lift - squeeze).toFixed(3) + ')';
+    d.raf = requestAnimationFrame(pdGhostStep);
+  }
+
   function pdTrack(e){
     if(PD.mode !== 'armed' && PD.mode !== 'drag') return;
     const d = PD.drag;
@@ -21535,13 +21621,10 @@ function classifyTlaMainSet(cards){
     }
     if(PD.mode !== 'drag' || !d.ghost) return;
     if(e.cancelable) e.preventDefault();
-    // A little rotation against the direction of travel: cards swing, they do
-    // not slide. Clamped hard — this is a tilt, not a physics engine.
-    const vx = e.clientX - PD.lastX;
-    PD.rot = Math.max(-5, Math.min(5, PD.rot * 0.7 + vx * 0.5));
     PD.lastX = e.clientX; PD.lastY = e.clientY;
-    d.ghost.style.transform = 'translate3d(' + (e.clientX - d.w / 2) + 'px,'
-      + (e.clientY - d.h / 2) + 'px,0) rotate(' + PD.rot.toFixed(2) + 'deg)';
+    // Only the TARGET moves here; pdGhostStep animates the card toward it.
+    d.tx = e.clientX - d.gw / 2;
+    d.ty = e.clientY - d.gh / 2;
     const t = pdTargetAt(e.clientX, e.clientY, d.info);
     const ok = t && pdCanDrop(d.info, t);
     if((PD.over && PD.over.el) && (!t || PD.over.el !== t.el)) PD.over.el.classList.remove('is-pd-over');
@@ -21586,6 +21669,7 @@ function classifyTlaMainSet(cards){
     const d = PD.drag;
     if(!d){ pdSetMode('idle'); return; }
     clearTimeout(d.timer);
+    if(d.raf){ cancelAnimationFrame(d.raf); d.raf = 0; }
     pdEdgeStop();
     // Pointer went down and came back up without ever dragging: that is a tap,
     // and the click that follows must still reach the card.
@@ -21611,7 +21695,7 @@ function classifyTlaMainSet(cards){
       const r = d.el.isConnected ? d.el.getBoundingClientRect() : null;
       d.ghost.style.transition = 'transform .2s cubic-bezier(.2,.8,.3,1), opacity .2s';
       if(r && r.width){
-        d.ghost.style.transform = 'translate3d(' + r.left + 'px,' + r.top + 'px,0) scale(' + (r.width / Math.max(1, d.w)) + ')';
+        d.ghost.style.transform = 'translate3d(' + r.left + 'px,' + r.top + 'px,0) scale(' + (r.width / Math.max(1, d.gw || d.w)) + ')';
       }
       d.ghost.style.opacity = '0';
       const g = d.ghost;
@@ -21804,6 +21888,7 @@ function classifyTlaMainSet(cards){
   }
   function pdPullDrawer(){
     if(pdIsSheetMode()){ pdSheet(!pdSheetIsOpen()); return; }
+    pdDrawerPeek = false;                 // the player is asking for it, so show it
     pdRoom.drawerCollapsed = !pdRoom.drawerCollapsed;
     pdSyncChrome();
     if(!pdRoom.drawerCollapsed) renderDrawer(true);
@@ -21925,7 +22010,9 @@ function classifyTlaMainSet(cards){
       const drawer = e.target.closest('#pd-drawer');
       if(drawer && PD.mode === 'hand'){ pdPlaceHand({ kind:'drawer', el:drawer }); return; }
       // A tap on the frame clears the hand — the way you put a card down.
-      if(PD.mode === 'hand' && !e.target.closest('#pd-sheet-bar')) pdSetHand(null);
+      // A control is not a drop surface: tapping Drawer, File or the pager while a
+      // card is in hand must not silently throw it away.
+      if(PD.mode === 'hand' && !e.target.closest('#pd-sheet-bar, .bd-dock, .pd-hand')) pdSetHand(null);
     });
   }
 
@@ -22097,11 +22184,35 @@ function classifyTlaMainSet(cards){
     }
   });
   if($('#pd-q')) $('#pd-q').addEventListener('input', function(){ pdRoom.q = this.value; renderDrawer(true); });
-  if($('#pd-filters-btn')) $('#pd-filters-btn').addEventListener('click', function(){
-    const box = $('#pd-filters'); const on = box.hidden;
-    box.hidden = !on;
-    this.setAttribute('aria-expanded', on ? 'true' : 'false');
-    this.classList.toggle('is-on', on);
+  function pdFilterPanel(open){
+    const box = $('#pd-filters');
+    if(!box) return;
+    if(open == null) open = box.hidden;
+    box.hidden = !open;
+    box.classList.toggle('is-open', open);
+    const b = $('#pd-filters-btn');
+    if(b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if(open){
+      renderDrawerFilters();
+      try{ sfxPage(); }catch(_){}
+    }
+  }
+  if($('#pd-filters-btn')) $('#pd-filters-btn').addEventListener('click', function(e){
+    e.stopPropagation();
+    pdFilterPanel();
+  });
+  if($('#pf-close')) $('#pf-close').addEventListener('click', function(){ pdFilterPanel(false); });
+  if($('#pf-done')) $('#pf-done').addEventListener('click', function(){ pdFilterPanel(false); });
+  if($('#pf-clear')) $('#pf-clear').addEventListener('click', function(){
+    pdRoom.exp = 'all'; pdRoom.rarity = 'all'; pdRoom.onlyAvail = false; pdRoom.q = '';
+    const q = $('#pd-q'); if(q) q.value = '';
+    renderDrawer(true);
+  });
+  document.addEventListener('click', function(e){
+    const box = $('#pd-filters');
+    if(!box || box.hidden) return;
+    if(box.contains(e.target) || (e.target.closest && e.target.closest('#pd-filters-btn'))) return;
+    pdFilterPanel(false);
   });
   if($('#pd-sort-btn')) $('#pd-sort-btn').addEventListener('click', function(){
     const order = ['name', 'rarity', 'set', 'recent'];
@@ -22116,8 +22227,8 @@ function classifyTlaMainSet(cards){
     pdRoom.rarity = b.dataset.pdR; renderDrawer(true);
   });
   if($('#pd-set-row')) $('#pd-set-row').addEventListener('click', function(e){
-    const b = e.target.closest('[data-pd-s]'); if(!b) return;
-    pdRoom.set = b.dataset.pdS; renderDrawer(true);
+    const b = e.target.closest('[data-pd-e]'); if(!b) return;
+    pdRoom.exp = b.dataset.pdE; renderDrawer(true);
   });
   if($('#pd-drawer-body')) $('#pd-drawer-body').addEventListener('scroll', function(){
     if(this.scrollTop + this.clientHeight > this.scrollHeight - 260) pdDrawerMore();
@@ -22132,6 +22243,32 @@ function classifyTlaMainSet(cards){
     pdTidy(b.dataset.tidy);
     $('#pd-tidy-menu').hidden = true;
     $('#pd-tidy-btn').setAttribute('aria-expanded', 'false');
+  });
+  // "Desk": a held card goes to the bench without hunting for it. On a phone
+  // the bench lives behind the sheet, so this opens the desk panel and drops
+  // the card into the next free slot there.
+  function pdHandToDesk(){
+    if(PD.mode !== 'hand' || !PD.hand) return;
+    const place = function(){
+      const host = $('#pd-desk-surface');
+      if(!host) return;
+      const r = host.getBoundingClientRect();
+      if(r.width < 20) return;
+      const n = pdDeskCards().length;
+      const cw = pdCardWidth();
+      const cols = Math.max(2, Math.min(5, Math.floor(r.width / (cw * 1.25))));
+      const fx = 0.05 + ((n % cols) / cols) * 0.86;
+      const fy = 0.05 + (Math.floor(n / cols) % 4) * 0.22;
+      pdPlaceHand({ kind:'desk', x: r.left + fx * r.width + cw * 0.55, y: r.top + fy * r.height + cw * 0.75, el: host });
+    };
+    if(pdIsSheetMode() && !pdSheetIsOpen()){
+      pdSheet(true, 'desk');
+      requestAnimationFrame(function(){ requestAnimationFrame(place); });
+    } else place();
+  }
+  if($('#pd-hand-desk')) $('#pd-hand-desk').addEventListener('click', function(e){
+    e.stopPropagation();
+    pdHandToDesk();
   });
   if($('#pd-hand-x')) $('#pd-hand-x').addEventListener('click', function(){ pdSetHand(null); });
   window.addEventListener('keydown', function(e){

@@ -26,6 +26,17 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   Details: `docs/binder-room.md`.
 
 ### Changed
+- **The drawer grew tools instead of a chip strip.** Filters is a real panel: a **set list** by
+  expansion with counts (the old "sets" were main/bonus/commander/extras, not sets at all), a
+  two-column rarity grid, an active-filter badge, Clear and a live "N cards". The column is 276px
+  on a wide screen and shows three tiles across instead of two.
+- **Picking a card no longer loses it, and the desk is one tap away.** Tapping Drawer / File / the
+  pager while holding a card used to throw it away; the hand chip now carries **Desk**, which places
+  the card on the sorting desk (opening it first on a phone). On a wide screen the drawer steps back
+  to its rail while a card is carried or dragged, then returns.
+- **The dragged card has weight.** One rAF loop eases the ghost toward the pointer, tilts it by its
+  own velocity (±9°) and lifts it 1.18× the pocket size — it reads as a card in the air rather than
+  a sticker on the cursor.
 - **Binder dock on a phone.** Under 1200px the dock was sticky and pinned itself 29px over the
   last row of pockets at 390px; it now sits under the page, so all nine pockets are visible.
 - **Binders 2.0 — interaction pass.** The room now has two layouts over one state. On a wide

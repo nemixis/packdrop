@@ -642,13 +642,32 @@
           </header>
           <div class="pd-tools">
             <input type="search" id="pd-q" class="pd-q" placeholder="Search…" data-i18n-placeholder="pdSearch" autocomplete="off" spellcheck="false">
-            <button class="pd-tool" id="pd-filters-btn" type="button" aria-expanded="false" data-i18n="pdFilters">Filters</button>
-            <button class="pd-tool" id="pd-sort-btn" type="button">Name</button>
           </div>
-          <div class="pd-filters" id="pd-filters" hidden>
-            <div class="pd-chiprow" id="pd-rarity-row" role="group" aria-label="Rarity"></div>
-            <div class="pd-chiprow" id="pd-set-row" role="group" aria-label="Set"></div>
-            <label class="pd-only"><input type="checkbox" id="pd-only-avail"><span data-i18n="pdOnlyCardsHere">Only cards still in the drawer</span></label>
+          <div class="pd-toolrow">
+            <button class="pd-tool" id="pd-filters-btn" type="button" aria-expanded="false" aria-controls="pd-filters">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+              <span data-i18n="pdFilters">Filters</span><b class="pd-tool-n" id="pd-filters-n" hidden></b>
+            </button>
+            <button class="pd-tool pd-sort" id="pd-sort-btn" type="button" aria-label="Sort"></button>
+          </div>
+          <!-- The filters are their own panel, not a strip of chips under the
+               search: a set list with counts needs rows you can read and hit. -->
+          <div class="pd-filter-panel" id="pd-filters" hidden>
+            <div class="pf-head">
+              <span class="pf-title" id="pf-title">Filters</span>
+              <button class="pf-x" id="pf-close" type="button" aria-label="Close">×</button>
+            </div>
+            <div class="pf-body">
+              <p class="pf-label" id="pf-set-label">Set</p>
+              <div class="pf-sets" id="pd-set-row" role="group" aria-label="Set"></div>
+              <p class="pf-label" id="pf-rarity-label">Rarity</p>
+              <div class="pf-chips" id="pd-rarity-row" role="group" aria-label="Rarity"></div>
+              <label class="pd-only"><input type="checkbox" id="pd-only-avail"><span data-i18n="pdOnlyCardsHere">Only cards still in the drawer</span></label>
+            </div>
+            <div class="pf-foot">
+              <button class="pf-clear" id="pf-clear" type="button"></button>
+              <button class="pf-done" id="pf-done" type="button"></button>
+            </div>
           </div>
           <div class="pd-drawer-body" id="pd-drawer-body"></div>
           <p class="pd-drawer-empty" id="pd-drawer-empty" hidden></p>
@@ -683,6 +702,7 @@
     <div class="pd-hand" id="pd-hand" hidden>
       <img class="pd-hand-art" id="pd-hand-art" alt="">
       <span class="pd-hand-txt" id="pd-hand-txt"></span>
+      <button class="pd-hand-desk" id="pd-hand-desk" type="button">Desk</button>
       <button class="pd-hand-x" id="pd-hand-x" type="button" aria-label="Cancel">×</button>
     </div>
   </div>

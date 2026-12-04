@@ -155,6 +155,43 @@ pinned it 29px over the last row of pockets at 390px (measured: page bottom 703,
 The column already fits the viewport, so under 1200px the bar is now static and sits under the
 page; all nine pockets are visible again.
 
+## The drawer: tools, filters, and a hand
+
+**The filter strip became a panel.** Four controls used to share one 30px line under the
+search — 7.5px chips for rarity and "sets" that were really the card's *role* in its set
+(main / bonus / commander / extras), which never answered "where is my Paldea Evolved?".
+Now:
+
+- **Set** is the expansion. Every set the drawer holds gets a row with its count and a tick,
+  scrollable once there are more than a handful; "All sets" leads.
+- **Rarity** is a two-column chip grid with counts, 30px tall.
+- The **Filters** button carries a gold badge with the number of filters biting, and the panel
+  has Clear / "N cards" — the count you are about to see, not a guess.
+- The drawer column is **276px** on a wide screen (was 232) and the tiles went from two columns
+  of 89px to three of 71px: more cards in view, less scanning.
+
+**A card you pick up is a card you can put down anywhere.** Two things were wrong:
+
+1. Tapping **Drawer** (or File, or the pager) while holding a card threw it away — the room's
+   click handler treated every non-sheet tap as "put it down". A control is not a drop surface.
+2. On a phone the desk lives behind the sheet, so "pick a card, then put it on the desk" meant
+   reopening the sheet, which lost the card. The hand chip now carries a **Desk** button: it
+   places the card in the next free slot and, on a phone, opens the desk so you see it land.
+
+**The drawer steps back while you carry.** Picking a card up (or starting a drag) on a wide
+screen collapses the drawer to its 56px rail so the desk and album take the width; putting the
+card down brings it back. It is `pdDrawerPeek`, separate from the player's own collapsed
+preference, so an explicit Drawer press still wins.
+
+**The card in the air has weight.** The ghost is 1.18× the pocket card and eases toward the
+pointer on one rAF loop (`pdGhostStep`) instead of teleporting with every mouse sample; its tilt
+is the card's own horizontal velocity (±9°), and it lifts from 0.86 to 1 over ~11 frames.
+The drop target is still read from the pointer, so the eased card and the drop agree.
+
+Fixed while in there: the collapsed-rail `.pd-kicker` rule matched the desk's kicker as well
+(both surfaces wear the class), so "SORTING DESK" rendered vertically whenever the drawer was
+a rail.
+
 ## Known limitations
 
 - **1024×768** (a 655px-tall viewport) cannot show a nine-pocket page and its chrome at once: the
