@@ -559,59 +559,15 @@
          between them: the DRAWER holds everything you own, the DESK is where
          you arrange it, the BINDER is where it ends up. Ownership never moves
          — only the location of a card does (see `pdFreeCopies` in app.js). -->
-    <div class="pd-room" id="pd-room">
+    <div class="pd-room" id="pd-room" data-drawer="open" data-sheet="closed" data-panel="drawer">
 
-      <!-- ---------- 1. THE DRAWER ---------- -->
-      <section class="pd-drawer is-open" id="pd-drawer" data-pd-drop="drawer" aria-label="Card drawer">
-        <header class="pd-drawer-head">
-          <span class="pd-kicker"><span data-i18n="pdKickerDrawer">Drawer</span><i class="pd-jp">ひきだし</i></span>
-          <span class="pd-drawer-fig" id="pd-drawer-fig">0</span>
-          <button class="pd-pull" id="pd-pull" type="button" aria-expanded="true" aria-controls="pd-drawer-body">
-            <span class="pd-pull-grip" aria-hidden="true"></span>
-          </button>
-        </header>
-        <div class="pd-tools">
-          <input type="search" id="pd-q" class="pd-q" placeholder="Search…" data-i18n-placeholder="pdSearch" autocomplete="off" spellcheck="false">
-          <button class="pd-tool" id="pd-filters-btn" type="button" aria-expanded="false" data-i18n="pdFilters">Filters</button>
-          <button class="pd-tool" id="pd-sort-btn" type="button">Name</button>
-        </div>
-        <div class="pd-filters" id="pd-filters" hidden>
-          <div class="pd-chiprow" id="pd-rarity-row" role="group" aria-label="Rarity"></div>
-          <div class="pd-chiprow" id="pd-set-row" role="group" aria-label="Set"></div>
-          <label class="pd-only"><input type="checkbox" id="pd-only-avail"><span data-i18n="pdOnlyCardsHere">Only cards still in the drawer</span></label>
-        </div>
-        <!-- Cards in storage. Filled by renderDrawer(), in pages, so a 2,000
-             card collection still opens instantly. -->
-        <div class="pd-drawer-body" id="pd-drawer-body"></div>
-        <p class="pd-drawer-empty" id="pd-drawer-empty" hidden></p>
-      </section>
-
-      <!-- ---------- 2. THE SORTING DESK ---------- -->
-      <section class="pd-desk" id="pd-desk" aria-label="Sorting desk">
-        <header class="pd-desk-head">
-          <span class="pd-kicker"><span data-i18n="pdKickerDesk">Sorting desk</span><i class="pd-jp">しわけだい</i></span>
-          <span class="pd-desk-fig" id="pd-desk-fig"></span>
-          <button class="pd-tool pd-tidy" id="pd-tidy-btn" type="button" aria-expanded="false" data-i18n="pdTidy">Tidy</button>
-        </header>
-        <div class="pd-tidy-menu" id="pd-tidy-menu" hidden>
-          <p class="pd-tidy-note" data-i18n="pdTidyNote">Sorts the cards already on this desk. Your arrangement is replaced — you can undo it.</p>
-          <div class="pd-tidy-row">
-            <button type="button" data-tidy="set" data-i18n="pdBySet">By set</button>
-            <button type="button" data-tidy="rarity" data-i18n="pdByRarity">By rarity</button>
-            <button type="button" data-tidy="name" data-i18n="pdByName">By name</button>
-            <button type="button" data-tidy="undo" data-i18n="pdUndo">Undo</button>
-          </div>
-        </div>
-        <div class="pd-trays" id="pd-trays"></div>
-      </section>
-
-      <!-- ---------- 3. THE BINDER ---------- -->
+      <!-- ---------- THE ALBUM ----------
+           The central object at every width: on a wide screen it shares the
+           room with the bench, on a phone it owns the screen and the bench
+           comes up over it as a sheet. -->
       <div class="pd-stage" id="pd-stage">
-        <!-- Showcase strip: what this binder IS, before the card wall. -->
         <div class="bd-hero" id="bd-hero"></div>
 
-        <!-- The binder itself: one page on a phone, a two-page spread on desktop.
-             Each page is a 3x3 of pockets with its own number tab. -->
         <div class="bd-book" id="bd-book">
           <div class="bd-page" id="bd-page-a">
             <span class="bd-page-tab" id="bd-page-tab-a">01</span>
@@ -626,8 +582,6 @@
           <img class="bd-mascot" src="./assets/design/mascot.webp" alt="">
         </div>
 
-        <!-- Page controls + the editing action stay reachable while a long page
-             scrolls under them. -->
         <div class="bd-dock">
           <div class="bd-nav" id="bd-nav">
             <button class="bd-arrow" id="bd-prev" type="button" aria-label="Previous page">‹</button>
@@ -637,6 +591,71 @@
           </div>
           <button class="btn primary" id="bd-edit-btn">Drawer</button>
         </div>
+      </div>
+
+      <!-- ---------- THE BENCH: drawer + desk ----------
+           One wrapper for both, because below 1200px they are two panels of one
+           bottom sheet rather than two columns: the album keeps the screen and
+           the bench comes up to meet your thumb. -->
+      <div class="pd-sheet" id="pd-sheet">
+        <div class="pd-sheet-bar" id="pd-sheet-bar">
+          <button class="pd-grab" id="pd-grab" type="button" aria-label="Open the bench" aria-expanded="false">
+            <span class="pd-grab-line" aria-hidden="true"></span>
+          </button>
+          <div class="pd-seg" role="tablist" aria-label="Bench">
+            <button class="pd-seg-btn is-on" id="pd-seg-drawer" type="button" role="tab" aria-selected="true" data-pd-panel="drawer">
+              <span data-i18n="pdKickerDrawer">Drawer</span><b id="pd-bar-drawer">0</b>
+            </button>
+            <button class="pd-seg-btn" id="pd-seg-desk" type="button" role="tab" aria-selected="false" data-pd-panel="desk">
+              <span data-i18n="pdKickerDesk">Sorting desk</span><b id="pd-bar-desk">0</b>
+            </button>
+          </div>
+        </div>
+
+        <!-- ---------- 1. THE DRAWER ---------- -->
+        <section class="pd-drawer is-open" id="pd-drawer" data-pd-drop="drawer" aria-label="Card drawer">
+          <header class="pd-drawer-head">
+            <span class="pd-kicker"><span data-i18n="pdKickerDrawer">Drawer</span><i class="pd-jp">ひきだし</i></span>
+            <span class="pd-drawer-fig" id="pd-drawer-fig">0</span>
+            <button class="pd-pull" id="pd-pull" type="button" aria-expanded="true" aria-controls="pd-drawer-body">
+              <span class="pd-pull-grip" aria-hidden="true"></span>
+            </button>
+          </header>
+          <div class="pd-tools">
+            <input type="search" id="pd-q" class="pd-q" placeholder="Search…" data-i18n-placeholder="pdSearch" autocomplete="off" spellcheck="false">
+            <button class="pd-tool" id="pd-filters-btn" type="button" aria-expanded="false" data-i18n="pdFilters">Filters</button>
+            <button class="pd-tool" id="pd-sort-btn" type="button">Name</button>
+          </div>
+          <div class="pd-filters" id="pd-filters" hidden>
+            <div class="pd-chiprow" id="pd-rarity-row" role="group" aria-label="Rarity"></div>
+            <div class="pd-chiprow" id="pd-set-row" role="group" aria-label="Set"></div>
+            <label class="pd-only"><input type="checkbox" id="pd-only-avail"><span data-i18n="pdOnlyCardsHere">Only cards still in the drawer</span></label>
+          </div>
+          <div class="pd-drawer-body" id="pd-drawer-body"></div>
+          <p class="pd-drawer-empty" id="pd-drawer-empty" hidden></p>
+        </section>
+
+        <!-- ---------- 2. THE SORTING DESK ----------
+             A surface, not a form: cards keep whatever position you give them. -->
+        <section class="pd-desk" id="pd-desk" aria-label="Sorting desk">
+          <header class="pd-desk-head">
+            <span class="pd-kicker"><span data-i18n="pdKickerDesk">Sorting desk</span><i class="pd-jp">しわけだい</i></span>
+            <span class="pd-desk-fig" id="pd-desk-fig"></span>
+            <button class="pd-tool pd-tidy" id="pd-tidy-btn" type="button" aria-expanded="false" data-i18n="pdTidy">Tidy</button>
+          </header>
+          <div class="pd-tidy-menu" id="pd-tidy-menu" hidden>
+            <p class="pd-tidy-note" data-i18n="pdTidyNote">Sorts the cards already on this desk. Your arrangement is replaced — you can undo it.</p>
+            <div class="pd-tidy-row">
+              <button type="button" data-tidy="grid" data-i18n="pdTidyGrid">Neat grid</button>
+              <button type="button" data-tidy="set" data-i18n="pdBySet">By set</button>
+              <button type="button" data-tidy="rarity" data-i18n="pdByRarity">By rarity</button>
+              <button type="button" data-tidy="undo" data-i18n="pdUndo">Undo</button>
+            </div>
+          </div>
+          <div class="pd-desk-surface" id="pd-desk-surface" data-pd-drop="desk">
+            <p class="pd-desk-hint" id="pd-desk-hint" data-i18n="pdDeskHint">Drag cards here to sort them</p>
+          </div>
+        </section>
       </div>
     </div>
 

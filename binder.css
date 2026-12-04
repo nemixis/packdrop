@@ -787,14 +787,19 @@ body.bd-dragging .bd-slot{ cursor:grabbing; }
 /* ============================================================================
    7. THE COLLECTOR'S ROOM — drawer, sorting desk, album
    ----------------------------------------------------------------------------
-   Three surfaces of one room. The drawer is a wooden box with a felt-lined
-   mouth; the desk is a workbench with four paper trays; the album is the cream
-   paper book that was already here (sections 1–6 are untouched by this block,
-   and every id the renderers use is preserved).
+   Two layouts over one state, because a desk and a phone are not the same
+   object:
 
-   Depth here is 2.5D on purpose: one light source from the top-left, a hard
-   offset shadow on every object (the room's existing house style), and no
-   blur-based glass. Cards are always the brightest thing on screen.
+     · wide   (>=1200px)  the bench is two columns beside the album. The drawer
+                          collapses to a rail, so the ALBUM — the thing you came
+                          to look at — keeps the width. (At 1440 the album used to
+                          get 287px pages and 74px pockets, smaller than a phone's.)
+     · narrow (<1200px)   the album owns the screen and the bench is a bottom
+                          sheet: it comes up to your thumb, and placing is
+                          tap-tap by default with drag as the shortcut.
+
+   Depth is 2.5D on purpose: one light from the top-left, hard offset shadows,
+   no glass. Cards are always the brightest thing on screen.
    ========================================================================== */
 
 #app #binder-detail-overlay{
@@ -809,10 +814,7 @@ body.bd-dragging .bd-slot{ cursor:grabbing; }
   --pd-mat-2:#E7D6B0;
 }
 
-/* ---- the room grid ------------------------------------------------------ */
-/* One column: the album first (what you came to look at), then the desk, then
-   the drawer at the bottom where a thumb reaches it. Above 1100px it becomes
-   the physical arrangement: drawer left, desk in the middle, album right. */
+/* ---- the room ----------------------------------------------------------- */
 #app #binder-detail-overlay .pd-room{
   display:grid;
   grid-template-columns:minmax(0,1fr);
@@ -821,27 +823,15 @@ body.bd-dragging .bd-slot{ cursor:grabbing; }
   position:relative;
 }
 #app #binder-detail-overlay .pd-stage{ order:1; min-width:0; }
-#app #binder-detail-overlay .pd-desk{ order:2; min-width:0; }
-#app #binder-detail-overlay .pd-drawer{ order:3; min-width:0; }
+#app #binder-detail-overlay .pd-sheet{ order:2; min-width:0; }
 
-@media (min-width:1100px){
-  #app #binder-detail-overlay .pd-room{
-    grid-template-columns:242px minmax(268px, .92fr) minmax(0, 1.22fr);
-    gap:14px;
-    align-items:start;
-  }
-  #app #binder-detail-overlay .pd-drawer{ order:1; position:sticky; top:0; }
-  #app #binder-detail-overlay .pd-desk{ order:2; }
-  #app #binder-detail-overlay .pd-stage{ order:3; }
-}
-
-/* ---- the kicker both surfaces wear ------------------------------------- */
+/* ---- kicker both surfaces wear ----------------------------------------- */
 #app #binder-detail-overlay .pd-kicker{
   display:flex; align-items:baseline; gap:6px;
+  flex:1 1 auto; min-width:0;
   font-family:var(--bnd-mono);
   font-size:8px; font-weight:700; letter-spacing:.18em; text-transform:uppercase;
   color:rgba(246,238,220,.66);
-  min-width:0;
 }
 #app #binder-detail-overlay .pd-jp{
   font-style:normal; letter-spacing:.02em;
@@ -857,7 +847,6 @@ body.bd-dragging .bd-slot{ cursor:grabbing; }
   border:2px solid #241407;
   border-radius:10px;
   color:var(--bnd-paper);
-  /* wood: a warm base, four slow grain bands, and a highlight along the top lip */
   background:
     repeating-linear-gradient(93deg, rgba(0,0,0,.055) 0 1px, rgba(255,255,255,.02) 1px 3px, transparent 3px 9px),
     linear-gradient(178deg, var(--pd-wood-hi) 0%, var(--pd-wood) 14%, var(--pd-wood-2) 62%, var(--pd-wood-3) 100%);
@@ -866,7 +855,6 @@ body.bd-dragging .bd-slot{ cursor:grabbing; }
     inset 0 1px 0 rgba(255,255,255,.20),
     inset 0 -2px 0 rgba(0,0,0,.35);
 }
-
 #app #binder-detail-overlay .pd-drawer-head{
   display:flex; align-items:center; gap:8px;
   margin:0 0 7px;
@@ -880,8 +868,7 @@ body.bd-dragging .bd-slot{ cursor:grabbing; }
   font-variant-numeric:tabular-nums;
   text-shadow:0 1px 0 rgba(0,0,0,.5);
 }
-/* the pull: a brass handle on the drawer's lip. This is the affordance that
-   says "this is a drawer", so it looks like one, not like a chevron. */
+/* the pull: a brass handle on the drawer's lip */
 #app #binder-detail-overlay .pd-pull{
   flex:0 0 auto;
   width:52px; height:20px; padding:0;
@@ -898,21 +885,18 @@ body.bd-dragging .bd-slot{ cursor:grabbing; }
   background:linear-gradient(180deg,#5E4114,#241407);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.18);
 }
-/* closed: the mouth is shut and the handle sits flush */
 #app #binder-detail-overlay .pd-drawer:not(.is-open) .pd-drawer-body,
 #app #binder-detail-overlay .pd-drawer:not(.is-open) .pd-tools,
 #app #binder-detail-overlay .pd-drawer:not(.is-open) .pd-filters,
 #app #binder-detail-overlay .pd-drawer:not(.is-open) .pd-drawer-empty{ display:none; }
-#app #binder-detail-overlay .pd-drawer:not(.is-open) .pd-pull{ opacity:.9; }
 
-/* tools: search + two tiny tools, printed on the wood like a maker's label */
 #app #binder-detail-overlay .pd-tools{
   display:flex; align-items:center; gap:5px;
   margin:0 0 7px;
 }
 #app #binder-detail-overlay .pd-q{
   flex:1 1 auto; min-width:0;
-  height:28px;
+  height:30px;
   padding:0 9px;
   background:rgba(20,12,6,.55);
   border:1.5px solid rgba(0,0,0,.5);
@@ -926,7 +910,7 @@ body.bd-dragging .bd-slot{ cursor:grabbing; }
 #app #binder-detail-overlay .pd-q:focus{ outline:none; border-color:var(--bnd-gold); }
 #app #binder-detail-overlay .pd-tool{
   flex:0 0 auto;
-  height:28px; padding:0 8px;
+  height:30px; padding:0 9px;
   background:rgba(20,12,6,.42);
   border:1.5px solid rgba(0,0,0,.45);
   border-radius:5px;
@@ -939,10 +923,7 @@ body.bd-dragging .bd-slot{ cursor:grabbing; }
 #app #binder-detail-overlay .pd-tool:active{ background:var(--bnd-gold); color:var(--bnd-ink); border-color:#241407; }
 
 #app #binder-detail-overlay .pd-filters{ margin:0 0 7px; }
-#app #binder-detail-overlay .pd-chiprow{
-  display:flex; flex-wrap:wrap; gap:4px;
-  margin:0 0 5px;
-}
+#app #binder-detail-overlay .pd-chiprow{ display:flex; flex-wrap:wrap; gap:4px; margin:0 0 5px; }
 #app #binder-detail-overlay .pd-chip{
   padding:3px 7px;
   background:rgba(246,238,220,.10);
@@ -959,13 +940,13 @@ body.bd-dragging .bd-slot{ cursor:grabbing; }
   font-size:7.5px; letter-spacing:.05em; text-transform:uppercase;
   color:rgba(246,238,220,.7);
 }
-#app #binder-detail-overlay .pd-only input{ accent-color:var(--bnd-gold); width:12px; height:12px; }
+#app #binder-detail-overlay .pd-only input{ accent-color:var(--bnd-gold); width:13px; height:13px; }
 
-/* the mouth of the drawer: felt, shadowed at both ends so the cards sit IN it */
+/* the mouth of the drawer: felt, shadowed at both ends */
 #app #binder-detail-overlay .pd-drawer-body{
   display:grid;
-  grid-template-columns:repeat(auto-fill, minmax(58px, 1fr));
-  gap:6px;
+  grid-template-columns:repeat(auto-fill, minmax(60px, 1fr));
+  gap:7px;
   padding:8px;
   max-height:44vh;
   overflow-y:auto;
@@ -981,11 +962,6 @@ body.bd-dragging .bd-slot{ cursor:grabbing; }
 }
 #app #binder-detail-overlay .pd-drawer-body::-webkit-scrollbar{ width:7px; }
 #app #binder-detail-overlay .pd-drawer-body::-webkit-scrollbar-thumb{ background:rgba(246,238,220,.24); border-radius:4px; }
-@media (min-width:1100px){
-  /* Leaves room for the screen header, the drawer's own chrome and the bottom
-     of the room, so the drawer's lip is always on screen. */
-  #app #binder-detail-overlay .pd-drawer-body{ max-height:calc(100vh - 302px); }
-}
 #app #binder-detail-overlay .pd-drawer-empty{
   margin:6px 2px 0;
   font-family:var(--bnd-mono);
@@ -993,8 +969,7 @@ body.bd-dragging .bd-slot{ cursor:grabbing; }
   color:rgba(246,238,220,.72);
 }
 
-/* a card, lying in the drawer. Slightly imperfect on purpose: three resting
-   angles cycling down the stack reads as cards, not as a grid. */
+/* a card lying in the drawer: three resting angles cycling down the stack */
 #app #binder-detail-overlay .pd-dcard{
   position:relative;
   aspect-ratio:245 / 337;
@@ -1002,16 +977,11 @@ body.bd-dragging .bd-slot{ cursor:grabbing; }
   cursor:grab;
   touch-action:pan-y;
   transition:transform .16s cubic-bezier(.2,.8,.3,1), box-shadow .16s, opacity .16s;
-  will-change:transform;
 }
 #app #binder-detail-overlay .pd-dcard:nth-child(7n+2){ transform:rotate(-1.8deg); }
 #app #binder-detail-overlay .pd-dcard:nth-child(7n+5){ transform:rotate(1.6deg); }
 #app #binder-detail-overlay .pd-dcard:nth-child(7n+6){ transform:rotate(-.8deg); }
-#app #binder-detail-overlay .pd-dcard-frame{
-  display:block; width:100%; height:100%;
-  border-radius:5px;
-  background:#0D0B10;
-}
+#app #binder-detail-overlay .pd-dcard-frame{ display:block; width:100%; height:100%; border-radius:5px; background:#0D0B10; }
 #app #binder-detail-overlay .pd-dcard img{
   display:block; width:100%; height:100%;
   object-fit:cover;
@@ -1019,7 +989,6 @@ body.bd-dragging .bd-slot{ cursor:grabbing; }
   border:1.5px solid #141319;
   box-shadow:0 2px 0 rgba(0,0,0,.55), 0 7px 12px -7px rgba(0,0,0,.9);
 }
-/* rarity reads as the card's edge, same language as a pocket */
 #app #binder-detail-overlay .pd-dcard.rk-rare img,
 #app #binder-detail-overlay .pd-dcard.rk-doubleRare img{ box-shadow:0 0 0 1.5px var(--bnd-gold), 0 2px 0 rgba(0,0,0,.55), 0 7px 12px -7px #000; }
 #app #binder-detail-overlay .pd-dcard.rk-illustrationRare img,
@@ -1027,66 +996,50 @@ body.bd-dragging .bd-slot{ cursor:grabbing; }
 #app #binder-detail-overlay .pd-dcard.rk-hyperRare img,
 #app #binder-detail-overlay .pd-dcard.rk-mythic img,
 #app #binder-detail-overlay .pd-dcard.rk-ultraRare img{ box-shadow:0 0 0 1.5px var(--bnd-red), 0 2px 0 rgba(0,0,0,.55), 0 7px 12px -7px #000; }
-
-#app #binder-detail-overlay .pd-dcard:hover{
-  transform:translateY(-4px) rotate(-2.2deg) scale(1.045);
-  z-index:4;
-}
+#app #binder-detail-overlay .pd-dcard:hover{ transform:translateY(-4px) rotate(-2.2deg) scale(1.045); z-index:4; }
 #app #binder-detail-overlay .pd-dcard:active{ cursor:grabbing; }
 #app #binder-detail-overlay .pd-dcard:focus-visible{ outline:2px solid var(--bnd-gold); outline-offset:3px; }
 #app #binder-detail-overlay .pd-dcard-rar{
   position:absolute; left:3px; bottom:3px;
-  padding:1px 3px;
-  border-radius:2px;
-  background:rgba(20,19,25,.82);
-  color:var(--bnd-paper);
-  font-family:var(--bnd-mono);
-  font-size:6.5px; font-weight:700; letter-spacing:.02em;
+  padding:1px 3px; border-radius:2px;
+  background:rgba(20,19,25,.82); color:var(--bnd-paper);
+  font-family:var(--bnd-mono); font-size:6.5px; font-weight:700; letter-spacing:.02em;
 }
 #app #binder-detail-overlay .pd-dcard-n{
   position:absolute; right:2px; top:2px;
-  padding:1px 4px;
-  border-radius:3px;
-  background:var(--bnd-paper);
-  color:var(--bnd-ink);
+  padding:1px 4px; border-radius:3px;
+  background:var(--bnd-paper); color:var(--bnd-ink);
   border:1px solid rgba(20,19,25,.7);
-  font-family:var(--bnd-mono);
-  font-size:7px; font-weight:700;
+  font-family:var(--bnd-mono); font-size:7px; font-weight:700;
   font-variant-numeric:tabular-nums;
   box-shadow:1px 1px 0 rgba(0,0,0,.5);
 }
-/* stowed: every copy is already in the album. Dimmed, taped, still visible —
-   the drawer is storage you browse, not a place cards vanish from. */
 #app #binder-detail-overlay .pd-dcard.is-stowed{ opacity:.44; filter:grayscale(.55); cursor:default; }
 #app #binder-detail-overlay .pd-dcard.is-stowed:hover{ transform:none; }
 #app #binder-detail-overlay .pd-dcard-tag{
   position:absolute; left:0; right:0; top:0;
-  padding:2px 0;
-  text-align:center;
-  background:rgba(20,19,25,.86);
-  color:var(--bnd-gold);
+  padding:2px 0; text-align:center;
+  background:rgba(20,19,25,.86); color:var(--bnd-gold);
   border-bottom:1px solid rgba(255,198,61,.5);
   border-radius:5px 5px 0 0;
-  font-family:var(--bnd-mono);
-  font-size:5.5px; font-weight:700; letter-spacing:.09em;
+  font-family:var(--bnd-mono); font-size:5.5px; font-weight:700; letter-spacing:.09em;
   white-space:nowrap; overflow:hidden;
 }
-/* pickup: the card leaves a hole and the lift shadow is carried by the ghost */
 #app #binder-detail-overlay .pd-dcard.is-lifted,
 #app #binder-detail-overlay .pd-tcard.is-lifted,
 #app #binder-detail-overlay .bd-slot.is-lifted{ opacity:.22; }
 #app #binder-detail-overlay .pd-dcard.is-inhand,
 #app #binder-detail-overlay .pd-tcard.is-inhand{
-  outline:2px solid var(--bnd-gold);
-  outline-offset:2px;
-  border-radius:6px;
+  outline:2px solid var(--bnd-gold); outline-offset:2px; border-radius:6px;
 }
 
 /* ======================= 7b. THE SORTING DESK =========================== */
+/* A surface, not a form: cards sit where you put them, at their own depth. */
 
 #app #binder-detail-overlay .pd-desk{
   position:relative;
-  padding:9px 9px 11px;
+  display:flex; flex-direction:column;
+  padding:9px 9px 10px;
   border:2px solid #241407;
   border-radius:10px;
   background:
@@ -1095,146 +1048,90 @@ body.bd-dragging .bd-slot{ cursor:grabbing; }
   box-shadow:4px 5px 0 rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.16);
   color:var(--bnd-paper);
 }
-#app #binder-detail-overlay .pd-desk-head{
-  display:flex; align-items:center; gap:8px;
-  margin:0 0 8px;
-}
+#app #binder-detail-overlay .pd-desk-head{ display:flex; align-items:center; gap:8px; margin:0 0 8px; }
 #app #binder-detail-overlay .pd-tidy{ margin-left:6px; }
 
 #app #binder-detail-overlay .pd-tidy-menu{
-  margin:0 0 8px;
-  padding:8px 9px;
-  background:var(--bnd-paper);
-  color:var(--bnd-ink);
-  border:2px solid var(--bnd-ink);
-  border-radius:6px;
+  margin:0 0 8px; padding:8px 9px;
+  background:var(--bnd-paper); color:var(--bnd-ink);
+  border:2px solid var(--bnd-ink); border-radius:6px;
   box-shadow:3px 3px 0 rgba(0,0,0,.45);
 }
 #app #binder-detail-overlay .pd-tidy-note{
   margin:0 0 7px;
-  font-family:var(--bnd-mono);
-  font-size:7.5px; line-height:1.45; letter-spacing:.03em;
-  text-transform:uppercase;
-  color:rgba(20,19,25,.66);
+  font-family:var(--bnd-mono); font-size:7.5px; line-height:1.45; letter-spacing:.03em;
+  text-transform:uppercase; color:rgba(20,19,25,.66);
 }
 #app #binder-detail-overlay .pd-tidy-row{ display:flex; flex-wrap:wrap; gap:4px; }
 #app #binder-detail-overlay .pd-tidy-row button{
-  padding:5px 8px;
-  background:var(--bnd-ink);
-  color:var(--bnd-paper);
+  padding:6px 9px;
+  background:var(--bnd-ink); color:var(--bnd-paper);
   border:0; border-radius:4px;
-  font-family:var(--bnd-mono);
-  font-size:7.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+  font-family:var(--bnd-mono); font-size:7.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
 }
 #app #binder-detail-overlay .pd-tidy-row button:last-child{ background:var(--bnd-red); }
 
-#app #binder-detail-overlay .pd-trays{
-  display:grid;
-  grid-template-columns:repeat(2, minmax(0,1fr));
-  gap:7px;
-}
-/* A tray is a sheet of cream card stock taped to the bench: dashed cut line,
-   a labelled corner tab, and a shadow that lifts when a card is over it. */
-#app #binder-detail-overlay .pd-tray{
+/* the bench top: a felt desk blotter with a faint grid, so "somewhere" reads as
+   a place you can put a card rather than empty space */
+#app #binder-detail-overlay .pd-desk-surface{
   position:relative;
-  min-height:92px;
-  padding:6px 6px 7px;
-  border:1.5px dashed rgba(20,19,25,.42);
-  border-radius:5px;
+  flex:1 1 auto;
+  min-height:220px;
+  border-radius:6px;
+  overflow:hidden;
   background:
-    linear-gradient(180deg, rgba(20,19,25,.08), rgba(20,19,25,0) 38%),
-    var(--pd-mat);
-  box-shadow:0 2px 0 rgba(0,0,0,.34), inset 0 0 0 3px rgba(255,255,255,.42);
-  transition:box-shadow .14s, background .14s, transform .14s;
+    linear-gradient(rgba(20,19,25,.055) 1px, transparent 1px) 0 0/100% 34px,
+    linear-gradient(90deg, rgba(20,19,25,.045) 1px, transparent 1px) 0 0/34px 100%,
+    radial-gradient(120% 80% at 50% 0%, #FFFDF4 0%, var(--pd-mat) 42%, var(--pd-mat-2) 100%);
+  box-shadow:
+    inset 0 2px 5px -2px rgba(0,0,0,.35),
+    inset 0 0 0 1px rgba(20,19,25,.22),
+    0 2px 0 rgba(0,0,0,.3);
+  touch-action:pan-y;
 }
-#app #binder-detail-overlay .pd-tray-head{
-  display:flex; align-items:center; gap:4px;
-  margin:0 0 5px;
+#app #binder-detail-overlay .pd-desk-surface.is-pd-over,
+#app #binder-detail-overlay .pd-desk-surface.is-pd-target{
+  box-shadow:
+    inset 0 0 0 3px var(--bnd-gold),
+    inset 0 2px 5px -2px rgba(0,0,0,.35),
+    0 3px 0 rgba(0,0,0,.3);
 }
-#app #binder-detail-overlay .pd-tray-tag{
-  flex:0 1 auto; min-width:0;
-  padding:1px 5px;
-  background:transparent;
-  border:1px dashed rgba(20,19,25,.34);
-  border-radius:3px;
-  color:rgba(20,19,25,.52);
-  font-family:var(--bnd-mono);
-  font-size:7px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-  text-align:left;
-}
-#app #binder-detail-overlay .pd-tray-tag.is-named{
-  border-style:solid;
-  border-color:rgba(20,19,25,.55);
-  background:rgba(20,19,25,.86);
-  color:var(--bnd-paper);
-}
-#app #binder-detail-overlay .pd-tray-input{
-  flex:1 1 auto; min-width:0;
-  height:18px;
-  padding:0 4px;
-  background:#FFFDF6;
-  border:1.5px solid var(--bnd-ink);
-  border-radius:3px;
-  color:var(--bnd-ink);
-  font-family:var(--bnd-mono);
-  font-size:8px;
-}
-#app #binder-detail-overlay .pd-tray-clear{
-  margin-left:auto;
-  flex:0 0 auto;
-  width:18px; height:18px;
-  display:flex; align-items:center; justify-content:center;
-  background:transparent;
-  border:1px solid rgba(20,19,25,.25);
-  border-radius:4px;
-  color:rgba(20,19,25,.6);
-  font-size:10px; line-height:1;
-}
-#app #binder-detail-overlay .pd-tray-clear:active{ background:var(--bnd-red); color:var(--bnd-paper); border-color:var(--bnd-ink); }
-#app #binder-detail-overlay .pd-tray-cards{
-  display:grid;
-  grid-template-columns:repeat(auto-fill, minmax(34px, 1fr));
-  gap:3px;
-  min-height:52px;
-  max-height:118px;
-  overflow-y:auto;
-  overscroll-behavior:contain;
-  scrollbar-width:thin;
-  align-content:start;
-}
+#app #binder-detail-overlay .pd-tcards{ position:absolute; inset:0; }
 #app #binder-detail-overlay .pd-tcard{
-  position:relative;
+  position:absolute;
+  width:var(--pd-cw, 72px);
   aspect-ratio:245 / 337;
   border-radius:4px;
   cursor:grab;
   touch-action:pan-y;
-  transition:transform .14s, box-shadow .14s;
+  transition:transform .14s, box-shadow .14s, left .22s cubic-bezier(.2,.8,.3,1), top .22s cubic-bezier(.2,.8,.3,1);
+  will-change:left, top;
 }
 #app #binder-detail-overlay .pd-tcard img{
   display:block; width:100%; height:100%;
-  object-fit:cover;
-  border-radius:4px;
+  object-fit:cover; border-radius:4px;
   border:1.5px solid #141319;
-  box-shadow:0 1.5px 0 rgba(0,0,0,.45);
+  box-shadow:0 3px 0 rgba(0,0,0,.4), 0 8px 12px -8px rgba(0,0,0,.75);
 }
-#app #binder-detail-overlay .pd-tcard:hover{ transform:translateY(-2px) rotate(-1.5deg); z-index:3; }
+#app #binder-detail-overlay .pd-tcard:hover{ transform:translateY(-3px) rotate(-1.5deg); }
 #app #binder-detail-overlay .pd-tcard.rk-rare img,
-#app #binder-detail-overlay .pd-tcard.rk-doubleRare img{ box-shadow:0 0 0 1.5px var(--bnd-gold); }
+#app #binder-detail-overlay .pd-tcard.rk-doubleRare img{ box-shadow:0 0 0 1.5px var(--bnd-gold), 0 3px 0 rgba(0,0,0,.4); }
 #app #binder-detail-overlay .pd-tcard.rk-illustrationRare img,
 #app #binder-detail-overlay .pd-tcard.rk-specialIllustrationRare img,
 #app #binder-detail-overlay .pd-tcard.rk-hyperRare img,
 #app #binder-detail-overlay .pd-tcard.rk-mythic img,
-#app #binder-detail-overlay .pd-tcard.rk-ultraRare img{ box-shadow:0 0 0 1.5px var(--bnd-red); }
-#app #binder-detail-overlay .pd-tray-hint{
-  grid-column:1 / -1;
-  align-self:center;
-  padding:6px 0;
+#app #binder-detail-overlay .pd-tcard.rk-ultraRare img{ box-shadow:0 0 0 1.5px var(--bnd-red), 0 3px 0 rgba(0,0,0,.4); }
+#app #binder-detail-overlay .pd-desk-hint{
+  position:absolute; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  margin:0; padding:0 18px;
   text-align:center;
   font-family:var(--bnd-mono);
-  font-size:7px; letter-spacing:.08em; text-transform:uppercase;
-  color:rgba(20,19,25,.34);
+  font-size:8px; letter-spacing:.14em; text-transform:uppercase;
+  color:rgba(20,19,25,.3);
+  pointer-events:none;
 }
+#app #binder-detail-overlay .pd-desk-surface:not(.is-empty) .pd-desk-hint{ display:none; }
 #app #binder-detail-overlay .pd-desk-fig{
   margin-left:auto;
   font-family:var(--bnd-disp);
@@ -1245,26 +1142,26 @@ body.bd-dragging .bd-slot{ cursor:grabbing; }
 }
 #app #binder-detail-overlay .pd-desk-fig:empty{ display:none; }
 
-/* a live drop target: the whole tray leans in and the cut line goes gold */
-#app #binder-detail-overlay .pd-tray.is-pd-over{
-  border-color:var(--bnd-gold);
-  border-style:solid;
-  background:linear-gradient(180deg, rgba(255,198,61,.42), var(--pd-mat));
-  box-shadow:0 0 0 2px var(--bnd-gold), 0 10px 18px -10px #000;
-  transform:translateY(-2px);
-}
-#app #binder-detail-overlay .bd-slot.is-pd-over{
+/* ======================= 7c. DROP TARGETS & CARRY ======================= */
+
+#app #binder-detail-overlay .bd-slot.is-pd-over,
+#app #binder-detail-overlay .bd-slot.is-pd-target{
   outline:2px dashed var(--bnd-gold);
   outline-offset:3px;
   transform:translateY(-3px);
+}
+#app #binder-detail-overlay .bd-slot.is-pd-target{
+  animation:pd-beacon 1.5s ease-in-out infinite;
+}
+@keyframes pd-beacon{
+  0%,100%{ box-shadow:0 0 0 0 rgba(255,198,61,0); }
+  50%{ box-shadow:0 0 0 4px rgba(255,198,61,.28); }
 }
 #app #binder-detail-overlay #pd-drawer.is-pd-over{
   box-shadow:0 0 0 2px var(--bnd-gold), 4px 5px 0 rgba(0,0,0,.55);
 }
 
-/* ---- the ghost you drag ------------------------------------------------ */
-/* One transform per frame, no layout: the card is a fixed layer above
-   everything, tilted a couple of degrees so it reads as held, not pasted. */
+/* the ghost you drag: one transform per frame, tilted a couple of degrees */
 .pd-ghost{
   position:fixed; left:0; top:0;
   z-index:900;
@@ -1273,15 +1170,36 @@ body.bd-dragging .bd-slot{ cursor:grabbing; }
   filter:drop-shadow(0 20px 20px rgba(0,0,0,.62));
   will-change:transform;
 }
-.pd-ghost img{
-  display:block; width:100%; height:auto;
-  border-radius:6px;
-  border:2px solid #141319;
-}
+.pd-ghost img{ display:block; width:100%; height:auto; border-radius:6px; border:2px solid #141319; }
 body.pd-dragging{ cursor:grabbing; user-select:none; }
 body.pd-dragging .pd-tcard,
 body.pd-dragging .pd-dcard,
 body.pd-dragging .bd-slot{ cursor:grabbing; }
+
+/* holding a card against the spine of the book */
+#app #binder-detail-overlay .bd-book.pd-carry-next::after,
+#app #binder-detail-overlay .bd-book.pd-carry-prev::after{
+  content:'›';
+  position:absolute; top:50%; right:-2px;
+  transform:translateY(-50%);
+  width:34px; height:64px;
+  display:flex; align-items:center; justify-content:center;
+  border-radius:8px 0 0 8px;
+  background:rgba(255,198,61,.92);
+  color:var(--bnd-ink);
+  font-family:var(--bnd-disp); font-size:24px;
+  box-shadow:0 6px 16px -6px #000;
+  animation:pd-carry 1s ease-in-out infinite;
+  pointer-events:none;
+}
+#app #binder-detail-overlay .bd-book.pd-carry-prev::after{
+  content:'‹'; right:auto; left:-2px; border-radius:0 8px 8px 0;
+}
+@keyframes pd-carry{
+  0%,100%{ opacity:.85; } 50%{ opacity:1; }
+}
+#app #binder-detail-overlay .bd-book.pd-carry-flash .bd-page{ animation:pd-flash .38s ease-out both; }
+@keyframes pd-flash{ from{ filter:brightness(1.12); } to{ filter:none; } }
 
 /* ---- the card in your hand -------------------------------------------- */
 #app .pd-hand{
@@ -1302,9 +1220,7 @@ body.pd-dragging .bd-slot{ cursor:grabbing; }
 #app .pd-hand-art{
   flex:0 0 auto;
   height:40px; width:auto; aspect-ratio:245/337;
-  object-fit:cover;
-  border-radius:4px;
-  border:1.5px solid #141319;
+  object-fit:cover; border-radius:4px; border:1.5px solid #141319;
 }
 #app .pd-hand-txt{
   min-width:0;
@@ -1325,22 +1241,15 @@ body.pd-dragging .bd-slot{ cursor:grabbing; }
   font-size:15px; line-height:1;
 }
 
-/* ---- landing: a short drop and squash, nothing that delays the player --- */
+/* ---- landing ---------------------------------------------------------- */
 @keyframes pd-land{
   0%   { transform:translateY(-13px) scale(1.06); }
   55%  { transform:translateY(1px)   scale(.985); }
   100% { transform:none; }
 }
-#app #binder-detail-overlay .pd-land,
-#app #binder-detail-overlay .pd-dcard.pd-land,
-#app #binder-detail-overlay .pd-tcard.pd-land{
-  animation:pd-land .36s cubic-bezier(.2,.9,.3,1) both;
-}
+#app #binder-detail-overlay .pd-land{ animation:pd-land .36s cubic-bezier(.2,.9,.3,1) both; }
 
-/* ======================= 7c. PAGE TURN ================================== */
-/* The book already flipped; it just never had an animation, so `flip-next` /
-   `flip-prev` were dead classes. A page swings in from the spine. */
-
+/* ======================= 7d. PAGE TURN ================================== */
 @keyframes pd-turn-in-right{
   from{ transform:perspective(1400px) rotateY(-34deg); opacity:.2; }
   to  { transform:perspective(1400px) rotateY(0deg);   opacity:1; }
@@ -1370,87 +1279,255 @@ body.pd-dragging .bd-slot{ cursor:grabbing; }
   }
 }
 
-/* ======================= 7d. PHONES ===================================== */
-@media (max-width:519px){
-  #app #binder-detail-overlay .pd-drawer,
-  #app #binder-detail-overlay .pd-desk{ padding:8px 8px 9px; }
-  #app #binder-detail-overlay .pd-drawer-body{
-    grid-template-columns:repeat(auto-fill, minmax(50px, 1fr));
-    gap:5px;
-    max-height:38vh;
-    padding:6px;
+/* ======================= 7e. THE SHEET (narrow) ========================= */
+/* Below 1200px the bench does not sit beside the album, it comes up over it.
+   The album keeps the screen; the drawer is a sheet, and its bar is always
+   there so there is never a "how do I get my cards back" moment. */
+
+@media (max-width:1199px){
+  /* One bottom bar, not two. The album's own dock (pager + bench button) is
+     what sits above the tab bar; the sheet slides up over it when you want
+     cards. That is why the sheet can be fully hidden when closed — there is
+     nothing to keep a handle for. */
+  /* Sticky, but only 12px off the bottom: on a phone the page fits and the dock
+     never engages; on a short laptop window it pins over the album instead of
+     hiding under the fold, which is the only case where the pager matters. */
+  #app #binder-detail-overlay .bd-dock{
+    position:sticky;
+    bottom:12px;
+    z-index:20;
+    margin-top:8px;
+    transition:opacity .18s;
   }
-  #app #binder-detail-overlay .pd-trays{ gap:6px; }
-  #app #binder-detail-overlay .pd-tray{ min-height:78px; padding:5px; }
-  #app #binder-detail-overlay .pd-tray-cards{ min-height:42px; max-height:92px; grid-template-columns:repeat(auto-fill, minmax(28px,1fr)); }
-  #app #binder-detail-overlay .pd-pull{ width:46px; height:18px; }
-  #app #binder-detail-overlay .pd-drawer-fig{ font-size:13px; }
-  /* The dock has a page nav AND the drawer action in 390px. The dots are the
-     least useful of the three (the label already says 1 / 1). */
-  #app #binder-detail-overlay .bd-dock{ gap:7px; }
+
+  /* display, not transform: a fixed child that is merely translated off-screen
+     still counts toward the screen's scroll height (460px of dead scroll on a
+     390px phone), so the closed sheet is not laid out at all and the open one
+     slides in with a keyframe. */
+  #app #binder-detail-overlay .pd-sheet{
+    position:fixed;
+    left:0; right:0;
+    bottom:var(--tabbar-clearance);
+    z-index:45;
+    display:none;
+    flex-direction:column;
+    height:min(66vh, 560px);
+    background:#17120E;
+    border-radius:14px 14px 0 0;
+    border-top:2px solid #241407;
+    box-shadow:0 -20px 44px -18px rgba(0,0,0,.95);
+  }
+  #app #binder-detail-overlay .pd-room[data-sheet="open"] .pd-sheet{
+    display:flex;
+    animation:pd-sheet-in .3s cubic-bezier(.2,.8,.3,1) both;
+  }
+  #app #binder-detail-overlay .pd-sheet.is-closing{
+    display:flex;
+    animation:pd-sheet-out .22s ease-in both;
+  }
+  @keyframes pd-sheet-in{ from{ transform:translateY(100%); } to{ transform:translateY(0); } }
+  @keyframes pd-sheet-out{ from{ transform:translateY(0); } to{ transform:translateY(100%); } }
+
+  #app #binder-detail-overlay .pd-sheet-bar{
+    flex:0 0 auto;
+    display:flex; align-items:center; gap:8px;
+    height:46px;
+    padding:0 10px;
+  }
+  #app #binder-detail-overlay .pd-grab{
+    flex:0 0 auto;
+    width:44px; height:44px;
+    display:flex; align-items:center; justify-content:center;
+    background:transparent; border:0;
+  }
+  #app #binder-detail-overlay .pd-grab-line{
+    width:34px; height:4px; border-radius:3px;
+    background:rgba(246,238,220,.36);
+  }
+  #app #binder-detail-overlay .pd-room[data-sheet="open"] .pd-grab-line{ background:rgba(246,238,220,.22); }
+  #app #binder-detail-overlay .pd-seg{ display:flex; gap:4px; flex:1 1 auto; }
+  #app #binder-detail-overlay .pd-seg-btn{
+    display:flex; align-items:center; gap:6px;
+    height:32px; padding:0 11px;
+    background:rgba(246,238,220,.06);
+    border:1.5px solid rgba(246,238,220,.16);
+    border-radius:8px;
+    color:rgba(246,238,220,.62);
+    font-family:var(--bnd-mono);
+    font-size:8px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  }
+  #app #binder-detail-overlay .pd-seg-btn b{
+    font-family:var(--bnd-disp); font-size:11px; font-weight:400;
+    color:var(--bnd-gold); font-variant-numeric:tabular-nums;
+  }
+  #app #binder-detail-overlay .pd-seg-btn.is-on{
+    background:var(--bnd-paper); color:var(--bnd-ink); border-color:var(--bnd-paper);
+  }
+  #app #binder-detail-overlay .pd-seg-btn.is-on b{ color:var(--bnd-red); }
+
+  /* the panels take the rest of the sheet, one at a time */
+  #app #binder-detail-overlay .pd-sheet .pd-drawer,
+  #app #binder-detail-overlay .pd-sheet .pd-desk{
+    flex:1 1 auto;
+    min-height:0;
+    display:none;
+    margin:0;
+    border-radius:0;
+    border:0;
+    box-shadow:none;
+  }
+  #app #binder-detail-overlay .pd-room[data-panel="drawer"] .pd-drawer,
+  #app #binder-detail-overlay .pd-room[data-panel="desk"] .pd-desk{ display:flex; flex-direction:column; }
+  #app #binder-detail-overlay .pd-sheet .pd-desk{ padding:8px 10px 10px; background:linear-gradient(180deg,#241A11,#17120E); }
+  #app #binder-detail-overlay .pd-sheet .pd-drawer{ padding:8px 10px 0; background:transparent; }
+  #app #binder-detail-overlay .pd-sheet .pd-drawer-body{
+    flex:1 1 auto;
+    max-height:none;
+    grid-template-columns:repeat(auto-fill, minmax(72px, 1fr));
+    gap:8px;
+    padding:8px 8px 14px;
+  }
+  #app #binder-detail-overlay .pd-sheet .pd-desk-surface{ min-height:0; }
+  #app #binder-detail-overlay .pd-sheet .pd-tcards{ }
+
+  /* the dock's dots are redundant at this width (the label says the page) */
   #app #binder-detail-overlay .bd-dots{ display:none; }
-  #app #binder-detail-overlay .bd-pagelabel{ min-width:46px; }
-  #app #binder-detail-overlay #bd-edit-btn{ min-width:78px; padding:0 9px; font-size:9px; letter-spacing:.07em; }
-  #app .pd-hand{ bottom:calc(10px + env(safe-area-inset-bottom)); max-width:94vw; }
-  #app .pd-hand-art{ height:34px; }
+  #app #binder-detail-overlay .bd-arrow{ width:44px; height:44px; font-size:22px; }
+  #app #binder-detail-overlay .bd-pagelabel{ min-width:52px; }
 }
 
-/* ======================= 7e. MOTION PREFERENCES ========================= */
+/* ======================= 7f. PHONES ===================================== */
+/* A short window (a 1024x768 laptop, a phone on its side) cannot afford three
+   stacked figures above a nine-pocket page: the same numbers print on one line. */
+@media (max-width:1199px) and (max-height:820px){
+  #app #binder-detail-overlay .bd-hero{ margin:0 0 6px; }
+  #app #binder-detail-overlay .bdh-row{ display:flex; gap:10px; padding:4px 10px 3px; align-items:baseline; }
+  #app #binder-detail-overlay .bdh{ flex:1 1 0; flex-direction:row; align-items:baseline; gap:4px; padding:0; border:0; min-width:0; }
+  #app #binder-detail-overlay .bdh b{ font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #app #binder-detail-overlay .bdh b.rare{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:11px; }
+  #app #binder-detail-overlay .bdh span{ font-size:6px; letter-spacing:.06em; flex:0 0 auto; }
+}
+@media (max-width:519px){
+  #app #binder-detail-overlay .pd-drawer-head{ margin-bottom:5px; }
+  #app #binder-detail-overlay .pd-pull{ width:46px; height:18px; }
+  #app #binder-detail-overlay .pd-drawer-fig{ font-size:13px; }
+  #app #binder-detail-overlay .pd-tools{ gap:4px; }
+  #app #binder-detail-overlay .pd-q{ height:32px; }
+  #app #binder-detail-overlay .pd-tool{ height:32px; padding:0 8px; }
+  #app #binder-detail-overlay .pd-sheet{ height:min(70vh, 520px); }
+  #app #binder-detail-overlay .pd-sheet .pd-drawer-body{ grid-template-columns:repeat(auto-fill, minmax(84px,1fr)); gap:9px; }
+  /* One printed line instead of three stacked figures: on a phone every pixel
+     of chrome is a pixel the page does not get. */
+  #app #binder-detail-overlay .bd-hero{ margin:0 0 6px; }
+  #app #binder-detail-overlay .bdh-row{ display:flex; gap:10px; padding:4px 10px 3px; align-items:baseline; }
+  #app #binder-detail-overlay .bdh{ flex:1 1 0; flex-direction:row; align-items:baseline; gap:4px; padding:0; border:0; min-width:0; }
+  #app #binder-detail-overlay .bdh b{ font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #app #binder-detail-overlay .bdh b.rare{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:11px; }
+  #app #binder-detail-overlay .bdh span{ font-size:6px; letter-spacing:.06em; flex:0 0 auto; }
+  #app #binder-detail-overlay .bdh:first-child{ flex:.72 1 0; }
+  #app #binder-detail-overlay .bdh:nth-child(2){ flex:.82 1 0; }
+  #app #binder-detail-overlay .bdh:last-child{ flex:1.46 1 0; }
+  #app #binder-detail-overlay .bd-page{ padding:12px 10px 14px 21px; }
+  #app #binder-detail-overlay .bd-dock{ padding:7px; gap:7px; margin-top:8px; }
+  #app #binder-detail-overlay #bd-edit-btn{ min-width:72px; height:38px; padding:0 9px; font-size:9px; letter-spacing:.07em; }
+  #app #binder-detail-overlay .bd-arrow{ width:42px; height:42px; }
+
+  /* While a card is in hand the bar that says what you are holding replaces the
+     pager: one thing to look at, and an obvious way to put it down. */
+  #app #pd-room.is-hand .bd-dock{ opacity:0; pointer-events:none; }
+  #app .pd-hand{
+    left:8px; right:8px; transform:none;
+    bottom:calc(10px + var(--tabbar-clearance));
+    max-width:none;
+    border-radius:12px;
+    padding:6px 8px 6px 6px;
+  }
+  #app .pd-hand-art{ height:38px; }
+  #app .pd-hand-txt{ font-size:7.5px; }
+}
+
+/* ======================= 7g. WIDE ======================================= */
+/* Desktop overrides live at the END of this file: every rule above is written
+   base-first, so a media block placed next to its subject loses to the base
+   rule that follows it (a media query adds no specificity). */
+@media (min-width:1200px){
+  #app #binder-detail-overlay .pd-room{
+    grid-template-columns:232px minmax(258px, .8fr) minmax(0, 1.5fr);
+    gap:14px;
+  }
+  #app #binder-detail-overlay .pd-room[data-drawer="collapsed"]{
+    grid-template-columns:56px minmax(258px, .8fr) minmax(0, 1.5fr);
+  }
+  #app #binder-detail-overlay .pd-sheet{ display:contents; }
+  #app #binder-detail-overlay .pd-sheet-bar{ display:none; }
+
+  #app #binder-detail-overlay .pd-drawer{ order:1; position:sticky; top:0; }
+  /* The bench fills its column: a surface you can spread cards across reads as
+     a desk, a short one reads as a panel that ran out. */
+  #app #binder-detail-overlay .pd-desk{ order:2; align-self:stretch; }
+  #app #binder-detail-overlay .pd-stage{ order:3; padding-bottom:0; }
+
+  #app #binder-detail-overlay .pd-drawer-body{
+    max-height:calc(100vh - 302px);
+    grid-template-columns:repeat(auto-fill, minmax(58px, 1fr));
+  }
+  #app #binder-detail-overlay .pd-desk-surface{ min-height:300px; flex:1 1 auto; }
+
+  /* collapsed: a rail with a handle, a count and a vertical label. Still a
+     drop target, so "back to the drawer" works with the drawer shut. */
+  #app #binder-detail-overlay .pd-room[data-drawer="collapsed"] .pd-drawer{
+    padding:8px 6px;
+    align-items:center;
+  }
+  #app #binder-detail-overlay .pd-room[data-drawer="collapsed"] .pd-drawer-head{
+    flex-direction:column;
+    gap:8px;
+    margin:0;
+  }
+  #app #binder-detail-overlay .pd-room[data-drawer="collapsed"] .pd-kicker{
+    writing-mode:vertical-rl;
+    justify-content:center;
+    gap:8px;
+    flex:0 0 auto;
+    font-size:7px;
+    letter-spacing:.22em;
+  }
+  #app #binder-detail-overlay .pd-room[data-drawer="collapsed"] .pd-drawer-fig{ margin:0; font-size:12px; }
+  #app #binder-detail-overlay .pd-room[data-drawer="collapsed"] .pd-pull{
+    width:22px; height:34px;
+  }
+  #app #binder-detail-overlay .pd-room[data-drawer="collapsed"] .pd-pull-grip{
+    width:5px; height:16px;
+  }
+}
+
+/* ======================= 7h. MOTION PREFERENCES ========================= */
 @media (prefers-reduced-motion:reduce){
   #app #binder-detail-overlay .pd-dcard,
   #app #binder-detail-overlay .pd-tcard,
   #app #binder-detail-overlay .pd-pull,
-  #app #binder-detail-overlay .pd-tray{ transition:none !important; }
+  #app #binder-detail-overlay .pd-sheet{ transition:none !important; }
   #app #binder-detail-overlay .pd-dcard:nth-child(n),
   #app #binder-detail-overlay .pd-dcard:hover,
   #app #binder-detail-overlay .pd-tcard:hover{ transform:none !important; }
-  #app #binder-detail-overlay .pd-book .bd-page,
   #app #binder-detail-overlay .bd-book.flip-next .bd-page-b,
   #app #binder-detail-overlay .bd-book.flip-prev .bd-page-a,
   #app #binder-detail-overlay .bd-book.flip-next .bd-page-a,
-  #app #binder-detail-overlay .bd-book.flip-prev .bd-page-a{ animation:none !important; }
-  #app #binder-detail-overlay .pd-land{ animation:none !important; }
+  #app #binder-detail-overlay .bd-book.flip-prev .bd-page-a,
+  #app #binder-detail-overlay .pd-land,
+  #app #binder-detail-overlay .bd-slot.is-pd-target,
+  #app #binder-detail-overlay .bd-book.pd-carry-flash .bd-page{ animation:none !important; }
   .pd-ghost{ filter:drop-shadow(0 10px 10px rgba(0,0,0,.5)); }
 }
 
-/* ======================= 8. THE WIDE BENCH ==============================
-   Desktop-only overrides live at the END of this file on purpose: every rule
-   above is written base-first, so an override placed next to its subject loses
-   to the base rule that follows it (a media query adds no specificity). Kept in
-   one block here instead, matching the house rule for #app-scoped overrides.
-   ======================================================================== */
-@media (min-width:1100px){
-  /* Four trays in a column on a wide bench: each is a shallow drawer you can
-     read at a glance, and the stack runs nearly the height of the album beside
-     it. Two columns of fat empty trays read as a broken grid instead. */
-  #app #binder-detail-overlay .pd-trays{
-    grid-template-columns:minmax(0,1fr);
-    gap:8px;
-  }
-  #app #binder-detail-overlay .pd-tray{ min-height:116px; }
-  #app #binder-detail-overlay .pd-tray-cards{
-    grid-template-columns:repeat(auto-fill, minmax(46px, 1fr));
-    max-height:98px;
-    gap:4px;
-  }
+/* A card in hand, and no empty pocket on this page: the pager says where to go. */
+@keyframes pd-nav-hint{
+  0%,100%{ box-shadow:2px 2px 0 rgba(0,0,0,.55); }
+  50%{ box-shadow:0 0 0 3px rgba(255,198,61,.5), 2px 2px 0 rgba(0,0,0,.55); }
 }
-
-/* The dock's one action is the drawer now. Open reads as the live state: the
-   same paper-on-red inversion the rest of the binder uses for "on". */
-#app #binder-detail-overlay #bd-edit-btn.is-open{
-  background:var(--bnd-gold);
-  color:var(--bnd-ink);
+#app #binder-detail-overlay .bd-nav.is-hint .bd-arrow:not(:disabled){
+  animation:pd-nav-hint 1.4s ease-in-out infinite;
 }
-
-/* Phones and tablets: the dock stops being sticky. It used to pin itself so a
-   long page never hid the page controls, but the dock now lives inside the
-   album column, and a sticky bar pins to the bottom of THAT column — which is
-   above the desk and the drawer, i.e. floating in the middle of the room. Under
-   1100px it simply sits below the book, where the eye already is. */
-@media (max-width:1099px){
-  #app #binder-detail-overlay .bd-dock{ position:static; }
+@media (prefers-reduced-motion:reduce){
+  #app #binder-detail-overlay .bd-nav.is-hint .bd-arrow:not(:disabled){ animation:none !important; outline:2px solid var(--bnd-gold); outline-offset:2px; }
 }
-
-/* The desk's count is right-aligned; with an empty desk there is nothing to
-   right-align, so the kicker takes the slack and TIDY stays on the edge. */
-#app #binder-detail-overlay .pd-kicker{ flex:1 1 auto; }

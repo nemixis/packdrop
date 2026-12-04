@@ -18,6 +18,17 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   New page-turn animation, card settle, optional handling sounds, reduced-motion support.
   Details: `docs/binder-room.md`.
 
+### Changed
+- **Binders 2.0 — interaction pass.** The room now has two layouts over one state. On a wide
+  screen the album gets the width (pockets 89px at 1440, up from 74px — the album used to be
+  smaller than on a phone) and the drawer collapses to a rail; under 1200px the album owns the
+  screen and the bench becomes a bottom sheet. The four rigid trays are now a freeform desk with
+  fraction-based positions that survive a resize. Dragging has edge-hold page carry, a visible
+  spring-back when a drop is refused, and one state machine behind every move; a card in hand
+  lights every empty pocket at once. Placements are undoable (`Ctrl/Cmd+Z`). Tap-to-place is the
+  primary touch path, not a fallback. Same data model, same ownership rules: nothing can be
+  duplicated or lost by a move.
+
 - **Profile 2.0 — three surfaces, one card.** My Profile is the collector's
   card opened out (identity, one completion dial, a badge trophy strip, a
   5-card shelf); Profile Studio is a workshop where the card sits on a press bed

@@ -1,110 +1,127 @@
-# Binders 2.0 — "The Collector's Room"
+# Binders 2.0 — "The Collector's Room" (interaction pass)
 
-Branch: `binder2`. Builds on `docs/binder-redesign.md` (the album itself, unchanged).
+Branch: `binder2-ux`. Supersedes the first pass on `main`. The visual identity — cream paper,
+warm wood, deep red, gold, the nine-pocket page — is unchanged. What changed is how it behaves,
+and that it behaves differently on a desk than on a phone.
 
-## The idea
+## The diagnosis (measured, before any change)
 
-The Binder screen was one surface: a shelf, then a book. It is now a small room with three
-connected surfaces, and cards physically travel between them.
-
-| | Drawer | Sorting desk | Binder |
-| --- | --- | --- | --- |
-| Object | a wooden drawer with a felt mouth | a workbench with four paper trays | the album |
-| Holds | everything you own that is not placed | an arrangement you build by hand | what you show |
-| Question | what do I have? | how do I want it organised? | what does it look like? |
-
-The drawer sits under the album on a phone and to its left on a wide screen; the desk sits
-between them. Nothing is a tab — all three are on screen and cards move between them.
-
-## The one rule everything rests on
-
-`collection` remains the only truth about ownership. A **location** is just an ordered list of
-collection keys:
-
-- album → `customBinders[id].cardIds`
-- desk → `profile.desk.trays[0..3]`
-- drawer → **derived**: every owned copy, minus the copies of that key already in the open album
-  or on the desk
-
-`pdFreeCopies(key) = owned(key) − inBinder(key) − onDesk(key)`, clamped at zero.
-
-So no interaction can create or destroy a card. Moving one only changes which list holds it, and
-"back to the drawer" means "in no list". Removing from a pocket cannot lose ownership, because
-ownership was never in the pocket to begin with.
-
-**Copies.** A key may appear in `cardIds` more than once, up to the number owned, so two copies of
-one print can fill two pockets independently. Both writers enforce it: the drawer will not start a
-drag on a key with no free copy (`is-stowed`), and the list picker refuses the same.
-
-**Reconciling.** A key the player no longer owns (sold on the Exchange) must not keep a tray or a
-pocket occupied. `pdReconcileDesk()` / `pdReconcileBinder()` prune on open — but only when
-`pdCollectionReady()` is true. An empty `collection` means *the save has not loaded*, not *the
-player owns nothing*; pruning then would erase the arrangement.
-
-## One pick-up-and-place system
-
-`pdDrag` + `pdCommit()` handle every move in the room: drawer → pocket, drawer → tray, pocket →
-tray, tray → tray, tray → drawer, pocket → pocket, pocket → drawer. There is exactly one writer
-(`pdCommit`), so the save and the three surfaces can never disagree.
-
-| | mouse | touch |
-| --- | --- | --- |
-| pick up | move 8px | hold 220ms (so a swipe still scrolls) |
-| move | pointer tracking, ghost on one transform | same |
-| drop | release over a target | release over a target |
-| **no drag at all** | click card → click target | tap card → tap target |
-
-Tap-to-place is not a fallback bolted on: it is the same model (`pdRoom.hand`), and on a phone
-picking a card out of the drawer scrolls the album into view, because the two live ~700px apart.
-
-Valid targets light up (`is-pd-over`); invalid ones do not. `Escape` drops whatever is in hand.
-
-## What is new on screen
-
-- **Drawer**: wood frame, brass pull handle (open/close, remembered per session), felt-lined mouth,
-  cards lying at slight angles, `×N` copy badges, a tape strip reading `IN ALBUM` on cards whose
-  every copy is placed. Search, rarity/set chips, an "only cards still in the drawer" switch and a
-  four-way sort (Name → Rarity → Set → Recent). Rendered in pages of 36 and appended on scroll, so
-  a 2,000-card drawer still opens instantly.
-- **Desk**: four trays with editable labels (tap the label, type, Enter). Drop cards in, drag them
-  between trays, `↩` empties a tray back to the drawer. `Tidy` sorts what is already on the desk
-  (by set / rarity / name) with a one-level **Undo** — and it never runs on its own.
-- **Album**: unchanged pages, unchanged ids. New: the page turn finally has an animation (the
-  `flip-next` / `flip-prev` classes existed and did nothing), and a landed card gets a settle beat.
-
-Sound: `sfxPick`, `sfxDrop`, `sfxSleeve`, `sfxNo`, `sfxPage` — the existing `tone()` synth, gated by
-the same `soundEnabled` preference. Reduced motion is respected (`prefers-reduced-motion`).
-
-## Preserved
-
-Every id and handler from v1: `#binders-list`, `.binder-row[data-id]`, `#new-binder-btn`, the
-Binders/Wishlist tabs, `#binder-detail-overlay`, `#bd-back`, `#bd-visibility-btn`, `#bd-share-btn`
-(PNG export), `#bd-cos-btn`, `#bd-menu-btn`, `#bd-removebar` + remove mode, `#bd-hero`,
-`#bd-grid` / `#bd-grid-b`, `#bd-nav`, cover + theme cosmetics, the empty-binder state, and the
-list picker (`openPicker`), which still opens from an empty pocket.
-
-`#bd-edit-btn` changed meaning: it used to open the picker, it now pulls the drawer (one word:
-`Drawer` / `Tiroir`). The picker is still reachable — tapping an empty pocket.
-
-## Measured
-
-| width | layout | drawer | desk | album |
+| width | layout before | page | pocket | drawer card |
 | --- | --- | --- | --- | --- |
-| 390 | one column: album, desk (2×2), drawer | 4 cols, 51px cards | 2×2 trays | single page 3×3 |
-| 1000 | one column, spread album | full width | 2×2 trays | two pages |
-| 1440 | three columns 242 / 420 / 580 | 3 cols, 74px cards | 4 stacked trays | two pages |
+| 360 | 1 column, 1198px room in a 635px viewport | 332 | 94×126 | 56×77 |
+| 390 | 1 column, 1268px room | 362 | 104×141 | 51×70 |
+| 768 | 1 column, a 430px page inside a 740px column | 430 | 123×167 | 58×80 |
+| 1024 | 1 column, 1335px room in a 655px viewport | 413 | 116×158 | 59×81 |
+| 1440 | 3 columns 242/443/587 | 287 | **74×99** | 61×83 |
 
-The room starts at y=187 and ends at y≈870 in a 950px viewport at 1440: no page scroll on desktop.
+Five findings:
 
-## Gotchas found while building
+1. **The album was smallest on the biggest screen.** At 1440 the pocket was 74px — smaller than on a
+   390px phone (104px). The drawer and desk columns took 53% of the width, so the "central visual
+   attraction" was the smallest thing in the room.
+2. **1024px had no layout of its own.** It fell into the phone column: no bench, a 1335px room in a
+   655px viewport, two screens of scrolling. A laptop got the worst of both.
+3. **A phone was a long page, not a binder.** 1198–1363px of room in a 635–827px viewport, with the
+   drawer at the very bottom. Placing a card meant scroll down → pick → scroll up (the first pass
+   papered over it by auto-scrolling the album into view — a workaround, not a design).
+4. **The desk was four rigid trays.** Sorting is spatial; trays made it a form. It also ate 443px of
+   desktop width to show two cards per tray.
+5. **Drag was the only way to move a card on a touch screen**, had no page carry, no cancel, no
+   recovery when you dropped in the wrong place, and showed no targets until the pointer was over one.
 
-- **Desktop overrides belong at the end of `binder.css`.** The file is written base-first; a
-  `@media (min-width:1100px)` block placed next to its subject loses to the base rule that follows
-  it (a media query adds no specificity). The tray column count silently stayed at 2 until the
-  override moved to the end of the file.
-- **A sticky dock inside the album column pins to that column, not the screen.** Under 1100px the
-  dock is `position:static` or it floats in the middle of the room, over the desk.
-- **The drawer's height must be `calc(100vh - N)` on desktop**, not `vh`-fraction: the bottom lip
-  scrolling off-screen makes the drawer read as a cut-off panel.
-- `?dev=1` does not stop a worker registered by an earlier load from serving the old CSS. Unregister
-  and delete caches *before* the navigation you measure.
+## What the references gave
+
+- **CardNest** — "hold a card at the edge to carry it across": edge-hold page carry. Tap a card to
+  add it. The page is the object, the search list is a tool beside it.
+- **Bindarr** — an explicit *unsorted* pile as a first-class state ("24 unique · 6 unsorted"), and
+  storage locations rather than a single inventory list.
+- **CRKBRD** — freeform placement, "organize all", one z-order, drag the surface.
+- **DigiBinder** — 3×3 / 18 per spread, swap or shift, undo history.
+- **Sortie** — the settle: objects have weight and arrive somewhere.
+
+## The two layouts
+
+One state, two arrangements. Nothing is duplicated: the same `pdCommit` writes both.
+
+### Wide (≥1200px) — the desk
+`drawer 232 | desk 1fr | album 1.5fr`, with the drawer collapsible to a 56px rail (vertical label,
+count, brass pull) so the album can take the whole width when you are just looking.
+
+At 1440 the pockets are now 89×120 (was 74×99); with the drawer collapsed the pages are 399px wide.
+The bench stretches to the height of the drawer, so it reads as a surface rather than a panel that
+ran out.
+
+### Narrow (<1200px) — the binder
+The album owns the screen: header, one-line stats, a page that fits, and a dock with the pager. The
+bench is a **bottom sheet** with two segments (Drawer / Sorting desk). It is fully hidden when
+closed and slides up over the album — and the dock's own button opens it, so there is exactly one
+bottom bar at rest, not two stacked ones.
+
+Measured after: 360 → 332×439 page, dock on screen; 390 → 362×479, dock on screen; 430 and 768 fit
+with no scroll; 1024 → 413×558 spread with a sticky pager (a 655px viewport cannot hold a nine-pocket
+page plus chrome, so the pager pins rather than hiding under the fold).
+
+## The interaction model
+
+One object, `PD`, one mode: **idle → armed → drag**, and **hand**. Every transition goes through
+`pdSetMode`, so the UI cannot show a state the logic is not in.
+
+| intent | pointer | touch | keyboard |
+| --- | --- | --- | --- |
+| pick up | move 8px | hold 220ms (a swipe still scrolls) | Enter / Space on a card |
+| carry | ghost follows, tilt from velocity | same | — |
+| carry to another page | hold at the book's edge 560ms | same | — |
+| place | release on a pocket / the desk / the drawer | same | activate the target |
+| place without dragging | click card → click target | **tap card → tap target** | same |
+| cancel | Escape, or drop on nothing | same | Escape |
+
+- **In hand mode every empty pocket lights up at once** (`is-pd-target`, gold dashed + pulse), the
+  sheet closes so those pockets are actually on screen, and the dock is replaced by a bar showing the
+  card you are holding with an explicit ×.
+- **A refused drop goes home visibly**: the ghost animates back to the card's rect and fades, then a
+  low tone. Never a silent nothing.
+- **Touch drag from the sheet closes the sheet** the moment the drag starts, or every drop would land
+  on the sheet itself (found by testing, not by reading).
+- **Undo**: every placement snapshots the two lists (ids and positions) before writing. `Ctrl/Cmd+Z`
+  or the desk menu's Undo. 24 deep. A mis-drop is a non-event.
+- Duplicated events are ignored by signature (same card → same target within 140ms); two legitimate
+  quick placements both land.
+
+## The freeform desk
+
+`desk = { cards: [{ k, x, y, z }] }` — x/y are fractions of the surface, so an arrangement survives a
+resize, a rotation, and the desktop↔sheet switch. Drop anywhere to place, drag to move, z-order rises
+with each placement. `Tidy` is opt-in and undoable: **Neat grid**, **By set**, **By rarity** — the
+last two start a new column when the group changes, so grouping is visible, not just an order.
+
+Migration: the first pass stored four trays; on load they are flattened onto the surface in a tidy
+grid. No card is lost.
+
+## Ownership (unchanged, and the reason none of this can corrupt a save)
+
+`collection` is the only truth. A location is a list of collection keys — `cardIds` for the album,
+`desk.cards` for the bench — and the drawer is **derived**: owned minus placed. A move cannot
+duplicate or destroy a card; "back to the drawer" means "in no list". Copies may fill separate
+pockets up to the number owned (verified: owned 3 → 3 placed, 4th refused).
+
+Reconcilers prune keys the player no longer owns (sold on the Exchange), guarded by
+`pdCollectionReady()`: an empty `collection` means the save has not loaded, not that the player owns
+nothing.
+
+## Verified by driving the real UI
+
+Drag drawer→pocket, desk→pocket, pocket→tray, tray→drawer, pocket→pocket; edge-hold carry across a
+page then drop; invalid drop springs back; tap-to-place; touch hold-drag; sheet open/close from the
+pager button, the grab and the segments; search, filters, sort, paging (36 → 60 tiles on scroll);
+tidy + undo; duplicate cap; empty collection; reload persistence of album order *and* desk
+positions; no console errors; 360/390/430/768/1024/1440 with no horizontal overflow.
+
+## Known limitations
+
+- **1024×768** (a 655px-tall viewport) cannot show a nine-pocket page and its chrome at once: the
+  pager pins over the page's last row and the album scrolls under it.
+- The album still has no "swap" gesture — dropping on an occupied pocket inserts (shifts), which is
+  what a binder does; swapping would need its own affordance.
+- Undo covers placements only, not renames or deletions.
+- Multi-select on the desk (CRKBRD's Ctrl+click) was not implemented: nothing in the binder needs it.
+- A card dragged out of the sheet leaves the sheet closed even if the drop is refused.
