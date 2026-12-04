@@ -554,168 +554,39 @@
       <button id="bd-remove-done">Done</button>
     </div>
 
-    <!-- ================= THE COLLECTOR'S ROOM =================
-         Three surfaces of one room, not three tabs. Cards physically travel
-         between them: the DRAWER holds everything you own, the DESK is where
-         you arrange it, the BINDER is where it ends up. Ownership never moves
-         — only the location of a card does (see `pdFreeCopies` in app.js). -->
-    <div class="pd-room" id="pd-room" data-drawer="open" data-sheet="closed" data-panel="drawer">
+    <!-- ================= THE BINDER =================
+         One screen, one job: pages of nine pockets, a pager, and a button that
+         opens the collection to add or remove cards. That is the whole system —
+         no drawer, no desk, no dragging. -->
+    <div class="pd-stage" id="pd-stage">
+      <div class="bd-hero" id="bd-hero"></div>
 
-      <!-- ---------- THE ALBUM ----------
-           The central object at every width: on a wide screen it shares the
-           room with the bench, on a phone it owns the screen and the bench
-           comes up over it as a sheet. -->
-      <div class="pd-stage" id="pd-stage">
-        <div class="bd-hero" id="bd-hero"></div>
-
-        <div class="bd-book" id="bd-book">
-          <div class="bd-page" id="bd-page-a">
-            <span class="bd-page-tab" id="bd-page-tab-a">01</span>
-            <!-- Every page wears its own strip: which page this is on the left,
-                 how full it is on the right — the label a physical page has. -->
-            <div class="bd-phead">
-              <span class="bd-ptitle" id="bd-ptitle-a">Page 01</span>
-              <span class="bd-pfill" id="bd-pfill-a"></span>
-            </div>
-            <div class="bd-grid" id="bd-grid"></div>
-            <span class="bd-page-num" id="bd-page-num-a">Page 01</span>
-          </div>
-          <div class="bd-page bd-page-b" id="bd-page-b">
-            <span class="bd-page-tab" id="bd-page-tab-b">02</span>
-            <div class="bd-phead">
-              <span class="bd-ptitle" id="bd-ptitle-b">Page 02</span>
-              <span class="bd-pfill" id="bd-pfill-b"></span>
-            </div>
-            <div class="bd-grid" id="bd-grid-b"></div>
-            <span class="bd-page-num" id="bd-page-num-b">Page 02</span>
-          </div>
-          <img class="bd-mascot" src="./assets/design/mascot.webp" alt="">
+      <div class="bd-book" id="bd-book">
+        <div class="bd-page" id="bd-page-a">
+          <span class="bd-page-tab" id="bd-page-tab-a">01</span>
+          <div class="bd-grid" id="bd-grid"></div>
+          <span class="bd-page-num" id="bd-page-num-a">Page 01</span>
         </div>
-
-        <div class="bd-dock">
-          <div class="bd-nav" id="bd-nav">
-            <button class="bd-arrow" id="bd-prev" type="button" aria-label="Previous page">‹</button>
-            <div class="bd-dots" id="bd-dots"></div>
-            <span class="bd-pagelabel" id="bd-pagelabel">1 / 1</span>
-            <button class="bd-arrow" id="bd-next" type="button" aria-label="Next page">›</button>
-          </div>
-          <button class="btn primary" id="bd-edit-btn">Drawer</button>
-          <button class="btn bd-file-btn" id="bd-file-btn" type="button" aria-expanded="false" aria-controls="bd-file-menu">File</button>
-          <!-- ---------- FILING ----------
-               A binder on a shelf has an ORDER, and filing is one press — the
-               reason a 200-card set ever gets put in number order. "Sort this
-               binder" reorders what is already in it; "Fill from drawer" also
-               takes every loose copy and files it behind them. Both write the
-               same flat `cardIds`, so a filed album is still hand-editable. -->
-          <div class="bd-file-menu" id="bd-file-menu" hidden>
-            <div class="bfm-head">
-              <span class="bfm-title" id="bfm-title">File</span>
-              <button class="bfm-x" id="bfm-x" type="button" aria-label="Close">×</button>
-            </div>
-            <div class="bfm-orders" id="bfm-orders" role="group" aria-label="Order"></div>
-            <div class="bfm-actions">
-              <button class="bfm-act" id="bfm-sort" type="button"></button>
-              <button class="bfm-act is-primary" id="bfm-fill" type="button"></button>
-            </div>
-            <p class="bfm-note" id="bfm-note"></p>
-          </div>
+        <div class="bd-page bd-page-b" id="bd-page-b">
+          <span class="bd-page-tab" id="bd-page-tab-b">02</span>
+          <div class="bd-grid" id="bd-grid-b"></div>
+          <span class="bd-page-num" id="bd-page-num-b">Page 02</span>
         </div>
+        <img class="bd-mascot" src="./assets/design/mascot.webp" alt="">
       </div>
 
-      <!-- ---------- THE BENCH: drawer + desk ----------
-           One wrapper for both, because below 1200px they are two panels of one
-           bottom sheet rather than two columns: the album keeps the screen and
-           the bench comes up to meet your thumb. -->
-      <div class="pd-sheet" id="pd-sheet">
-        <div class="pd-sheet-bar" id="pd-sheet-bar">
-          <button class="pd-grab" id="pd-grab" type="button" aria-label="Open the bench" aria-expanded="false">
-            <span class="pd-grab-line" aria-hidden="true"></span>
-          </button>
-          <div class="pd-seg" role="tablist" aria-label="Bench">
-            <button class="pd-seg-btn is-on" id="pd-seg-drawer" type="button" role="tab" aria-selected="true" data-pd-panel="drawer">
-              <span data-i18n="pdKickerDrawer">Drawer</span><b id="pd-bar-drawer">0</b>
-            </button>
-            <button class="pd-seg-btn" id="pd-seg-desk" type="button" role="tab" aria-selected="false" data-pd-panel="desk">
-              <span data-i18n="pdKickerDesk">Sorting desk</span><b id="pd-bar-desk">0</b>
-            </button>
-          </div>
+      <div class="bd-dock">
+        <div class="bd-nav" id="bd-nav">
+          <button class="bd-arrow" id="bd-prev" type="button" aria-label="Previous page">‹</button>
+          <div class="bd-dots" id="bd-dots"></div>
+          <span class="bd-pagelabel" id="bd-pagelabel">1 / 1</span>
+          <button class="bd-arrow" id="bd-next" type="button" aria-label="Next page">›</button>
         </div>
-
-        <!-- ---------- 1. THE DRAWER ---------- -->
-        <section class="pd-drawer is-open" id="pd-drawer" data-pd-drop="drawer" aria-label="Card drawer">
-          <header class="pd-drawer-head">
-            <span class="pd-kicker"><span data-i18n="pdKickerDrawer">Drawer</span><i class="pd-jp">ひきだし</i></span>
-            <span class="pd-drawer-fig" id="pd-drawer-fig">0</span>
-            <button class="pd-pull" id="pd-pull" type="button" aria-expanded="true" aria-controls="pd-drawer-body">
-              <span class="pd-pull-grip" aria-hidden="true"></span>
-            </button>
-          </header>
-          <div class="pd-tools">
-            <input type="search" id="pd-q" class="pd-q" placeholder="Search…" data-i18n-placeholder="pdSearch" autocomplete="off" spellcheck="false">
-          </div>
-          <div class="pd-toolrow">
-            <button class="pd-tool" id="pd-filters-btn" type="button" aria-expanded="false" aria-controls="pd-filters">
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
-              <span data-i18n="pdFilters">Filters</span><b class="pd-tool-n" id="pd-filters-n" hidden></b>
-            </button>
-            <button class="pd-tool pd-sort" id="pd-sort-btn" type="button" aria-label="Sort"></button>
-          </div>
-          <!-- The filters are their own panel, not a strip of chips under the
-               search: a set list with counts needs rows you can read and hit. -->
-          <div class="pd-filter-panel" id="pd-filters" hidden>
-            <div class="pf-head">
-              <span class="pf-title" id="pf-title">Filters</span>
-              <button class="pf-x" id="pf-close" type="button" aria-label="Close">×</button>
-            </div>
-            <div class="pf-body">
-              <p class="pf-label" id="pf-set-label">Set</p>
-              <div class="pf-sets" id="pd-set-row" role="group" aria-label="Set"></div>
-              <p class="pf-label" id="pf-rarity-label">Rarity</p>
-              <div class="pf-chips" id="pd-rarity-row" role="group" aria-label="Rarity"></div>
-              <label class="pd-only"><input type="checkbox" id="pd-only-avail"><span data-i18n="pdOnlyCardsHere">Only cards still in the drawer</span></label>
-            </div>
-            <div class="pf-foot">
-              <button class="pf-clear" id="pf-clear" type="button"></button>
-              <button class="pf-done" id="pf-done" type="button"></button>
-            </div>
-          </div>
-          <div class="pd-drawer-body" id="pd-drawer-body"></div>
-          <p class="pd-drawer-empty" id="pd-drawer-empty" hidden></p>
-        </section>
-
-        <!-- ---------- 2. THE SORTING DESK ----------
-             A surface, not a form: cards keep whatever position you give them. -->
-        <section class="pd-desk" id="pd-desk" aria-label="Sorting desk">
-          <header class="pd-desk-head">
-            <span class="pd-kicker"><span data-i18n="pdKickerDesk">Sorting desk</span><i class="pd-jp">しわけだい</i></span>
-            <span class="pd-desk-fig" id="pd-desk-fig"></span>
-            <button class="pd-tool pd-tidy" id="pd-tidy-btn" type="button" aria-expanded="false" data-i18n="pdTidy">Tidy</button>
-          </header>
-          <div class="pd-tidy-menu" id="pd-tidy-menu" hidden>
-            <p class="pd-tidy-note" data-i18n="pdTidyNote">Sorts the cards already on this desk. Your arrangement is replaced — you can undo it.</p>
-            <div class="pd-tidy-row">
-              <button type="button" data-tidy="grid" data-i18n="pdTidyGrid">Neat grid</button>
-              <button type="button" data-tidy="set" data-i18n="pdBySet">By set</button>
-              <button type="button" data-tidy="rarity" data-i18n="pdByRarity">By rarity</button>
-              <button type="button" data-tidy="undo" data-i18n="pdUndo">Undo</button>
-            </div>
-          </div>
-          <div class="pd-desk-surface" id="pd-desk-surface" data-pd-drop="desk">
-            <p class="pd-desk-hint" id="pd-desk-hint" data-i18n="pdDeskHint">Drag cards here to sort them</p>
-          </div>
-        </section>
+        <button class="btn primary" id="bd-edit-btn">Add cards</button>
       </div>
-    </div>
-
-    <!-- The card in your hand: the tap-to-place fallback every touch player
-         needs. Drag is never the only way to move something. -->
-    <div class="pd-hand" id="pd-hand" hidden>
-      <img class="pd-hand-art" id="pd-hand-art" alt="">
-      <span class="pd-hand-txt" id="pd-hand-txt"></span>
-      <button class="pd-hand-desk" id="pd-hand-desk" type="button">Desk</button>
-      <button class="pd-hand-x" id="pd-hand-x" type="button" aria-label="Cancel">×</button>
     </div>
   </div>
+
     <div class="wl-panel" id="col-view-wishlist" hidden>
       <div class="wl-head">
         <span class="wl-tip" id="wl-tip"></span>
@@ -917,7 +788,6 @@
     <input type="search" id="bp-search" class="binder-search-input"
            data-i18n-placeholder="searchCards" placeholder="Search cards…" autocomplete="off">
     <div class="filter-row" id="bp-expansion-filter"></div>
-    <div class="filter-row" id="bp-set-filter"></div>
     <div class="filter-row" id="bp-rarity-filter"></div>
     <div class="binder-grid" id="bp-grid"></div>
   </div>

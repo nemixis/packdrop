@@ -5,55 +5,11 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
 ## Unreleased — playtest build
 
 ### Added
-- **Binders file themselves.** A binder now carries an order — **Set & number**, **Rarity**,
-  **Value** or **Name** — and the dock has a **File** button with two actions: *Sort this binder*
-  reorders what is already in the album, *Fill from drawer* also takes every loose copy and files
-  them together. The order is remembered per binder, one press is one undo (`Ctrl/Cmd+Z`), and the
-  flat `cardIds` list is untouched, so a filed album stays hand-editable. Duplicates file as
-  separate copies in separate pockets; cards left on the sorting desk are not touched. (Bindarr's
-  storage model, which is what was missing: you could only place cards by hand.)
-- **Binders 2.0 — the collector's room.** The Binder screen is now three connected
-  surfaces with cards physically moving between them. A **drawer** (wood, brass pull,
-  felt mouth, cards lying at slight angles) holds everything you own, browsable by
-  search, rarity, set and sort. A **sorting desk** gives you four paper trays you
-  label yourself and fill by hand, with an opt-in `Tidy` and a one-level Undo. The
-  **album** is unchanged. One pick-up-and-place system serves every move
-  (drawer ↔ desk ↔ pocket, pocket → pocket), with a tap-to-place fallback that is the
-  same model rather than a bolted-on path. Ownership is untouched: a location is only a
-  list of collection keys and the drawer is derived from what is left over, so a move can
-  neither duplicate nor lose a card — and two copies of one print can fill two pockets.
-  New page-turn animation, card settle, optional handling sounds, reduced-motion support.
-  Details: `docs/binder-room.md`.
-
-### Changed
-- **The album looks like a binder now.** Pages are dark sheets with a muted gold strip (`Page 01`
-  left, `9 / 9` right), pockets are translucent wells with a hairline edge, and **every filled
-  pocket carries the card's name, set and number** — the thing that makes a page read as a
-  collection. Controls moved above the book on a wide screen so they can never cover a pocket.
-  Reference: Bindarr's storage page, matching its measured palette and density. The skin is a
-  single block at the end of `binder.css` and can be deleted without touching behaviour.
-- **The drawer grew tools instead of a chip strip.** Filters is a real panel: a **set list** by
-  expansion with counts (the old "sets" were main/bonus/commander/extras, not sets at all), a
-  two-column rarity grid, an active-filter badge, Clear and a live "N cards". The column is 276px
-  on a wide screen and shows three tiles across instead of two.
-- **Picking a card no longer loses it, and the desk is one tap away.** Tapping Drawer / File / the
-  pager while holding a card used to throw it away; the hand chip now carries **Desk**, which places
-  the card on the sorting desk (opening it first on a phone). On a wide screen the drawer steps back
-  to its rail while a card is carried or dragged, then returns.
-- **The dragged card has weight.** One rAF loop eases the ghost toward the pointer, tilts it by its
-  own velocity (±9°) and lifts it 1.18× the pocket size — it reads as a card in the air rather than
-  a sticker on the cursor.
-- **Binder dock on a phone.** Under 1200px the dock was sticky and pinned itself 29px over the
-  last row of pockets at 390px; it now sits under the page, so all nine pockets are visible.
-- **Binders 2.0 — interaction pass.** The room now has two layouts over one state. On a wide
-  screen the album gets the width (pockets 89px at 1440, up from 74px — the album used to be
-  smaller than on a phone) and the drawer collapses to a rail; under 1200px the album owns the
-  screen and the bench becomes a bottom sheet. The four rigid trays are now a freeform desk with
-  fraction-based positions that survive a resize. Dragging has edge-hold page carry, a visible
-  spring-back when a drop is refused, and one state machine behind every move; a card in hand
-  lights every empty pocket at once. Placements are undoable (`Ctrl/Cmd+Z`). Tap-to-place is the
-  primary touch path, not a fallback. Same data model, same ownership rules: nothing can be
-  duplicated or lost by a move.
+- **Binders.** A binder is a list of the cards you own, shown nine to a page, with one
+  **Add cards** button that opens the collection to tick cards on and off (search, filter by
+  set or rarity, Done). The figures strip counts cards, value and the rarest card held; `⋯`
+  holds rename, remove, public/private, share and delete. Two copies of a print fill two
+  pockets; the picker never allows more copies than you own. `docs/binder.md`.
 
 - **Profile 2.0 — three surfaces, one card.** My Profile is the collector's
   card opened out (identity, one completion dial, a badge trophy strip, a
