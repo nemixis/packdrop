@@ -44,7 +44,9 @@ duplicated by a placement, never lost, and the order the player sets is what is 
 `#binders-list` + `.binder-row[data-id]` clicks, `#new-binder-btn`, the Binders/Wishlist tabs,
 `#binder-detail-overlay`, `#bd-back`, `#bd-visibility-btn`, `#bd-share-btn` (PNG export),
 `#bd-cos-btn`, `#bd-menu-btn` (rename / remove / public / share / delete), `#bd-removebar`,
-`#bd-hero` stats, `#bd-edit-btn` → picker, cover + theme cosmetics, and the empty-binder state.
+`#bd-hero` stats, cover + theme cosmetics, and the empty-binder state.
+`#bd-edit-btn` opened the picker here; in Binders 2.0 (`docs/binder-room.md`) it pulls the drawer,
+and the picker opens from an empty pocket.
 
 ## Measured
 

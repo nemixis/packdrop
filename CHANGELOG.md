@@ -5,6 +5,19 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
 ## Unreleased — playtest build
 
 ### Added
+- **Binders 2.0 — the collector's room.** The Binder screen is now three connected
+  surfaces with cards physically moving between them. A **drawer** (wood, brass pull,
+  felt mouth, cards lying at slight angles) holds everything you own, browsable by
+  search, rarity, set and sort. A **sorting desk** gives you four paper trays you
+  label yourself and fill by hand, with an opt-in `Tidy` and a one-level Undo. The
+  **album** is unchanged. One pick-up-and-place system serves every move
+  (drawer ↔ desk ↔ pocket, pocket → pocket), with a tap-to-place fallback that is the
+  same model rather than a bolted-on path. Ownership is untouched: a location is only a
+  list of collection keys and the drawer is derived from what is left over, so a move can
+  neither duplicate nor lose a card — and two copies of one print can fill two pockets.
+  New page-turn animation, card settle, optional handling sounds, reduced-motion support.
+  Details: `docs/binder-room.md`.
+
 - **Profile 2.0 — three surfaces, one card.** My Profile is the collector's
   card opened out (identity, one completion dial, a badge trophy strip, a
   5-card shelf); Profile Studio is a workshop where the card sits on a press bed
