@@ -10,9 +10,10 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   instead of a local tally a second device would never see. The collection ledger's
   **Packs** figure now follows the scope — pick a set and it answers "how many
   boosters did I open of this one" — and it stays on phones (four cells at ≤519px).
-  The packs screen prints the count for the selected set in the product panel
-  (`PD · CEL · 4 OPENED`) and in each set row of the phone set list. `PACK_COUNTS`
-  / `loadPackCounts()`; dev hook `__pdPackCounts`.
+  The packs screen prints the count for the selected set as its own line in the
+  product data (`BOOSTERS OPENED · 4`, EN/FR, hidden until the counts arrive) and
+  in each set row of the phone set list. `PACK_COUNTS` / `loadPackCounts()`; dev
+  hook `__pdPackCounts`.
 
 - **A seller can see what a sale pays.** Listing mode now says the payout, not
   just the fee: the sheet shows `+114 ◆ to your wallet when it sells` and the 5%

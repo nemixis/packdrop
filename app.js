@@ -11709,19 +11709,22 @@ function classifyTlaMainSet(cards){
 
     // Facts + odds are ONE printed product card (a pack back), not four tiles
     // and a bar chart: a printed head, a spec ledger, then the odds as a table.
-    // The packs-opened count lives in the printed reference line rather than as
-    // a fifth fact: a fifth cell would sit alone on a new grid row at desktop,
-    // and a note under the ledger costs the vertical space that pushes the CTA
-    // under the fold on a 900px screen.
-    const openedCount = PACK_COUNTS.loaded ? packsOpenedFor(code) : 0;
-    const specRef = 'PD · ' + String(code).toUpperCase()
-      + (openedCount > 0 ? ' · ' + openedCount + ' ' + (uiLang==='fr' ? 'OUVERT' + (openedCount>1?'S':'') : 'OPENED') : '');
+    // How many boosters of THIS set the player has already opened is its own
+    // line above the ledger — it is the number they look for when deciding
+    // whether to keep pulling, and burying it in the printed reference code
+    // ("PD · CEL · 4 OPENED") made it read as decoration.
+    const openedCount = PACK_COUNTS.loaded ? packsOpenedFor(code) : null;
+    const openedRow = openedCount === null ? '' : `<div class="pd-opened">
+        <span class="pd-opened-k">${L('boosters opened','boosters ouverts')}</span>
+        <b class="pd-opened-v">${openedCount}</b>
+      </div>`;
     const specHead = `<div class="pd-spec-head">
         <span class="pd-spec-kicker">${uiLang==='fr'?'FICHE PRODUIT':'PRODUCT DATA'}</span>
-        <span class="pd-spec-ref">${specRef}</span>
+        <span class="pd-spec-ref">PD · ${String(code).toUpperCase()}</span>
       </div>`;
     host.innerHTML = head
       + `<section class="pd-spec">${specHead}`
+      + openedRow
       + `<div class="pd-facts">${facts}</div>`
       + (odds ? `<div class="pd-odds"><button class="pd-odds-cap" id="pd-odds-more" type="button"><span>${oddsCap}</span>${oddsGuar ? `<span class="pd-odds-guar">${oddsGuar}</span>` : ''}<span class="pd-odds-chev">›</span></button>${odds}</div>` : '')
       + `<div class="pd-spec-foot" aria-hidden="true"><span class="pd-barcode"></span><span class="pd-spec-legal">${uiLang==='fr'?'TIRAGE RÉEL · MESURÉ SUR LE GÉNÉRATEUR':'REAL PRINT RUN · MEASURED FROM THE GENERATOR'}</span></div>`
