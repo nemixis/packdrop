@@ -228,9 +228,9 @@ use.
 ## Still to do
 
 **Trading**
-1. **Magic sets** — all six are ported: `ecl` (Lorwyn Eclipsed), `ff` (Final Fantasy),
-   `eoe` (Edge of Eternities), `spm` (Marvel's Spider-Man), `tla` (Avatar) and `tmt` (Teenage
-   Mutant Ninja Turtles). Each has
+1. **Magic sets** — all seven are ported: `ecl` (Lorwyn Eclipsed), `ff` (Final Fantasy),
+   `eoe` (Edge of Eternities), `spm` (Marvel's Spider-Man), `tla` (Avatar), `tmt` (Teenage
+   Mutant Ninja Turtles) and `sos` (Secrets of Strixhaven). Each has
    `pool_buckets` + `pack_plans` for both play and collector, and `claim_pack` walks the plan.
    Two sets span a second product: `spm` pulls Marvel Source Material cards from the Marvel
    Universe pool (imported as a bucket of `spm`), and `tla` pulls from the TLE pool (imported as

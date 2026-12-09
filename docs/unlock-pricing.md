@@ -36,6 +36,7 @@ table is computed at build time and baked into `index.html`.
 | spm | 27,004 | 973 | 975 | |
 | tla | 11,470 | 963 | 965 | |
 | ecl | 2,033 | 615 | 615 | |
+| sos | 382 | 310 | 150 | Scryfall-derived; no TCGPlayer feed yet |
 
 Why the caps matter, concretely: the three 30th Celebration RGB Mews list at $4,462 /
 $4,244 / $3,529. Uncounted, the set prices at 13,509 shards — impossible to reach and

@@ -2904,6 +2904,7 @@
     tla: { en:'Avatar: The Last Airbender', fr:'Avatar: The Last Airbender' },
     tmt: { en:'Teenage Mutant Ninja Turtles', fr:'Tortues Ninja' },
     ecl: { en:'Lorwyn Eclipsed', fr:'Lorwyn Eclipsed' },
+    sos: { en:'Secrets of Strixhaven', fr:'Secrets de Strixhaven' },
     spm: { en:'Marvel\u2019s Spider-Man', fr:'Marvel\u2019s Spider-Man' },
     mar: { en:'Marvel Universe', fr:'Marvel Universe' },
     mep: { en:'Perfect Order', fr:'Équilibre Parfait' },
@@ -2928,7 +2929,8 @@
   };
   const BONUS_LABEL_I18N = {
     ff:  { en:'Through the Ages', fr:'À travers les âges' },
-    eoe: { en:'Stellar Sights', fr:'Panoramas stellaires' }
+    eoe: { en:'Stellar Sights', fr:'Panoramas stellaires' },
+    sos: { en:'Mystical Archive', fr:'Archive mystique' }
   };
   function expLabel(code){
     const l = EXP_LABEL_I18N[code];
@@ -3906,6 +3908,108 @@ function classifyTlaMainSet(cards){
       if(c.rarity === 'uncommon'){ out.uncommon.push(c); continue; }
       if(c.rarity === 'rare'){ out.rare.push(c); continue; }
       if(c.rarity === 'mythic'){ out.mythic.push(c); continue; }
+    }
+    return out;
+  }
+
+  // Secrets of Strixhaven (SOS) — the Strixhaven "secret" school cards,
+  // the borderless Field Notes, the inverted Portal View slow lands, the
+  // extended-art reprints and the serialized headliner. Scryfall's
+  // collector-number ranges are unambiguous here (mtg.wiki's SOS numbering
+  // table):
+  //   #1-#266    main set (81 nonland common / 100 U / 60 R / 20 M, plus
+  //              the 5 common dual lands and 15 basic lands)
+  //   #267-#271  full-art Spellcraft basics (5 common)
+  //   #272-#281  basic lands (10 common)
+  //   #282-#288  borderless planeswalkers / Elder Dragons (7 mythic)
+  //   #289-#300  showcase Field Notes (6 rare / 6 mythic)
+  //   #301-#305  borderless Portal View slow lands (5 rare)
+  //   #306       serialized headliner (Emeritus of Ideation // Ancestral Recall)
+  //   #307-#362  extended art (49 rare / 7 mythic)
+  //   #363-#368  promo pack / bundle exclusives — excluded from boosters
+  //
+  // The five common dual lands (#255/#256/#258/#262/#266) are pulled out
+  // into their own `dualLand` bucket: the Play Booster's land slot treats
+  // them differently from the 81-card common pool, and the mtg.wtf rate
+  // sheet confirms the 40% non-foil / 10% foil dual-land share. They stay
+  // in `all` (and in the server's dualLand bucket) but never in `common`,
+  // so a common slot can't pull a land.
+  function classifySosMainSet(cards){
+    const num = c => { const n = c.collector_number || ''; const m = n.match(/^\d+/); return m ? parseInt(m[0],10) : 0; };
+    const isDualLand = c => /^(Fields of Strife|Forum of Amity|Paradox Gardens|Spectacle Summit|Titan's Grave)$/.test(c.name || '');
+    const isPromo = c => (c.promoTypesRaw||[]).some(p => p==='promopack' || p==='bundle' || p==='buyabox');
+
+    const out = {
+      all: [],
+      incomplete: !!cards.incomplete,
+      common: [], uncommon: [], rare: [], mythic: [],
+      basicLand: [], fullArtLand: [], dualLand: [],
+      borderlessMythic: [], borderlessRare: [], fieldNotesRare: [], fieldNotesMythic: [],
+      extendedRare: [], extendedMythic: [],
+      headliner: [], promo: []
+    };
+
+    for(const c of cards){
+      const n = num(c);
+      out.all.push(c);
+
+      // Promo pack / bundle cards never appear in a booster. #306 is a
+      // normal (serialized rainbow-foil) print, so it goes to headliner,
+      // not promo.
+      if(isPromo(c)){ out.promo.push(c); continue; }
+      if(n === 306){ out.headliner.push(c); continue; }
+
+      // Borderless planeswalkers / Elder Dragons (#282-#288) are all mythic.
+      if(n >= 282 && n <= 288){ out.borderlessMythic.push(c); continue; }
+      // Showcase Field Notes (#289-#300), split by rarity.
+      if(n >= 289 && n <= 300){
+        (c.rarity === 'mythic' ? out.fieldNotesMythic : out.fieldNotesRare).push(c);
+        continue;
+      }
+      // Borderless Portal View slow lands (#301-#305), rare. They are the
+      // borderless rare treatment in the Collector's Booster Fun slot.
+      if(n >= 301 && n <= 305){ out.borderlessRare.push(c); continue; }
+      // Extended art (#307-#362), split by rarity.
+      if(n >= 307 && n <= 362){
+        (c.rarity === 'mythic' ? out.extendedMythic : out.extendedRare).push(c);
+        continue;
+      }
+      // Spellcraft basics: #267-#271 full-art, #272-#281 default frame.
+      if(n >= 267 && n <= 271){ out.fullArtLand.push(c); continue; }
+      if(n >= 272 && n <= 281){ out.basicLand.push(c); continue; }
+      // Common dual lands are a separate land pool (the play slot's 40/10
+      // share), not part of the 81-card common pool.
+      if(n >= 253 && n <= 266 && c.rarity === 'common' && isDualLand(c)){
+        out.dualLand.push(c); continue;
+      }
+
+      // Main numbered set (#1-#266), minus the dual lands and basics.
+      if(c.rarity === 'common') out.common.push(c);
+      else if(c.rarity === 'uncommon') out.uncommon.push(c);
+      else if(c.rarity === 'rare') out.rare.push(c);
+      else if(c.rarity === 'mythic') out.mythic.push(c);
+    }
+    return out;
+  }
+
+  // SOC — the Commander product. #1-#10 are the 10 borderless mythic
+  // commanders; #61-#108 are the extended-art rare reprints (including the
+  // `a` prepared variants, which share the base number). Everything else
+  // in SOC is Commander-deck-only and not pullable from a Collector
+  // Booster. The mtg.wtf "Sheet commander" lists exactly these 58 prints.
+  function classifySosCommanderSet(cards){
+    const num = c => { const n = c.collector_number || ''; const m = n.match(/^\d+/); return m ? parseInt(m[0],10) : 0; };
+    const out = {
+      all: [],
+      incomplete: !!cards.incomplete,
+      mythic: [],
+      rare: []
+    };
+    for(const c of cards){
+      const n = num(c);
+      out.all.push(c);
+      if(n >= 1 && n <= 10 && c.rarity === 'mythic') out.mythic.push(c);
+      else if(n >= 61 && n <= 108 && c.rarity === 'rare' && (c.frameEffectsRaw||[]).includes('extendedart')) out.rare.push(c);
     }
     return out;
   }
@@ -4952,6 +5056,65 @@ function classifyTlaMainSet(cards){
 
       try{ await sSetCache(cacheKey, packPool(pools.ecl)); }
       catch(ce){ if(!isQuotaError(ce)) console.warn('Pool cache write failed for ecl', ce); }
+    } else if(expCode === 'sos'){
+      // Secrets of Strixhaven. Like ECL/TLA, this set spans several
+      // Scryfall codes: SOS (the 368-card main set, including everything
+      // Play and Collector boosters pull from), SOC (Commander, whose
+      // extended-art rares fill the Collector's non-foil Commander slot),
+      // SOA (Mystical Archive bonus sheet), SPG (Special Guests), ASOS
+      // (Art Series) and TSOS (tokens/emblems). The collector-number ranges
+      // separate every treatment.
+      setLoadProgress(uiLang==='fr' ? 'Récupération des données Secrets de Strixhaven…' : 'Pulling Secrets of Strixhaven set data…');
+      const sosRaw = await fetchSet('sos', 'prints', 'sos');
+      const main = classifySosMainSet(sosRaw);
+      if(!main.all.length || main.incomplete){ toast((uiLang==='fr'?'Impossible de charger ':'Couldn\'t load ') + expLabel('sos') + (uiLang==='fr'?' — vérifiez votre connexion et réessayez':' — check your connection and try again')); return false; }
+
+      // SOC fills the Collector's non-foil Commander slot: 10 borderless
+      // mythic commanders (#1-#10) + 48 extended-art rare reprints
+      // (#61-#108, including the prepared `a` variants). Everything else
+      // in SOC is deck-only.
+      setLoadProgress(uiLang==='fr' ? 'Récupération des données Commander…' : 'Pulling Commander set data…');
+      const socRaw = await fetchSet('soc', 'prints', 'sos');
+      const commander = classifySosCommanderSet(socRaw);
+
+      // SOA is the Mystical Archive bonus sheet. Only the 65 English
+      // prints (#1-#65) are in the boosters; #66-#195 are Japanese
+      // variants and the Silver Scroll edits.
+      setLoadProgress(uiLang==='fr' ? 'Récupération de l’Archive mystique…' : 'Pulling Mystical Archive…');
+      const sosNum = c => { const n = c.collector_number || ''; const m = n.match(/^\d+/); return m ? parseInt(m[0],10) : 0; };
+      const isPlainNum = c => /^\d+$/.test(c.collector_number || '');
+      const soaRaw = await fetchSet('soa', 'prints', 'sos');
+      const soaEnglish = soaRaw.filter(c => sosNum(c) >= 1 && sosNum(c) <= 65);
+      soaEnglish.incomplete = soaRaw.incomplete;
+      const bonus = classifySimpleRaritySet(soaEnglish);
+
+      // SPG Special Guests #149-#158 (the 158a Arena-only reprint is
+      // excluded), ASOS Art Series and TSOS tokens/emblems.
+      setLoadProgress(uiLang==='fr' ? 'Récupération des cartes d’art et jetons…' : 'Pulling art cards & tokens…');
+      const spgRaw = await fetchSet('spg', 'cards', 'sos');
+      const specialGuests = { all: spgRaw.filter(c => sosNum(c) >= 149 && sosNum(c) <= 158 && isPlainNum(c)), incomplete: spgRaw.incomplete };
+      const artCards = { all: await fetchSet('asos', 'cards', 'sos'), incomplete: false };
+      const tokens = { all: await fetchSet('tsos', 'cards', 'sos'), incomplete: false };
+
+      pools.sos = { main, commander, bonus, specialGuests, artCards, tokens };
+
+      // Obtainability audit (generateSosPlayBooster +
+      // generateSosCollectorBooster): every bucket referenced by either
+      // generator is marked here. The promo pack/bundle cards are
+      // intentionally NOT marked — no booster slot pulls them. The Portal
+      // View slow lands (#301-#305) are marked because the Collector's
+      // Booster Fun can pull them as borderless rares.
+      markObtainable(main.common, main.uncommon, main.rare, main.mythic,
+        main.basicLand, main.fullArtLand, main.dualLand,
+        main.borderlessMythic, main.borderlessRare, main.fieldNotesRare, main.fieldNotesMythic,
+        main.extendedRare, main.extendedMythic, main.headliner,
+        commander.rare, commander.mythic,
+        bonus.uncommon, bonus.rare, bonus.mythic,
+        specialGuests.all, artCards.all, tokens.all);
+
+      try{ await sSetCache(cacheKey, packPool(pools.sos)); }
+      catch(ce){ if(!isQuotaError(ce)) console.warn('Pool cache write failed for sos', ce); }
+      console.log('[mtg]', 'sos', 'main', main.all.length, '| cmd', commander.all.length, '| soa', bonus.all.length, '| spg', specialGuests.all.length, '| art', artCards.all.length, '| tokens', tokens.all.length);
     } else if(expCode === 'spm'){
       setLoadProgress(uiLang==='fr' ? 'Récupération des données Marvel\u2019s Spider-Man…' : 'Pulling Marvel\u2019s Spider-Man set data…');
       const spmRaw = await fetchSet('spm', 'prints', 'spm');
@@ -5796,6 +5959,171 @@ function classifyTlaMainSet(cards){
       slots.push({ card: art, rarity:'art', foil:Math.random() < 0.05, source:'aecl' });
     } else {
       slots.push({ card:pick(pools.ecl.tokens.all), rarity:'token', foil:true, source:'tecl' });
+    }
+
+    return orderForReveal(slots.filter(s=>s.card));
+  }
+
+  // ---------------- Secrets of Strixhaven ----------------
+  // WotC's published SOS Play/Collector tables (mtg.wiki's "Boosters packs"
+  // section). English-only: no Japanese Mystical Archive variants, so the
+  // Japanese-only shares in the table are dropped and the foil Booster Fun
+  // weights are renormalized over the remaining 90%.
+  function generateSosPlayBooster(){
+    const sos = pools.sos.main, bonus = pools.sos.bonus;
+    const slots = [];
+
+    // 6 fixed commons, then 1 common/Special Guest slot: 7 commons (98.2%)
+    // or 6 commons + 1 Special Guest (1.8%).
+    const used = new Set();
+    for(let i=0;i<6;i++) slots.push({ card: pickUnique(sos.common, used), rarity:'common', foil:false, source:'sos' });
+    slots.push(Math.random() < 0.0181
+      ? { card: pick(pools.sos.specialGuests.all), rarity:'common', foil:false, source:'sos-special' }
+      : { card: pickUnique(sos.common, used), rarity:'common', foil:false, source:'sos' });
+
+    // 3 uncommons.
+    const usedU = new Set();
+    for(let i=0;i<3;i++) slots.push({ card: pickUnique(sos.uncommon, usedU), rarity:'uncommon', foil:false, source:'sos' });
+
+    // 1 rare/mythic: regular rare 82.5%, mythic 14.1%, borderless mythic
+    // 1.6%, Field Notes rare 1.2% / mythic <1%.
+    slots.push(weightedPick([
+      { w:82.5, get:()=>({ card:pick(sos.rare), rarity:'rare', foil:false, source:'sos' }) },
+      { w:14.1, get:()=>({ card:pick(sos.mythic), rarity:'mythic', foil:false, source:'sos' }) },
+      { w:1.6,  get:()=>({ card:pick(sos.borderlessMythic), rarity:'mythic', foil:false, source:'sos-borderless' }) },
+      { w:1.2,  get:()=>({ card:pick(sos.fieldNotesRare), rarity:'rare', foil:false, source:'sos-fn' }) },
+      { w:0.6,  get:()=>({ card:pick(sos.fieldNotesMythic), rarity:'mythic', foil:false, source:'sos-fn' }) }
+    ]));
+
+    // 1 Mystical Archive card, non-foil: uncommon 87.5%, rare 9.6%, mythic 2.9%.
+    slots.push(weightedPick([
+      { w:87.5, get:()=>({ card:pick(bonus.uncommon), rarity:'uncommon', foil:false, source:'soa' }) },
+      { w:9.6,  get:()=>({ card:pick(bonus.rare), rarity:'rare', foil:false, source:'soa' }) },
+      { w:2.9,  get:()=>({ card:pick(bonus.mythic), rarity:'mythic', foil:false, source:'soa' }) }
+    ]));
+
+    // 1 non-foil wildcard: main-set common/uncommon/rare/mythic plus the
+    // borderless / Field Notes treatments.
+    slots.push(weightedPick([
+      { w:39.1, get:()=>({ card:pick(sos.common), rarity:'common', foil:false, source:'sos' }) },
+      { w:39.1, get:()=>({ card:pick(sos.uncommon), rarity:'uncommon', foil:false, source:'sos' }) },
+      { w:19.5, get:()=>({ card:pick(sos.rare), rarity:'rare', foil:false, source:'sos' }) },
+      { w:1.9,  get:()=>({ card:pick(sos.mythic), rarity:'mythic', foil:false, source:'sos' }) },
+      { w:0.2,  get:()=>({ card:pick(sos.borderlessMythic), rarity:'mythic', foil:false, source:'sos-borderless' }) },
+      { w:0.1,  get:()=>({ card:pick(sos.fieldNotesRare), rarity:'rare', foil:false, source:'sos-fn' }) },
+      { w:0.1,  get:()=>({ card:pick(sos.fieldNotesMythic), rarity:'mythic', foil:false, source:'sos-fn' }) }
+    ]));
+
+    // 1 foil wildcard: the main-set shape plus SOA cards at a sub-1% rate.
+    slots.push(weightedPick([
+      { w:54.4, get:()=>({ card:pick(sos.common), rarity:'common', foil:true, source:'sos' }) },
+      { w:33.4, get:()=>({ card:pick(sos.uncommon), rarity:'uncommon', foil:true, source:'sos' }) },
+      { w:6.6,  get:()=>({ card:pick(sos.rare), rarity:'rare', foil:true, source:'sos' }) },
+      { w:1.0,  get:()=>({ card:pick(sos.mythic), rarity:'mythic', foil:true, source:'sos' }) },
+      { w:0.5,  get:()=>({ card:pick(sos.borderlessMythic), rarity:'mythic', foil:true, source:'sos-borderless' }) },
+      { w:0.3,  get:()=>({ card:pick(sos.fieldNotesRare), rarity:'rare', foil:true, source:'sos-fn' }) },
+      { w:0.2,  get:()=>({ card:pick(sos.fieldNotesMythic), rarity:'mythic', foil:true, source:'sos-fn' }) },
+      { w:2.8,  get:()=>({ card:pick(bonus.uncommon), rarity:'uncommon', foil:true, source:'soa' }) },
+      { w:0.4,  get:()=>({ card:pick(bonus.rare), rarity:'rare', foil:true, source:'soa' }) },
+      { w:0.4,  get:()=>({ card:pick(bonus.mythic), rarity:'mythic', foil:true, source:'soa' }) }
+    ]));
+
+    // 1 land: default basic 26.7 NF / 6.7 F, full-art basic 13.3 NF /
+    // 3.3 F, common dual land 40 NF / 10 F.
+    const landRoll = Math.random();
+    if(landRoll < 0.267) slots.push({ card:pick(sos.basicLand), rarity:'common', foil:false, source:'sos-land' });
+    else if(landRoll < 0.334) slots.push({ card:pick(sos.basicLand), rarity:'common', foil:true, source:'sos-land' });
+    else if(landRoll < 0.467) slots.push({ card:pick(sos.fullArtLand), rarity:'common', foil:false, source:'sos-fullland' });
+    else if(landRoll < 0.50) slots.push({ card:pick(sos.fullArtLand), rarity:'common', foil:true, source:'sos-fullland' });
+    else if(landRoll < 0.90) slots.push({ card:pick(sos.dualLand), rarity:'common', foil:false, source:'sos-dual' });
+    else slots.push({ card:pick(sos.dualLand), rarity:'common', foil:true, source:'sos-dual' });
+
+    // 1 non-foil punch-out card / DFC double-sided token.
+    slots.push({ card:pick(pools.sos.tokens.all), rarity:'token', foil:false, source:'tsos' });
+
+    return orderForReveal(slots.filter(s=>s.card));
+  }
+
+  function generateSosCollectorBooster(){
+    const sos = pools.sos.main, bonus = pools.sos.bonus, cmd = pools.sos.commander;
+    const slots = [];
+
+    // 4 traditional-foil commons, 3 traditional-foil uncommons.
+    const usedC = new Set();
+    for(let i=0;i<4;i++) slots.push({ card: pickUnique(sos.common, usedC), rarity:'common', foil:true, source:'sos' });
+    const usedU = new Set();
+    for(let i=0;i<3;i++) slots.push({ card: pickUnique(sos.uncommon, usedU), rarity:'uncommon', foil:true, source:'sos' });
+
+    // 2 Mystical Archive uncommons; each is 50/50 non-foil / traditional
+    // foil in English (the table's Japanese variants are excluded).
+    for(let i=0;i<2;i++){
+      slots.push(weightedPick([
+        { w:50, get:()=>({ card:pick(bonus.uncommon), rarity:'uncommon', foil:false, source:'soa' }) },
+        { w:50, get:()=>({ card:pick(bonus.uncommon), rarity:'uncommon', foil:true, source:'soa' }) }
+      ]));
+    }
+
+    // 1 traditional foil full-art basic land.
+    slots.push({ card:pick(sos.fullArtLand), rarity:'common', foil:true, source:'sos-fullland' });
+
+    // 1 traditional foil rare or mythic rare: 85.7% / 14.3%.
+    slots.push(weightedPick([
+      { w:85.7, get:()=>({ card:pick(sos.rare), rarity:'rare', foil:true, source:'sos' }) },
+      { w:14.3, get:()=>({ card:pick(sos.mythic), rarity:'mythic', foil:true, source:'sos' }) }
+    ]));
+
+    // 1 non-foil Commander: 91% extended-art rare, 9% borderless mythic.
+    slots.push(weightedPick([
+      { w:91, get:()=>({ card:pick(cmd.rare), rarity:'rare', foil:false, source:'soc' }) },
+      { w:9,  get:()=>({ card:pick(cmd.mythic), rarity:'mythic', foil:false, source:'soc' }) }
+    ]));
+
+    // 1 non-foil Booster Fun: extended rare 70% / mythic 5%, borderless
+    // rare 7.1% / mythic 5%, Field Notes rare 8.6% / mythic 4.3%.
+    slots.push(weightedPick([
+      { w:70,   get:()=>({ card:pick(sos.extendedRare), rarity:'rare', foil:false, source:'sos-extended' }) },
+      { w:5,    get:()=>({ card:pick(sos.extendedMythic), rarity:'mythic', foil:false, source:'sos-extended' }) },
+      { w:7.1,  get:()=>({ card:pick(sos.borderlessRare), rarity:'rare', foil:false, source:'sos-borderless' }) },
+      { w:5,    get:()=>({ card:pick(sos.borderlessMythic), rarity:'mythic', foil:false, source:'sos-borderless' }) },
+      { w:8.6,  get:()=>({ card:pick(sos.fieldNotesRare), rarity:'rare', foil:false, source:'sos-fn' }) },
+      { w:4.3,  get:()=>({ card:pick(sos.fieldNotesMythic), rarity:'mythic', foil:false, source:'sos-fn' }) }
+    ]));
+
+    // 1 Mystical Archive rare/mythic: 50/50 non-foil / foil, and within
+    // each finish rare 76.9% / mythic 23.1% (the table's 25.6/7.7 split).
+    const soaRareMythic = foil => weightedPick([
+      { w:76.9, get:()=>({ card:pick(bonus.rare), rarity:'rare', foil, source:'soa' }) },
+      { w:23.1, get:()=>({ card:pick(bonus.mythic), rarity:'mythic', foil, source:'soa' }) }
+    ]);
+    slots.push(weightedPick([
+      { w:38.45, get:()=>soaRareMythic(false) },
+      { w:11.55, get:()=>soaRareMythic(false) },
+      { w:38.45, get:()=>soaRareMythic(true) },
+      { w:11.55, get:()=>soaRareMythic(true) }
+    ]));
+
+    // 1 foil Booster Fun. The table's Japanese SOA share (10%) is excluded
+    // for English, so the remaining weights are renormalized to 100%.
+    slots.push(weightedPick([
+      { w:66.56, get:()=>({ card:pick(sos.extendedRare), rarity:'rare', foil:true, source:'sos-extended' }) },
+      { w:4.78,  get:()=>({ card:pick(sos.extendedMythic), rarity:'mythic', foil:true, source:'sos-extended' }) },
+      { w:6.78,  get:()=>({ card:pick(sos.borderlessRare), rarity:'rare', foil:true, source:'sos-borderless' }) },
+      { w:4.78,  get:()=>({ card:pick(sos.borderlessMythic), rarity:'mythic', foil:true, source:'sos-borderless' }) },
+      { w:8.11,  get:()=>({ card:pick(sos.fieldNotesRare), rarity:'rare', foil:true, source:'sos-fn' }) },
+      { w:4.11,  get:()=>({ card:pick(sos.fieldNotesMythic), rarity:'mythic', foil:true, source:'sos-fn' }) },
+      { w:5.00,  get:()=>({ card:pick(pools.sos.specialGuests.all), rarity:'uncommon', foil:true, source:'sos-special' }) },
+      { w:0.22,  get:()=>({ card:pick(sos.headliner), rarity:'mythic', foil:true, source:'sos-headliner' }) }
+    ]));
+
+    // 1 traditional foil token (65%) or art card: 33.25% non-stamped,
+    // 1.75% gold-stamped (foil). One roll so the three shares add to 100%.
+    const tokenOrArt = Math.random();
+    if(tokenOrArt < 0.65){
+      slots.push({ card:pick(pools.sos.tokens.all), rarity:'token', foil:true, source:'tsos' });
+    } else if(tokenOrArt < 0.9825){
+      slots.push({ card:pick(pools.sos.artCards.all), rarity:'art', foil:false, source:'asos' });
+    } else {
+      slots.push({ card:pick(pools.sos.artCards.all), rarity:'art', foil:true, source:'asos' });
     }
 
     return orderForReveal(slots.filter(s=>s.card));
@@ -6757,7 +7085,7 @@ function classifyTlaMainSet(cards){
   // letting it mint tradeable cards.
   // Which expansions the server can draw for. Seeded from the sets we know, then replaced by the
   // server's own list (pack_plans) at sign-in, so shipping a set stops needing a client redeploy.
-  let SERVER_PULL_EXPANSIONS = { cel: true, pop1: true, pop2: true, pop3: true, pop4: true, pop5: true, pop6: true, mep: true, cri: true, pbl: true, ah: true, pfl: true, meg: true, blk: true, wht: true, dlr: true, ecl: true, ff: true, eoe: true, spm: true, tla: true, tmt: true };
+  let SERVER_PULL_EXPANSIONS = { cel: true, pop1: true, pop2: true, pop3: true, pop4: true, pop5: true, pop6: true, mep: true, cri: true, pbl: true, ah: true, pfl: true, meg: true, blk: true, wht: true, dlr: true, ecl: true, sos: true, ff: true, eoe: true, spm: true, tla: true, tmt: true };
   async function refreshOpenSets(){
     if(!sb) return;
     try{
@@ -6774,7 +7102,21 @@ function classifyTlaMainSet(cards){
     specialIllustrationRare:'specialIllustrationRare', classicCollection:'classicCollection',
     pikachuRare:'pikachuRare', futuristicRare:'futuristicRare', rgbRare:'rgbRare',
     uncommon:'uncommon', ultraRare:'ultraRare', hyperRare:'hyperRare', megaAttackRare:'megaAttackRare',
-    blackWhiteRare:'blackWhiteRare'
+    blackWhiteRare:'blackWhiteRare',
+    // SOS server-plan buckets. The app's local generators already carry the
+    // explicit rarity on every slot; these map the server's bucket names so a
+    // claimed pack reveals the same treatment (Special Guests are a common
+    // slot in Play but a foil Booster Fun slot in Collector; art/token cards
+    // aren't normal rares at all).
+    basicLand:'common', fullArtLand:'common', dualLand:'common',
+    borderlessRare:'rare', borderlessMythic:'mythic',
+    fieldNotesRare:'rare', fieldNotesMythic:'mythic',
+    extendedRare:'rare', extendedMythic:'mythic',
+    cmdRare:'rare', cmdMythic:'mythic',
+    soaUncommon:'uncommon', soaRare:'rare', soaMythic:'mythic',
+    specialGuestPlay:'common', specialGuestFoil:'uncommon',
+    artCard:'art', token:'token',
+    headliner:'mythic'
   };
   function markPullSource(pull, src){
     (pull||[]).forEach(function(s){ try{ s.pullSource = src; }catch(e){} });
@@ -6910,6 +7252,9 @@ function classifyTlaMainSet(cards){
     }
     if(currentExpansion === 'ecl'){
       return boosterType === 'collector' ? generateEclCollectorBooster() : generateEclPlayBooster();
+    }
+    if(currentExpansion === 'sos'){
+      return boosterType === 'collector' ? generateSosCollectorBooster() : generateSosPlayBooster();
     }
     if(currentExpansion === 'tla'){
       return boosterType === 'collector' ? generateTlaCollectorBooster() : generateTlaPlayBooster();
@@ -10799,6 +11144,7 @@ function classifyTlaMainSet(cards){
     eoe: { top:'EDGE OF', bottom:'ETERNITIES' },
     spm: { top:'SPIDER-', bottom:'MAN' },
     ecl: { top:'LORWYN', bottom:'ECLIPSED' },
+    sos: { top:'SECRETS', bottom:'STRIXHAVEN' },
     tla: { top:'AVATAR', bottom:'AIRBENDER' },
     tmt: { top:'TEENAGE MUTANT', bottom:'NINJA TURTLES' },
     mep: { top:'PERFECT', bottom:'ORDER' },
@@ -10828,6 +11174,7 @@ function classifyTlaMainSet(cards){
     // generated packs: play yields 14-15 slots, collector exactly 16
     // (15 cards + the art/token slot).
     ecl: { play:15, collector:16 },
+    sos: { play:16, collector:16 },
     tla: { play:15, collector:16 },
     mep: { play:11, collector:11 },
     cri: { play:11, collector:11 },
@@ -12331,6 +12678,8 @@ function classifyTlaMainSet(cards){
       'wht:play': generateWhtPlayBooster,
     'ecl:play': generateEclPlayBooster,
     'ecl:collector': generateEclCollectorBooster,
+      'sos:play': generateSosPlayBooster,
+      'sos:collector': generateSosCollectorBooster,
       'tla:play': generateTlaPlayBooster, 'tla:collector': generateTlaCollectorBooster,
       'tmt:play': generateTmtPlayBooster, 'tmt:collector': generateTmtCollectorBooster
     };
@@ -12537,6 +12886,7 @@ function classifyTlaMainSet(cards){
               : code === 'pfl' ? generatePflPlayBooster
               : code === 'blk' ? generateBlkPlayBooster
               : code === 'wht' ? generateWhtPlayBooster
+              : code === 'sos' ? (type === 'collector' ? generateSosCollectorBooster : generateSosPlayBooster)
               : code === 'tmt' ? (type === 'collector' ? generateTmtCollectorBooster : generateTmtPlayBooster)
               : generateMepPlayBooster;
       return g();
@@ -16731,6 +17081,24 @@ function classifyTlaMainSet(cards){
       // so this creates the new "2026" Magic menu section on its own.
       releaseDate: '2026-01-23', series: null
     },
+    // Secrets of Strixhaven (SOS) — the Strixhaven "secret" school set,
+      // with the Mystical Archive (SOA) bonus sheet, Special Guests (SPG),
+      // Commander (SOC), Art Series (ASOS) and tokens/emblems (TSOS).
+      // Scryfall codes: sos main, soc commander, soa bonus, spg special,
+      // asos art, tsos tokens.
+      sos: {
+        game: 'mtg', label: 'Secrets of Strixhaven',
+        // Violet, echoing the set's Prismari/Silverquill palette.
+        accent: '#8b5cf6', accentDim: '#3b2a63',
+        bonusLabel: 'Mystical Archive',
+        setRoles: { main:'sos', bonus:'soa', commander:'soc', extras:['spg','asos','tsos'] },
+        // Gated by default, same pattern as EOE/AH/TMT when first added —
+        // 150 shards until the set has been tested; free it later. No SOS
+        // price feed exists yet, so SET_VALUE_USD uses the capped Scryfall
+        // value (see the ledger table) rather than a TCGPlayer feed.
+        unlockCost: 150,
+        releaseDate: '2026-04-24', series: null
+      },
     spm: {
       game: 'mtg', label: 'Marvel\u2019s Spider-Man',
       accent: '#e0333f', accentDim: '#6e1319',
@@ -16949,10 +17317,11 @@ function classifyTlaMainSet(cards){
   //   spm   27,004        973       975
   //   tla   11,470        963       965
   //   ecl    2,033        615       615
+  //   sos      382        310       150    Scryfall capped, no feed yet
   const SET_VALUE_USD = {
     cel: 1723, ah: 2206, blk: 2846, wht: 2610, meg: 1198, pfl: 480, pbl: 534, mep: 451, cri: 425,
     dlr: 739,
-    ff: 2955, eoe: 1666, spm: 973, tla: 963, ecl: 615,
+    ff: 2955, eoe: 1666, spm: 973, tla: 963, ecl: 615, sos: 310,
     // TMNT: no price feed yet (the user is adding it), so the ledger shows
     // the derived value from the same $/card ladder as the other Magic sets.
     tmt: 900
@@ -16960,12 +17329,13 @@ function classifyTlaMainSet(cards){
   const UNLOCK_COST = {
     cel: 1725, ah: 2205, blk: 2400, wht: 2400, meg: 1200, pfl: 480, pbl: 535, mep: 450, cri: 425,
     dlr: 740,
-    ff: 2400, eoe: 1665, spm: 975, tla: 965, ecl: 615,
+    ff: 2400, eoe: 1665, spm: 975, tla: 965, ecl: 615, sos: 150,
     tmt: 150
   };
   // A new player starts with one set per game already open: the newest of each TCG that
   // has a shipped pool. Those two are free by design — their market value still shows on
   // the unlock screen's ledger for anyone reading the table, but they never gate play.
+  // SOS is gated at 150 for now; Lorwyn Eclipsed remains the free Magic starter.
   const FREE_SET_CODES = ['cel', 'ecl'];
   Object.keys(UNLOCK_COST).forEach(k=>{
     if(!EXPANSIONS[k]) return;

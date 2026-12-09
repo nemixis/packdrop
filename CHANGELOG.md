@@ -5,6 +5,17 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
 ## Unreleased — playtest build
 
 ### Added
+- **Secrets of Strixhaven (SOS).** The 2026-04-24 Magic set is ported end to end:
+  Scryfall main set (368 cards) with Play and Collector booster generators, the
+  Mystical Archive (SOA) bonus sheet, Special Guests (SPG), Commander (SOC),
+  art series (ASOS) and tokens (TSOS). Play Boosters are 16 cards (6–7 commons,
+  3 uncommons, the rare/mythic, Mystical Archive, non-foil and foil wildcards,
+  land and token); Collector Boosters are 16 cards with the Commander,
+  Booster Fun, SOA rare/mythic and art/token slots. Server-side `pool_buckets`
+  (24 buckets) and `pack_plans` (play + collector) are seeded, so `claim_pack`
+  opens SOS instead of rejecting it. Gated at 150 shards like other new sets;
+  the ledger value is Scryfall-derived because no TCGPlayer feed exists yet.
+
 - **Packs opened, per set.** Every pull is a `pack_claims` row with its expansion,
   so the counts are read back from the server (one paged scan per session, cached)
   instead of a local tally a second device would never see. The collection ledger's
