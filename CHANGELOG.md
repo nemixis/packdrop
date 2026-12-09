@@ -5,6 +5,25 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
 ## Unreleased — playtest build
 
 ### Added
+- **Packs opened, per set.** Every pull is a `pack_claims` row with its expansion,
+  so the counts are read back from the server (one paged scan per session, cached)
+  instead of a local tally a second device would never see. The collection ledger's
+  **Packs** figure now follows the scope — pick a set and it answers "how many
+  boosters did I open of this one" — and it stays on phones (four cells at ≤519px).
+  The packs screen prints the count for the selected set in the product panel
+  (`PD · CEL · 4 OPENED`) and in each set row of the phone set list. `PACK_COUNTS`
+  / `loadPackCounts()`; dev hook `__pdPackCounts`.
+
+- **A seller can see what a sale pays.** Listing mode now says the payout, not
+  just the fee: the sheet shows `+114 ◆ to your wallet when it sells` and the 5%
+  fee for the price typed (the fee clause is omitted when it floors to 0), the
+  listing toast quotes the same figure, **Your listings** shows `120 ◆ → +114 ◆`,
+  the receipts header totals **Earned from your sales** with the fees taken, and a
+  sale detected by `trade_ping` raises a toast (`Sold: Mew · +190 ◆ in your wallet`)
+  instead of only moving the wallet. The sheet's price field is labelled **Price for
+  the listing** because a listing is a lot: the server charges the price once and
+  hands over all `qty` copies.
+
 - **Binders.** A binder is a list of the cards you own, shown nine to a page, with one
   **Add cards** button that opens the collection to tick cards on and off (search, filter by
   set or rarity, Done). The figures strip counts cards, value and the rarest card held; `⋯`

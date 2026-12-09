@@ -980,8 +980,14 @@ body.album-inspect #detail-sheet .jp{
   #app #collection-screen .cs-progress{ display:none; }
   #app #collection-screen .cs-mascot{ display:none; }
   #app #collection-screen .cs-hero{ gap:8px; justify-content:space-between; }
-  #app #collection-screen .cs-ledger{ grid-template-columns:repeat(3,minmax(0,1fr)); }
-  #app #collection-screen .cs-l-packs{ display:none; }
+  /* Phones: the packs figure stays. "How many boosters did I open of this
+     set?" is the question the ledger answers, and dropping the cell below
+     520px left phone players with no per-set figure anywhere — the packs
+     screen's product panel is hidden at this width too. Four cells fit at
+     390px because every value is short, so the padding tightens instead. */
+  #app #collection-screen .cs-ledger{ grid-template-columns:repeat(4,minmax(0,1fr)); }
+  #app #collection-screen .cs-l{ padding:0 6px; }
+  #app #collection-screen .cs-l-packs{ display:flex; }
   #app #collection-screen .col-stats{ padding:10px 13px 9px; }
   #app #collection-screen .cs-recycle-row{ margin:2px -13px -9px; padding:7px 13px; }
   #app #collection-screen .cs-count b{ font-size:34px; }

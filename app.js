@@ -1312,6 +1312,9 @@
     // right after it had been filled, leaving every card unowned until the next re-render.
     const hadRemoteProfile = await loadProfile();
     hydrateClaims().catch(()=>{});
+    // Per-set booster counts are server rows, so they only exist once there is
+    // a session — fetch them with the rest of the account state.
+    loadPackCounts().catch(()=>{});
     // Reconcile the free-pack bank with the server before anything can spend it.
     syncPackBank().catch(()=>{});
     // An explicit sign-in does not run the boot block, so without this the collection only fills
@@ -1586,7 +1589,7 @@
     const hadSave = await loadProfile(); // cloud if signed in, local guest save otherwise
     // A returning session has no sign-in event to hang the wallet sync off, so the mirror was only
     // refreshed after an explicit login — a reload showed 0 ◆ while the server held the balance.
-    if(currentUserId){ walletSync().catch(()=>{}); syncPackBank().catch(()=>{}); if(normalizeCollectionFinishes()) saveProfile().catch(()=>{}); hydrateClaims().catch(()=>{}); loadWishlist().catch(()=>{}); loadNotifications().catch(()=>{}); loadShowcase().catch(()=>{}); preloadOwnedPools().catch(()=>{}); refreshGate(); refreshOpenSets(); syncUnlocks().catch(()=>{}); }
+    if(currentUserId){ walletSync().catch(()=>{}); syncPackBank().catch(()=>{}); if(normalizeCollectionFinishes()) saveProfile().catch(()=>{}); hydrateClaims().catch(()=>{}); loadWishlist().catch(()=>{}); loadNotifications().catch(()=>{}); loadPackCounts().catch(()=>{}); loadShowcase().catch(()=>{}); preloadOwnedPools().catch(()=>{}); refreshGate(); refreshOpenSets(); syncUnlocks().catch(()=>{}); }
     if(!hadSave){
       // Brand-new player: follow the browser instead of asking. A language
       // screen before the game is the wrong first impression — the topbar
@@ -7018,6 +7021,12 @@ function classifyTlaMainSet(cards){
     }
     pullLog.length = Math.min(pullLog.length, PULL_LOG_MAX);
     packsOpenedTotal++;
+    // Keep the per-set table honest between fetch and fetch: the ledger and the
+    // set rail read PACK_COUNTS, and the row the server just wrote is this one.
+    if(PACK_COUNTS.loaded){
+      const packExp = (slots[0] && slots[0].card && slots[0].card.expansion) || currentExpansion;
+      if(packExp) PACK_COUNTS.byExp[packExp] = (PACK_COUNTS.byExp[packExp] || 0) + 1;
+    }
     const levelBefore = levelForXp(collectorXp);
     collectorXp += xpEarned;
     const levelAfter = levelForXp(collectorXp);
@@ -10919,6 +10928,52 @@ function classifyTlaMainSet(cards){
     const c = expansionCompletion(code);
     return c ? c.pct : null;
   }
+  // ---------------- packs opened, per set ----------------
+  // "How many boosters have I opened of this series?" had no answer anywhere in
+  // the app: the ledger showed one account-wide total, so a player with 200
+  // packs spread over four sets could not say where they went. The server owns
+  // the record — every pull writes one `pack_claims` row with its expansion —
+  // so this counts those rows instead of inventing a local tally that a second
+  // device would never see. One paged scan per session, cached in PACK_COUNTS.
+  const PACK_COUNTS = { byExp: {}, loaded: false, loading: null };
+  async function loadPackCounts(force){
+    if(!sb || !currentUserId) return PACK_COUNTS;
+    if(PACK_COUNTS.loaded && !force) return PACK_COUNTS;
+    if(PACK_COUNTS.loading) return PACK_COUNTS.loading;
+    const job = (async function(){
+      const counts = {};
+      const PAGE = 1000;
+      // Aggregates are disabled on this project (PGRST123), so the count is a
+      // paged scan of the player's own rows: 5,000 packs = five requests.
+      for(let from = 0; from < 50000; from += PAGE){
+        const { data, error } = await sb.from('pack_claims')
+          .select('expansion').range(from, from + PAGE - 1);
+        if(error) throw error;
+        const rows = data || [];
+        rows.forEach(function(r){ if(r && r.expansion) counts[r.expansion] = (counts[r.expansion] || 0) + 1; });
+        if(rows.length < PAGE) break;
+      }
+      PACK_COUNTS.byExp = counts;
+      PACK_COUNTS.loaded = true;
+      try{ if($('#packs-screen') && $('#packs-screen').classList.contains('active')){ renderExpansionSwitcher(); renderPackDetail(); } }catch(_){}
+      try{ if($('#collection-screen') && $('#collection-screen').classList.contains('active')) renderCollectionStats(); }catch(_){}
+    })();
+    PACK_COUNTS.loading = job.catch(function(e){ console.warn('[packs] per-set counts failed', e); })
+      .then(function(){ PACK_COUNTS.loading = null; });
+    return PACK_COUNTS.loading;
+  }
+  function packsOpenedFor(code){ return PACK_COUNTS.byExp[code] || 0; }
+  // Scope figure for the collection ledger. null = "use the account total"
+  // (no scope chosen, or the per-set table has not arrived), because a partial
+  // sum would read as packs the player never opened.
+  function packsOpenedInScope(){
+    if(!PACK_COUNTS.loaded) return null;
+    let codes;
+    if(expansionFilter !== 'all') codes = [expansionFilter];
+    else if(binderGameFilter !== 'all') codes = Object.keys(EXPANSIONS).filter(function(c){ return EXPANSIONS[c].game === binderGameFilter; });
+    else return null;
+    return codes.reduce(function(n,c){ return n + packsOpenedFor(c); }, 0);
+  }
 
   function groupKeyOf(code){
     const exp = EXPANSIONS[code];
@@ -11102,11 +11157,19 @@ function classifyTlaMainSet(cards){
     const cls = 'exp-row' + (code===currentExpansion? ' active':'')
       + (weeklyLocked ? ' weekly-locked' : (gated? ' shard-locked' : (!loaded? ' locked':'')));
     const dateLabel = new Date(exp.releaseDate).toLocaleDateString(uiLang==='fr'?'fr-FR':'en-US', { month:'short', year:'numeric' });
+    // How many boosters this set has taken from the player, next to its date.
+    // The count comes from the server's own claim log, so it survives a new
+    // device; until it arrives the row simply shows the date, never a zero
+    // that would read as "you never opened this".
+    const opened = PACK_COUNTS.loaded ? packsOpenedFor(code) : 0;
+    const openedLbl = opened > 0
+      ? ` · ${opened} ${uiLang==='fr' ? 'booster' + (opened>1?'s':'') : 'pack' + (opened>1?'s':'')}`
+      : '';
     return `<button class="${cls}" data-exp="${code}" style="--exp-c:${exp.accent}">
       <span class="er-rail"><span class="er-node"></span></span>
       <span class="er-body">
         <span class="er-name">${expLabel(code)}</span>
-        <span class="er-date">${dateLabel}</span>
+        <span class="er-date">${dateLabel}${openedLbl}</span>
         ${expProgressHtml(code)}
       </span>
       <span class="er-status">${expRowStatusHtml(code)}</span>
@@ -11646,9 +11709,16 @@ function classifyTlaMainSet(cards){
 
     // Facts + odds are ONE printed product card (a pack back), not four tiles
     // and a bar chart: a printed head, a spec ledger, then the odds as a table.
+    // The packs-opened count lives in the printed reference line rather than as
+    // a fifth fact: a fifth cell would sit alone on a new grid row at desktop,
+    // and a note under the ledger costs the vertical space that pushes the CTA
+    // under the fold on a 900px screen.
+    const openedCount = PACK_COUNTS.loaded ? packsOpenedFor(code) : 0;
+    const specRef = 'PD · ' + String(code).toUpperCase()
+      + (openedCount > 0 ? ' · ' + openedCount + ' ' + (uiLang==='fr' ? 'OUVERT' + (openedCount>1?'S':'') : 'OPENED') : '');
     const specHead = `<div class="pd-spec-head">
         <span class="pd-spec-kicker">${uiLang==='fr'?'FICHE PRODUIT':'PRODUCT DATA'}</span>
-        <span class="pd-spec-ref">PD · ${String(code).toUpperCase()}</span>
+        <span class="pd-spec-ref">${specRef}</span>
       </div>`;
     host.innerHTML = head
       + `<section class="pd-spec">${specHead}`
@@ -12363,6 +12433,22 @@ function classifyTlaMainSet(cards){
   // the same ?dev=1 flag as the rarity override, and it is a copy of ids only.
   if(document.body.classList.contains('dev-mode')){
     window.__pdPoolIds = () => allCardsFlat.map(c => c.id).filter(Boolean);
+    // Dev hook: the per-set booster table is server-fed (one pack_claims row per
+    // pack), so a local probe has nothing to render and every screenshot of the
+    // ledger would read "0 packs". Seed it, re-render, read it back.
+    window.__pdPackCounts = {
+      seed(map){
+        PACK_COUNTS.byExp = Object.assign({}, map || {});
+        PACK_COUNTS.loaded = true;
+        PACK_COUNTS.loading = null;
+        try{ renderExpansionSwitcher(); }catch(_){}
+        try{ renderPackDetail(); }catch(_){}
+        try{ renderCollectionStats(); }catch(_){}
+        return Object.assign({}, PACK_COUNTS.byExp);
+      },
+      read(){ return { loaded: PACK_COUNTS.loaded, byExp: Object.assign({}, PACK_COUNTS.byExp) }; },
+      load(){ return loadPackCounts(true).then(() => Object.assign({}, PACK_COUNTS.byExp)); }
+    };
     window.__pdPullableFinishes = (code) => {
       const m = PULLABLE_CARD_FINISHES[code] || {};
       const out = {};
@@ -17255,6 +17341,7 @@ function classifyTlaMainSet(cards){
     // number rounded to thousands, never a different value.
     const worthFull = savedCollectionValue > 0 ? '$' + Math.round(savedCollectionValue).toLocaleString('en-US') : '—';
     const worthShort = savedCollectionValue >= 1000 ? '$' + (savedCollectionValue / 1000).toFixed(1) + 'k' : worthFull;
+    const scopePacks = packsOpenedInScope();
     host.hidden = false;
     host.innerHTML =
       `<div class="cs-hero">
@@ -17278,7 +17365,7 @@ function classifyTlaMainSet(cards){
         <div class="cs-l"><b>${copies}</b><span>${fr ? 'Exemplaires' : 'Copies'}</span></div>
         <div class="cs-l"><b>${dupes}</b><span>${fr ? 'Doublons' : 'Duplicates'}</span></div>
         <div class="cs-l"><b><span class="w-full">${worthFull}</span><span class="w-short">${worthShort}</span></b><span>${fr ? 'Valeur' : 'Worth'}</span></div>
-        <div class="cs-l cs-l-packs"><b>${packsOpenedTotal}</b><span>${fr ? 'Boosters' : 'Packs'}</span></div>
+        <div class="cs-l cs-l-packs"><b id="cs-packs">${scopePacks == null ? packsOpenedTotal : scopePacks}</b><span>${fr ? 'Boosters' : 'Packs'}</span></div>
       </div>`
     + (dupes > 0
         ? `<button class="cs-recycle-row" id="cs-recycle" type="button">
@@ -18507,10 +18594,11 @@ function classifyTlaMainSet(cards){
     if(EX.mine.length){
       mineHost.innerHTML = `<h3>${fr?'Vos annonces':'Your listings'}</h3>` + EX.mine.map(function(r){
         const c = exCardFor(r);
+        const pay = listPayoutOf(r.price);
         return `<div class="ex-row">
           ${c?`<img src="${exCardArt(c, r.lang)}" alt="">`:''}
           <span class="ex-row-name">${c?exCardName(c, r.lang):r.card_key}</span>
-          <span class="ex-row-meta">${String(r.lang||'en').toUpperCase()} · ${r.finish||'normal'} · ${r.qty}× · ${r.price} ◆${exDaysLeft(r)}</span>
+          <span class="ex-row-meta">${String(r.lang||'en').toUpperCase()} · ${r.finish||'normal'} · ${r.qty}× · ${r.price} ◆ → <b>+${pay.net} ◆</b>${exDaysLeft(r)}</span>
           <button class="ex-cancel" data-excancel="${r.id}" type="button">${fr?'Retirer':'Cancel'}</button>
         </div>`;
       }).join('');
@@ -18524,19 +18612,33 @@ function classifyTlaMainSet(cards){
 
     // A sale moves shards silently otherwise — the activity row is where a
     // player learns what happened, at what price, and what the 5% fee took.
+    // The header adds up every sale so far, because "am I actually earning
+    // from this?" is a question about the total, not about one receipt.
     const actHost = $('#ex-activity');
     if(actHost){
       if(EX.activity.length){
-        actHost.innerHTML = `<h3>${fr?'Votre activité':'Your activity'}</h3>` + EX.activity.map(function(a){
+        const sales = EX.activity.filter(function(a){ return a.side === 'sold'; });
+        let earned = 0, fees = 0;
+        sales.forEach(function(a){ const p = listPayoutOf(a.price || 0); earned += p.net; fees += p.fee; });
+        const summary = sales.length
+          ? `<div class="ex-earn">
+              <span class="ex-earn-k">${fr ? 'Encaissé sur vos ventes' : 'Earned from your sales'}</span>
+              <b class="ex-earn-v">+${earned} ◆</b>
+              <span class="ex-earn-f">${fr ? `après ${fees} ◆ de frais` : `after ${fees} ◆ in fees`}</span>
+            </div>`
+          : '';
+        actHost.innerHTML = `<h3>${fr?'Votre activité':'Your activity'}</h3>` + summary + EX.activity.map(function(a){
           const c = a.card_key ? (allCardsFlat.find(function(x){ return x.id === a.card_key; }) || null) : null;
           const sold = a.side === 'sold';
+          const pay = listPayoutOf(a.price || 0);
           const fee = (typeof a.fee === 'number' && a.fee > 0) ? ` − ${a.fee} ◆` : '';
+          const net = sold ? ` → <b>+${pay.net} ◆</b>` : '';
           const when = exWhen(a.at);
           return `<div class="ex-act ex-act-${sold?'sold':'bought'}">
             <span class="ex-act-kind">${sold?(fr?'Vendue':'Sold'):(fr?'Achetée':'Bought')}</span>
             ${c?`<img src="${cardArt(c)}" alt="">`:''}
             <span class="ex-act-name">${c?exCardName(c, a.lang):a.card_key}</span>
-            <span class="ex-act-meta">${a.qty}× · ${a.price} ◆${fee} · ${String(a.lang||'en').toUpperCase()} · ${a.finish||'normal'}</span>
+            <span class="ex-act-meta">${a.qty}× · ${a.price} ◆${fee}${net} · ${String(a.lang||'en').toUpperCase()} · ${a.finish||'normal'}</span>
             <span class="ex-act-when">${when}</span>
           </div>`;
         }).join('');
@@ -18583,6 +18685,12 @@ function classifyTlaMainSet(cards){
       EX.rows = rows || [];
       EX.sellers = sellers || {};
       EX.mine = EX.rows.filter(function(r){ return r.seller_id === currentUserId; });
+      try{ renderExchange(); }catch(e){ console.warn(e); }
+    },
+    // The receipts column is server-fed too (my_activity), so the earnings
+    // header had no way to be seen on a seedless board.
+    activity: function(rows){
+      EX.activity = rows || [];
       try{ renderExchange(); }catch(e){ console.warn(e); }
     }
   };
@@ -18751,11 +18859,45 @@ function classifyTlaMainSet(cards){
 
 
   // ---- list a card for sale (from the detail sheet) ------------------------
+  // A listing is a LOT: one price, N copies, and the market keeps 5% of that
+  // price when it sells. The sheet used to say only "a 5% fee is taken", which
+  // never answered the seller's real question — what lands in my wallet — and
+  // labelled the field "price per card" while the server charges the lot once.
+  function listPayoutOf(price){
+    const p = Math.max(0, Math.floor(Number(price) || 0));
+    const fee = Math.floor(p * 0.05);
+    return { price: p, fee: fee, net: Math.max(0, p - fee) };
+  }
+  function updateListPayout(){
+    const el = $('#list-payout');
+    if(!el) return;
+    const priceEl = $('#list-price'), qtyEl = $('#list-qty');
+    if(!priceEl) return;
+    const { fee, net } = listPayoutOf(priceEl.value);
+    const qty = Math.max(1, parseInt((qtyEl && qtyEl.value) || '1', 10) || 1);
+    const fr = uiLang === 'fr';
+    // The fee is floored server-side, so a cheap card legitimately pays no fee:
+    // saying "5% fee: 0" reads as a broken rule, so the clause only appears when
+    // the market actually takes something. It goes on its own line — inline it
+    // wrapped mid-phrase ("5% fee:" / "6 ◆") in the 318px sheet.
+    const parts = [];
+    if(fee > 0) parts.push(fr ? `frais 5 %&nbsp;: ${fee}&nbsp;◆` : `5% fee: ${fee}&nbsp;◆`);
+    if(qty > 1) parts.push(fr ? `lot de ${qty}` : `lot of ${qty}`);
+    el.innerHTML = net > 0
+      ? (fr ? `<b>+${net}&nbsp;◆</b> pour vous à la vente` : `<b>+${net}&nbsp;◆</b> to your wallet when it sells`)
+        + (parts.length ? `<br>${parts.join(' · ')}` : '')
+      : (fr ? 'Fixez un prix pour voir ce que vous encaissez.'
+            : 'Set a price to see what you would earn.');
+  }
   (function wireListSheet(){
     const overlay = $('#list-overlay');
     if(!overlay) return;
     let pending = null;
     const close = ()=>{ overlay.classList.remove('open'); pending = null; };
+    ['#list-price', '#list-qty'].forEach(function(sel){
+      const el = $(sel);
+      if(el) el.addEventListener('input', updateListPayout);
+    });
     document.addEventListener('click', function(e){
       const btn = e.target.closest('.d-list-btn');
       if(!btn) return;
@@ -18768,12 +18910,13 @@ function classifyTlaMainSet(cards){
       pending = { cardId, lang, finish, max };
       $('#list-title').textContent = card ? card.name : cardId;
       $('#list-sub').textContent = uiLang==='fr'
-        ? `Vous avez ${max} copie(s) échangeable(s). 5 % de frais à la vente.`
-        : `You hold ${max} tradeable cop${max===1?'y':'ies'}. A 5% fee is taken when it sells.`;
+        ? `Vous avez ${max} copie(s) échangeable(s). Un acheteur paie en shards, qui arrivent dans votre portefeuille à la vente.`
+        : `You hold ${max} tradeable cop${max===1?'y':'ies'}. A buyer pays shards straight into your wallet when it sells.`;
       $('#list-price').value = String((card && card.price && Math.round(card.price)) || 10);
       const qtyEl = $('#list-qty');
       qtyEl.max = String(Math.min(3, max));
       qtyEl.value = '1';
+      updateListPayout();
       overlay.classList.add('open');
     });
     $('#list-cancel').addEventListener('click', close);
@@ -18794,7 +18937,10 @@ function classifyTlaMainSet(cards){
         hydrateClaims().catch(function(){});
         refreshOpenDetail();
         await persistProgress();
-        toast(uiLang==='fr' ? 'Annonce publiée' : 'Listed on the Exchange');
+        const pay = listPayoutOf(price);
+        toast(uiLang==='fr'
+          ? `Annonce publiée — +${pay.net} ◆ quand ça se vend`
+          : `Listed — +${pay.net} ◆ when it sells`);
         close();
         loadExchange().catch(()=>{});
       }catch(err){
@@ -19116,7 +19262,7 @@ function classifyTlaMainSet(cards){
   // ---------------- notifications ----------------
   // The server writes structured rows; the client renders them in the player's
   // own language, so the same event reads correctly in EN and FR.
-  const NOTIF = { items: [], unread: 0, open: false, loaded: false };
+  const NOTIF = { items: [], unread: 0, open: false, loaded: false, seen: new Set() };
 
   function notifCard(n){
     return n && n.card_key ? (allCardsFlat.find(function(x){ return x.id === n.card_key; }) || null) : null;
@@ -19149,7 +19295,23 @@ function classifyTlaMainSet(cards){
         .select('id,kind,card_key,lang,finish,listing_id,price,fee,is_read,created_at')
         .order('created_at', { ascending:false }).limit(50);
       if(error) throw error;
-      NOTIF.items = data || [];
+      const items = data || [];
+      // A sale used to land in silence: the wallet ticked up on the next ping
+      // and nothing said why. The first time this session sees a 'sold' row,
+      // say what it paid — net of the fee, which is the number that matters.
+      if(NOTIF.loaded && !NOTIF.open){
+        const fresh = items.find(function(n){ return n.kind === 'sold' && !NOTIF.seen.has(n.id); });
+        if(fresh){
+          const pay = listPayoutOf(fresh.price || 0);
+          const c = notifCard(fresh);
+          const name = c ? exCardName(c, fresh.lang) : (fresh.card_key || '');
+          toast(uiLang === 'fr'
+            ? `Vendu : ${name} · +${pay.net} ◆ dans votre portefeuille`
+            : `Sold: ${name} · +${pay.net} ◆ in your wallet`);
+        }
+      }
+      items.forEach(function(n){ NOTIF.seen.add(n.id); });
+      NOTIF.items = items;
       NOTIF.unread = NOTIF.items.filter(function(n){ return !n.is_read; }).length;
     }catch(e){ console.warn('[notif] load failed', e); }
     NOTIF.loaded = true;

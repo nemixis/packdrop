@@ -576,6 +576,26 @@
 }
 #app #exchange-screen .ex-act-sold .ex-act-kind{ background:rgba(30,127,118,.2); color:#7ED6C9; }
 #app #exchange-screen .ex-act-bought .ex-act-kind{ background:rgba(240,69,47,.2); color:#FF9C8C; }
+/* The seller's payout, stated wherever a price is: "50 ◆ → +47 ◆" is the one
+   piece of arithmetic a listing never showed, and it is the whole question a
+   tester asked ("am I actually earning from this?"). */
+#app #exchange-screen .ex-row-meta b{ color:#1E7F76; font-weight:800; }
+#app #exchange-screen .ex-act-meta b{ color:#7ED6C9; font-weight:800; }
+#app #exchange-screen .ex-earn{
+  display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;
+  padding:10px 12px; border-radius:8px;
+  border:1.5px solid rgba(126,214,201,.4);
+  background:linear-gradient(90deg, rgba(30,127,118,.22), rgba(30,127,118,.06));
+}
+#app #exchange-screen .ex-earn-k{
+  font-family:var(--exk-mono); font-size:8px; letter-spacing:.16em;
+  text-transform:uppercase; color:rgba(246,238,220,.62);
+}
+#app #exchange-screen .ex-earn-v{ font-family:var(--exk-ui); font-size:18px; color:#7ED6C9; }
+#app #exchange-screen .ex-earn-f{
+  font-family:var(--exk-mono); font-size:8px; letter-spacing:.06em;
+  color:rgba(246,238,220,.45);
+}
 
 /* ============================== 5. PHONE ================================ */
 

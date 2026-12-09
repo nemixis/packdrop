@@ -94,13 +94,15 @@
     <h3 class="list-title" id="list-title">Card</h3>
     <p class="list-sub" id="list-sub">Buyers pay shards. A 5% fee is taken when it sells.</p>
     <label class="list-field">
-      <span>Price per card</span>
+      <span>Price for the listing</span>
       <input type="number" id="list-price" min="1" max="100000" step="1" inputmode="numeric">
     </label>
     <label class="list-field">
-      <span>Quantity</span>
+      <span>Copies in this listing</span>
       <input type="number" id="list-qty" min="1" max="3" step="1" inputmode="numeric" value="1">
     </label>
+    <p class="list-payout" id="list-payout" aria-live="polite"></p>
+
     <div class="list-actions">
       <button class="btn" id="list-cancel" type="button">Cancel</button>
       <button class="btn primary" id="list-confirm" type="button">List it</button>
@@ -363,7 +365,7 @@
             <span class="title-sep"> // </span>
             <span class="title-scope" id="ex-title-scope">All sets</span>
           </div>
-          <p class="ex-lead" id="ex-lead">Every card here was opened by a real account. Buying moves it into your binder for good.</p>
+          <p class="ex-lead" id="ex-lead">Every card here was opened by a real account. Buying moves it into your binder for good; selling pays shards into your wallet, minus a 5% fee.</p>
         </div>
         <div class="ex-wallet" id="ex-wallet" title="Your shards">
           <span class="ex-wallet-k">Balance</span>
