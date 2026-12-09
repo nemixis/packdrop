@@ -64,6 +64,16 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
 - Guest customisation survives a reload: theme, banner, bio and featured cards
   now travel in the local save (`showcase`), not only in `profiles.showcase`.
 
+### Changed
+- **Unlock expansions is a shelf, not a catalog.** The overlay now uses the
+  card-shop language: a paper header and ledger, ink rules, red/gold accents,
+  bright sealed sleeves with paper price tags, and hard offset shadows. The
+  grid is four-up on desktop and two-up on phones, names wrap instead of
+  truncating, the market value and shard price are separated, and the ready
+  state is a gold pack with a red Unlock slab and a full teal progress bar.
+  The overlay is fixed above the sidebar/tabbar and the header carries the
+  shard balance plus live set/ready counts.
+
 ### Fixed
 - **Special Guests had no price.** `FEED_KEY_TO_EXPANSION` rewrote the published
   `mtg-special-guests` filename to the Scryfall set code `spg`, which is not in

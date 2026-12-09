@@ -1045,16 +1045,25 @@
 
 
   <div id="unlock-overlay">
-    <div class="bd-header">
-      <button class="bd-back" id="unlock-overlay-close">‹</button>
-      <div class="bd-name" data-i18n="unlockExpansions">Unlock expansions</div>
-      <!-- Balance lives in the header: the whole page is a spending decision,
-           and before this the one number that decision depends on was not on
-           screen at all. -->
-      <div class="uo-bal" id="uo-bal"><span class="uo-bal-ic">◆</span><span id="uo-bal-num">0</span></div>
+    <div class="uo-head">
+      <button class="uo-back" id="unlock-overlay-close" aria-label="Back">←</button>
+      <div class="uo-head-copy">
+        <div class="uo-kicker" id="uo-kicker">PACKDROP · SET SHELF</div>
+        <div class="uo-title" data-i18n="unlockExpansions">Unlock expansions</div>
+      </div>
+      <div class="uo-bal" id="uo-bal">
+        <span class="uo-bal-k" id="uo-bal-k">YOUR SHARDS</span>
+        <span class="uo-bal-v"><i>◆</i><b id="uo-bal-num">0</b></span>
+      </div>
     </div>
     <div class="ls-scroll">
-      <p class="uo-lead" id="uo-lead"></p>
+      <div class="uo-ledger">
+        <p class="uo-lead" id="uo-lead"></p>
+        <div class="uo-facts">
+          <span class="uo-fact"><b id="uo-set-count">0</b><i id="uo-set-label">sets to unlock</i></span>
+          <span class="uo-fact"><b id="uo-ready-count">0</b><i id="uo-ready-label">ready now</i></span>
+        </div>
+      </div>
       <div class="ls-unlocks" id="ls-unlocks"></div>
     </div>
   </div>

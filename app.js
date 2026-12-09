@@ -22912,56 +22912,66 @@ async function renderProfileScreen(){
     if(balEl) balEl.textContent = shards;
     const frU = uiLang === 'fr';
     const LU = (en, f) => frU ? f : en;
+    const readyCount = locked.filter(k => shards >= EXPANSIONS[k].unlockCost).length;
+    const setCountEl = $('#uo-set-count');
+    if(setCountEl) setCountEl.textContent = locked.length;
+    const readyCountEl = $('#uo-ready-count');
+    if(readyCountEl) readyCountEl.textContent = readyCount;
+    const setLabelEl = $('#uo-set-label');
+    if(setLabelEl) setLabelEl.textContent = LU('sets to unlock','sets à débloquer');
+    const readyLabelEl = $('#uo-ready-label');
+    if(readyLabelEl) readyLabelEl.textContent = LU('ready now','prêts');
+    const balKEl = $('#uo-bal-k');
+    if(balKEl) balKEl.textContent = LU('YOUR SHARDS','VOS ÉCLATS');
+    const kickerEl = $('#uo-kicker');
+    if(kickerEl) kickerEl.textContent = LU('PACKDROP · SET SHELF','PACKDROP · RAYON DES SETS');
     const leadEl = $('#uo-lead');
     if(leadEl) leadEl.textContent = LU(
-      'Open a set and its boosters, cards and badges unlock together. Prices follow each set\u2019s market value — 1 shard per dollar, with single-card outliers capped so one chase print cannot price a whole set.',
-      'Ouvrez un set : ses boosters, ses cartes et ses badges se débloquent ensemble. Les prix suivent la valeur marchande du set — 1 éclat par dollar, avec un plafond par carte pour qu\u2019une seule carte rare ne fixe pas le prix du set entier.');
+      'Unlocking a set opens its boosters, cards and badges together. Prices track the set\u2019s market value — 1 shard per dollar, capped per card. Recycle duplicates to earn shards.',
+      'Débloquer un set ouvre ses boosters, ses cartes et ses badges ensemble. Les prix suivent la valeur marchande — 1 éclat par dollar, avec un plafond par carte. Recyclez les doublons pour gagner des éclats.');
     $('#ls-unlocks').innerHTML = locked.length ? locked.map(k=>{
       const exp = EXPANSIONS[k];
       const cost = exp.unlockCost;
       const pct = Math.min(100, Math.round((shards / cost) * 100));
       const canAfford = shards >= cost;
       const need = Math.max(0, cost - shards);
-      const glyph = ((EXPANSION_WORDMARK[k] && EXPANSION_WORDMARK[k].top) || expLabel(k) || '?')
-        .trim().slice(0, 4);
-      let date = '';
-      try{
-        date = new Date(exp.releaseDate).toLocaleDateString(
-          frU ? 'fr-FR' : 'en-US', { month:'short', year:'numeric' });
-      }catch(e){ date = ''; }
+      const wm = EXPANSION_WORDMARK[k] || { top: expLabel(k).toUpperCase(), bottom: '' };
       const gameName = exp.game === 'pokemon' ? 'Pokémon' : 'Magic';
-      // Each locked set is drawn as the product a player would buy. The sleeve is built from
-      // the same data the pack screen prints (series, wordmark, count, year) rather than a
-      // bitmap, so a new set gets a shelf slot the day its pool ships.
+      // Each locked set is drawn as the product a player would buy: a sealed
+      // sleeve on a paper price tag. The sleeve comes from the same data the
+      // pack screen prints (series, wordmark, count, year), so a new set gets
+      // a shelf slot the day its pool ships.
       const cards = (typeof pools !== 'undefined' && pools[k] && pools[k].main && pools[k].main.all)
         ? pools[k].main.all.length : 0;
       const value = exp.setValue;
       const num = (n) => Number(n).toLocaleString(frU ? 'fr-FR' : 'en-US');
-      const wm = EXPANSION_WORDMARK[k] || { top: expLabel(k).toUpperCase(), bottom: '' };
       const seriesName = exp.series ? (seriesLabel(exp.series) || '') : (exp.game === 'pokemon' ? 'Pokémon TCG' : 'Magic: The Gathering');
       const sub = exp.game === 'pokemon' ? LU('Booster Pack','Booster') : LU('Play Booster','Booster de jeu');
       const year = (exp.releaseDate || '').slice(0, 4);
-      return `<div class="ls-unlock-card${canAfford ? ' ready' : ''}" data-exp="${k}" style="--exp-c:${exp.accent || 'var(--materia)'}">
-        <div class="lu-sleeve" role="img" aria-label="${expLabel(k)}">
-          <span class="lu-crimp top"></span>
-          <span class="lu-series">${seriesName}</span>
-          <span class="lu-word">${wm.top}${wm.bottom ? '<br>' + wm.bottom : ''}</span>
-          <span class="lu-sub">${sub}</span>
-          <span class="lu-strip"><i>${cards ? cards + ' ' + LU('cards','cartes') : ''}</i><b>${year}</b></span>
-          <span class="lu-crimp bot"></span>
-          ${canAfford ? '' : '<span class="lu-lockbadge" aria-hidden="true"><svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.2a4 4 0 0 1 8 0v3.3"/></svg></span>'}
+      return `<article class="ls-unlock-card${canAfford ? ' ready' : ''}" data-exp="${k}" style="--exp-c:${exp.accent || 'var(--shop-gold)'}">
+        <div class="lu-product">
+          <div class="lu-sleeve" role="img" aria-label="${expLabel(k)}">
+            <span class="lu-crimp top"></span>
+            <span class="lu-series">${seriesName}</span>
+            <span class="lu-word">${wm.top}${wm.bottom ? '<br>' + wm.bottom : ''}</span>
+            <span class="lu-sub">${sub}</span>
+            <span class="lu-strip"><i>${cards ? cards + ' ' + LU('cards','cartes') : ''}</i><b>${year}</b></span>
+            <span class="lu-crimp bot"></span>
+          </div>
+          <span class="lu-seal${canAfford ? ' ready' : ''}">${canAfford ? LU('READY','PRÊT') : LU('SEALED','SCELLÉ')}</span>
+          <span class="lu-tag${canAfford ? ' ready' : ''}"><i>◆</i>${num(cost)}</span>
         </div>
-        <div>
-          <div class="lu-name">${expLabel(k)}</div>
-          <div class="lu-ledger">${value ? `<i>${LU('Market','Valeur')}</i> $${num(value)}${value > cost + 5 ? `<em class="lu-capped">${LU('capped','plafonné')}</em>` : ''}` : ''}</div>
+        <div class="lu-card-body">
+          <div class="lu-meta"><span>${gameName}</span><span>${year}</span></div>
+          <h3 class="lu-name">${expLabel(k)}</h3>
+          <div class="lu-market">${value ? `<i>${LU('Market','Valeur')}</i> $${num(value)}${value > cost + 5 ? `<em class="lu-capped">${LU('capped','plafonné')}</em>` : ''}` : ''}</div>
+          <div class="lu-progress">
+            <span class="lu-track"><i style="width:${pct}%"></i></span>
+            <span class="lu-need">${canAfford ? LU('Ready to unlock','Prêt à débloquer') : num(need) + ' ◆ ' + LU('to go','restants')}</span>
+          </div>
+          <button class="ls-unlock-btn" data-unlock="${k}" ${canAfford ? '' : 'disabled'}>${canAfford ? t('unlock') : LU('Locked','Verrouillé')}</button>
         </div>
-        <div class="lu-tile-foot">
-          <span class="lu-cost">${num(cost)}<span class="lu-unit">◆</span></span>
-          <span class="lu-need">${canAfford ? LU('Ready','Prêt') : num(need) + ' ◆ ' + LU('to go','restants')}</span>
-        </div>
-        ${canAfford ? '' : `<div class="lu-track"><i style="width:${pct}%"></i></div>`}
-        <button class="ls-unlock-btn" data-unlock="${k}" ${canAfford ? '' : 'disabled'}>${canAfford ? t('unlock') : LU('Locked','Verrouillé')}</button>
-      </div>`;
+      </article>`;
     }).join('') : `<div class="uo-empty">${LU('Every expansion is unlocked. New sets appear here as they release.','Toutes les extensions sont débloquées. Les nouveaux sets apparaissent ici à leur sortie.')}</div>`;
     setTimeout(function(){ try{ ensureCosButton(); applyCosmetics(); }catch(_){} }, 150);
   }

@@ -8422,206 +8422,341 @@
   #pack-el[data-game="mtg"] .sleeve-series,
   #pack-el[data-game="mtg"] .sleeve-strip{ color:rgba(255,255,255,.66); }
 
-/* ===================== UNLOCK EXPANSIONS — a shelf of sealed boosters =====================
-   Each locked set is presented as the product itself: a sealed sleeve printed with the
-   set's series, name and count, in the same visual grammar as the booster on the pack
-   screen. The price and its basis sit under the pack, so the shelf reads as a collection
-   to complete rather than a list of buttons. Scoped to #unlock-overlay. */
-#unlock-overlay .uo-bal{
-  display:inline-flex; align-items:center; gap:7px;
-  height:34px; padding:0 13px; margin-left:auto;
-  border:1px solid color-mix(in srgb, var(--gold) 32%, transparent);
-  border-radius:3px;
-  background:linear-gradient(180deg, color-mix(in srgb, var(--gold) 10%, transparent), transparent);
-  font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:700;
-  color:var(--gold); font-variant-numeric:tabular-nums; letter-spacing:0.02em;
+/* ===================== UNLOCK EXPANSIONS — the set shelf =====================
+   Art direction: the card-shop counter. A paper header and price tags, ink
+   rules, red/gold accents, bright sealed sleeves and hard offset shadows.
+   The screen is one decision: which set to open next. */
+#unlock-overlay{
+  position:fixed; inset:0; z-index:500;
+  padding:0;
+  background:
+    linear-gradient(180deg, rgba(20,19,25,.90), rgba(20,19,25,.96) 55%, rgba(20,19,25,.98)),
+    url('./assets/design/shop.webp') 50% 34%/cover no-repeat,
+    var(--shop-ink);
+  color:var(--shop-paper);
+  overflow:hidden;
 }
-#unlock-overlay .uo-bal-ic{ font-size:9px; opacity:.8; }
+#unlock-overlay::before{
+  content:''; position:absolute; inset:0; pointer-events:none; z-index:0;
+  background-image:url('./assets/design/halftone.svg'); background-size:9px 9px;
+  opacity:.045;
+}
+#unlock-overlay > *{ position:relative; z-index:1; }
+
+/* header: a paper shop ticket */
+#unlock-overlay .uo-head{
+  flex:0 0 auto;
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center;
+  gap:14px;
+  padding: calc(12px + var(--safe-top)) 18px 12px;
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/190px 190px,
+    linear-gradient(180deg, #FCF7EA, var(--shop-paper) 62%, var(--shop-paper-2));
+  background-blend-mode:multiply,normal;
+  color:var(--shop-ink);
+  border-bottom:2.5px solid var(--shop-line);
+  box-shadow:0 5px 0 rgba(0,0,0,.4);
+}
+#unlock-overlay .uo-back{
+  width:42px; height:42px; padding:0; display:grid; place-items:center;
+  border:2.5px solid var(--shop-line); border-radius:5px;
+  background:var(--shop-ink); color:var(--shop-paper);
+  box-shadow:3px 3px 0 rgba(0,0,0,.4);
+  font-family:var(--shop-display); font-size:20px; line-height:1; cursor:pointer;
+  transition:transform .12s var(--m-move), box-shadow .12s;
+}
+#unlock-overlay .uo-back:hover{ background:var(--shop-red); }
+#unlock-overlay .uo-back:active{ transform:translate(2px,2px); box-shadow:1px 1px 0 rgba(0,0,0,.4); }
+#unlock-overlay .uo-head-copy{ min-width:0; }
+#unlock-overlay .uo-kicker{
+  font-family:var(--shop-mono); font-size:7.5px; font-weight:700; letter-spacing:.22em;
+  text-transform:uppercase; color:var(--shop-red); margin-bottom:3px;
+}
+#unlock-overlay .uo-title{
+  font-family:var(--shop-display); font-size:clamp(18px,2.4vw,26px); line-height:.94;
+  text-transform:uppercase; letter-spacing:-.01em; color:var(--shop-ink);
+  white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere;
+}
+#unlock-overlay .uo-bal{
+  display:flex; flex-direction:column; align-items:flex-end; justify-content:center;
+  min-width:82px; padding:6px 10px 5px;
+  border:2.5px solid var(--shop-line); border-radius:5px;
+  background:var(--shop-gold); color:var(--shop-ink);
+  box-shadow:3px 3px 0 rgba(0,0,0,.45);
+}
+#unlock-overlay .uo-bal-k{
+  font-family:var(--shop-mono); font-size:6.5px; font-weight:700; letter-spacing:.16em;
+  text-transform:uppercase; color:rgba(20,19,25,.6); line-height:1;
+}
+#unlock-overlay .uo-bal-v{
+  display:flex; align-items:baseline; gap:4px; margin-top:2px;
+  font-family:var(--shop-display); font-size:22px; line-height:.9;
+  font-variant-numeric:tabular-nums;
+}
+#unlock-overlay .uo-bal-v i{ font-style:normal; font-size:10px; }
+#unlock-overlay .uo-bal-v b{ font-weight:400; }
+
+/* scroll + ledger */
+#unlock-overlay .ls-scroll{
+  flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  padding:18px 18px 34px;
+  scrollbar-width:thin; scrollbar-color:rgba(246,238,220,.18) transparent;
+}
+#unlock-overlay .ls-scroll::-webkit-scrollbar{ width:6px; }
+#unlock-overlay .ls-scroll::-webkit-scrollbar-thumb{ background:rgba(246,238,220,.18); border-radius:3px; }
+#unlock-overlay .ls-scroll::-webkit-scrollbar-track{ background:transparent; }
+#unlock-overlay .uo-ledger{
+  position:relative; overflow:hidden;
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:18px; align-items:center;
+  max-width:1180px; margin:0 auto 18px; padding:13px 16px 13px 20px;
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/190px 190px,
+    var(--shop-paper);
+  background-blend-mode:multiply,normal;
+  border:2.5px solid var(--shop-line); border-radius:6px;
+  box-shadow:5px 6px 0 rgba(0,0,0,.38);
+  color:var(--shop-ink);
+}
+#unlock-overlay .uo-ledger::before{
+  content:''; position:absolute; left:0; top:0; bottom:0; width:7px;
+  background:linear-gradient(180deg,var(--shop-red),var(--shop-red-2));
+}
 #unlock-overlay .uo-lead{
-  margin:0 auto 18px; max-width:1080px;
-  font-family:'Inter',sans-serif; font-size:11.5px; line-height:1.6;
-  color:var(--ivory-3);
+  margin:0; max-width:70ch; font-family:'Inter',system-ui,sans-serif;
+  font-size:11.5px; line-height:1.5; color:rgba(20,19,25,.68);
+}
+#unlock-overlay .uo-facts{ display:flex; align-items:center; gap:0; }
+#unlock-overlay .uo-fact{
+  display:flex; flex-direction:column; align-items:flex-end; gap:1px;
+  padding:0 14px; border-left:1.5px solid rgba(20,19,25,.18);
+}
+#unlock-overlay .uo-fact:first-child{ border-left:0; padding-left:0; }
+#unlock-overlay .uo-fact b{
+  font-family:var(--shop-display); font-size:22px; line-height:.85; font-weight:400;
+  color:var(--shop-ink); font-variant-numeric:tabular-nums;
+}
+#unlock-overlay .uo-fact i{
+  font-family:var(--shop-mono); font-size:6.5px; font-weight:700; font-style:normal;
+  letter-spacing:.12em; text-transform:uppercase; color:rgba(20,19,25,.5);
+  white-space:nowrap;
 }
 
-/* ---- the shelf ---- */
+/* shelf */
 #unlock-overlay .ls-unlocks{
-  display:grid; grid-template-columns:repeat(auto-fill,minmax(152px,1fr));
-  gap:14px; padding-bottom:16px;
-  max-width:1080px; margin:0 auto;
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:22px 18px; max-width:1180px; margin:0 auto; padding-bottom:24px;
 }
 #unlock-overlay .ls-unlock-card{
-  position:relative; display:flex; flex-direction:column; gap:9px;
-  padding:0; border:0; background:none;
-  transition:transform .2s ease;
+  position:relative; display:flex; flex-direction:column; min-width:0;
+  background:none; border:0; padding:0; color:var(--shop-ink);
+  transition:transform .18s var(--m-move);
 }
-#unlock-overlay .ls-unlock-card:hover{ transform:translateY(-2px); }
-/* The pre-shelf layout drew a 3px accent bar at left:0 on this class. The tile has no frame
-   of its own now — the sleeve carries the accent — so the bar survived as a stripe sitting on
-   the pack's left edge, reading as text/frame overlap. */
 #unlock-overlay .ls-unlock-card::before{ content:none; }
-
-/* ---- the sleeve ---- */
+#unlock-overlay .ls-unlock-card:hover{ transform:translateY(-3px); }
+#unlock-overlay .lu-product{ position:relative; z-index:2; padding:0 5px; margin-bottom:-17px; }
 #unlock-overlay .lu-sleeve{
-  position:relative; overflow:hidden;
-  aspect-ratio:2 / 2.42;
+  position:relative; overflow:hidden; aspect-ratio:2/2.3;
   display:flex; flex-direction:column; align-items:center; justify-content:center;
-  padding:12px 9px 14px;
-  border:1px solid color-mix(in srgb, var(--exp-c, var(--gold)) 34%, rgba(246,241,230,0.12));
-  border-radius:3px;
+  padding:18px 11px 22px;
+  border:2.5px solid var(--shop-line); border-radius:5px;
   background:
-    radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--exp-c, var(--gold)) 30%, transparent), transparent 70%),
-    linear-gradient(168deg, color-mix(in srgb, var(--exp-c, var(--gold)) 22%, #0a0c14) 0%, #080a11 48%, color-mix(in srgb, var(--exp-c, var(--gold)) 12%, #05060b) 100%);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,0.07), 0 10px 26px -18px #000;
+    radial-gradient(120% 58% at 50% 0%, color-mix(in srgb,var(--exp-c,var(--shop-gold)) 48%, #fff), transparent 70%),
+    repeating-linear-gradient(118deg, rgba(255,255,255,.20) 0 1px, transparent 1px 7px),
+    linear-gradient(160deg, color-mix(in srgb,var(--exp-c,var(--shop-gold)) 78%, #fff) 0%, var(--exp-c,var(--shop-gold)) 44%, color-mix(in srgb,var(--exp-c,var(--shop-gold)) 54%, #000) 100%);
+  box-shadow:5px 6px 0 rgba(0,0,0,.48);
+  color:var(--shop-paper);
+  filter:saturate(.82) brightness(.9);
 }
-/* printed foil weave, kept faint so the wordmark stays the loudest thing */
 #unlock-overlay .lu-sleeve::before{
   content:''; position:absolute; inset:0; pointer-events:none;
-  background:repeating-linear-gradient(118deg, rgba(255,255,255,0.055) 0 1px, transparent 1px 6px);
-  opacity:.55; mix-blend-mode:screen;
+  background-image:url('./assets/design/halftone.svg'); background-size:7px 7px; opacity:.08;
+  mix-blend-mode:multiply;
 }
 #unlock-overlay .lu-sleeve::after{
   content:''; position:absolute; inset:0; pointer-events:none;
-  background:linear-gradient(180deg, rgba(0,0,0,0.45), transparent 18%, transparent 82%, rgba(0,0,0,0.5));
+  background:linear-gradient(180deg, rgba(0,0,0,.18), transparent 18%, transparent 80%, rgba(0,0,0,.32));
 }
 #unlock-overlay .lu-crimp{
-  position:absolute; left:0; right:0; height:9px; z-index:2;
-  background:
-    repeating-linear-gradient(90deg, rgba(0,0,0,0.55) 0 2px, rgba(255,255,255,0.10) 2px 4px);
-  opacity:.7;
+  position:absolute; left:0; right:0; height:10px; z-index:3;
+  background:repeating-linear-gradient(90deg, rgba(0,0,0,.65) 0 2px, rgba(255,255,255,.22) 2px 4px);
 }
-#unlock-overlay .lu-crimp.top{ top:0; border-bottom:1px solid rgba(0,0,0,0.5); }
-#unlock-overlay .lu-crimp.bot{ bottom:0; border-top:1px solid rgba(0,0,0,0.5); }
+#unlock-overlay .lu-crimp.top{ top:0; border-bottom:1.5px solid var(--shop-line); }
+#unlock-overlay .lu-crimp.bot{ bottom:0; border-top:1.5px solid var(--shop-line); }
 #unlock-overlay .lu-series{
-  position:relative; z-index:3;
-  font-family:'JetBrains Mono',monospace; font-size:6.5px; font-weight:700;
-  letter-spacing:0.14em; text-transform:uppercase; text-align:center; line-height:1.3;
-  color:color-mix(in srgb, var(--exp-c, var(--gold)) 80%, #fff);
-  max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  position:relative; z-index:3; max-width:100%;
+  font-family:var(--shop-mono); font-size:6.5px; font-weight:700;
+  letter-spacing:.12em; text-transform:uppercase; text-align:center; line-height:1.3;
+  color:rgba(246,238,220,.82); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
 #unlock-overlay .lu-word{
-  position:relative; z-index:3;
-  margin:6px 0 4px; text-align:center;
-  font-family:'Fraunces',Georgia,serif; font-size:14px; font-weight:600;
-  line-height:0.98; letter-spacing:0.01em; text-transform:uppercase;
-  color:var(--ivory);
-  text-shadow:0 1px 10px rgba(0,0,0,0.55);
+  position:relative; z-index:3; margin:7px 0 5px; text-align:center;
+  font-family:var(--shop-display); font-size:14px; font-weight:400;
+  line-height:.96; letter-spacing:0; text-transform:uppercase;
+  color:var(--shop-paper); text-shadow:0 2px 0 rgba(0,0,0,.35),0 0 12px rgba(0,0,0,.2);
   overflow-wrap:anywhere;
 }
 #unlock-overlay .lu-sub{
   position:relative; z-index:3;
-  font-family:'JetBrains Mono',monospace; font-size:6.5px; font-weight:700;
-  letter-spacing:0.16em; text-transform:uppercase;
-  color:rgba(246,241,230,0.55);
+  font-family:var(--shop-mono); font-size:6px; font-weight:700;
+  letter-spacing:.15em; text-transform:uppercase; color:rgba(246,238,220,.72);
 }
 #unlock-overlay .lu-strip{
-  position:absolute; z-index:3; left:8px; right:8px; bottom:11px;
+  position:absolute; z-index:3; left:9px; right:9px; bottom:13px;
   display:flex; align-items:center; justify-content:space-between;
-  padding-top:5px; border-top:1px solid rgba(246,241,230,0.14);
-  font-family:'JetBrains Mono',monospace; font-size:6.5px; font-weight:700;
-  letter-spacing:0.08em; text-transform:uppercase;
-  color:rgba(246,241,230,0.62); font-variant-numeric:tabular-nums;
+  padding-top:5px; border-top:1px solid rgba(246,238,220,.28);
+  font-family:var(--shop-mono); font-size:6px; font-weight:700;
+  letter-spacing:.06em; text-transform:uppercase; color:rgba(246,238,220,.72);
+  font-variant-numeric:tabular-nums;
 }
 #unlock-overlay .lu-strip i{ font-style:normal; }
-#unlock-overlay .lu-strip b{ font-weight:700; color:rgba(246,241,230,0.8); }
-
-/* sealed / affordable states */
-#unlock-overlay .ls-unlock-card:not(.ready) .lu-sleeve{
-  filter:saturate(.55) brightness(.72);
-}
+#unlock-overlay .lu-strip b{ color:var(--shop-paper); }
 #unlock-overlay .ls-unlock-card.ready .lu-sleeve{
-  border-color:color-mix(in srgb, var(--gold) 62%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.12),
-    0 0 0 1px color-mix(in srgb, var(--gold) 22%, transparent),
-    0 14px 30px -20px #000;
+  filter:none; border-color:var(--shop-gold);
+  box-shadow:5px 6px 0 rgba(0,0,0,.48),0 0 0 2px var(--shop-gold),0 0 26px -6px rgba(255,198,61,.8);
 }
-#unlock-overlay .lu-lockbadge{
-  position:absolute; z-index:4; top:9px; right:9px;
-  width:18px; height:18px; display:grid; place-items:center;
-  border-radius:2px; background:rgba(0,0,0,0.55);
-  border:1px solid rgba(246,241,230,0.18);
-  color:rgba(246,241,230,0.78);
+#unlock-overlay .lu-seal{
+  position:absolute; z-index:5; top:-7px; left:10px;
+  padding:2px 6px 1px; background:var(--shop-ink); color:var(--shop-paper);
+  border:1.5px solid rgba(246,238,220,.4); border-radius:2px;
+  font-family:var(--shop-mono); font-size:6px; font-weight:700;
+  letter-spacing:.1em; text-transform:uppercase; transform:rotate(-3deg);
 }
-#unlock-overlay .lu-lockbadge svg{ display:block; }
+#unlock-overlay .lu-seal.ready{ background:var(--shop-red); border-color:var(--shop-line); color:var(--shop-paper); }
+#unlock-overlay .lu-tag{
+  position:absolute; z-index:6; right:2px; bottom:-8px;
+  display:inline-flex; align-items:baseline; gap:3px;
+  padding:4px 8px 3px; background:var(--shop-gold); color:var(--shop-ink);
+  border:2.5px solid var(--shop-line); border-radius:3px;
+  box-shadow:3px 3px 0 rgba(0,0,0,.4);
+  font-family:var(--shop-display); font-size:16px; line-height:1;
+  transform:rotate(-3deg); white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+#unlock-overlay .lu-tag i{ font-style:normal; font-size:8px; }
+#unlock-overlay .lu-tag.ready{ background:var(--shop-red); color:var(--shop-paper); }
 
-/* ---- under the pack ---- */
+/* paper product label */
+#unlock-overlay .lu-card-body{
+  position:relative; z-index:1; display:flex; flex-direction:column; gap:7px;
+  flex:1 1 auto;
+  padding:25px 12px 12px; min-width:0;
+  background:
+    url('./assets/design/paper-grain.svg') 0 0/190px 190px,
+    linear-gradient(170deg,#FCF7EA,var(--shop-paper) 64%,var(--shop-paper-2));
+  background-blend-mode:multiply,normal;
+  border:2.5px solid var(--shop-line); border-radius:6px;
+  box-shadow:5px 6px 0 rgba(0,0,0,.42);
+}
+#unlock-overlay .ls-unlock-card.ready .lu-card-body{
+  box-shadow:5px 6px 0 rgba(0,0,0,.42),0 0 0 2px var(--shop-gold);
+}
+#unlock-overlay .lu-meta{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  font-family:var(--shop-mono); font-size:6.5px; font-weight:700;
+  letter-spacing:.12em; text-transform:uppercase; color:rgba(20,19,25,.48);
+}
+#unlock-overlay .lu-meta span:first-child{ color:var(--shop-red); }
 #unlock-overlay .lu-name{
-  padding:0 12px;
-  font-family:'Inter',sans-serif; font-size:11.5px; font-weight:700;
-  color:var(--ivory); line-height:1.25;
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  margin:0; font-family:var(--shop-display); font-size:16px; font-weight:400;
+  line-height:1.02; letter-spacing:-.01em; text-transform:uppercase;
+  color:var(--shop-ink); overflow-wrap:anywhere;
+  white-space:normal; overflow:visible; text-overflow:clip;
 }
-#unlock-overlay .lu-ledger{
-  margin-top:3px; padding:0 12px; display:flex; align-items:center; gap:5px; flex-wrap:wrap;
-  font-family:'JetBrains Mono',monospace; font-size:9.5px; letter-spacing:0.02em;
-  color:rgba(246,241,230,0.7); font-variant-numeric:tabular-nums;
+#unlock-overlay .lu-market{
+  min-height:14px; display:flex; align-items:center; gap:5px; flex-wrap:wrap;
+  font-family:var(--shop-mono); font-size:9px; letter-spacing:.02em;
+  color:rgba(20,19,25,.66); font-variant-numeric:tabular-nums;
 }
-#unlock-overlay .lu-ledger i{
-  font-style:normal; font-size:7.5px; letter-spacing:0.12em; text-transform:uppercase;
-  color:var(--ivory-3);
+#unlock-overlay .lu-market i{
+  font-style:normal; font-size:6.5px; font-weight:700; letter-spacing:.12em;
+  text-transform:uppercase; color:rgba(20,19,25,.45);
 }
 #unlock-overlay .lu-capped{
-  font-style:normal; padding:1px 4px;
-  border:1px solid rgba(246,241,230,0.14); border-radius:2px;
-  font-size:6.5px; letter-spacing:0.1em; text-transform:uppercase;
-  color:var(--ivory-3);
+  font-style:normal; padding:1px 4px; border:1.5px solid rgba(20,19,25,.22);
+  border-radius:2px; font-size:6px; letter-spacing:.08em; text-transform:uppercase;
+  color:rgba(20,19,25,.55);
 }
-#unlock-overlay .lu-tile-foot{
-  display:flex; align-items:baseline; justify-content:space-between; gap:8px;
-  margin-top:2px; padding:0 12px;
-}
-#unlock-overlay .ls-unlock-card.ready .lu-need{ color:var(--jade); }
-#unlock-overlay .lu-cost{
-  font-family:'JetBrains Mono',monospace; font-size:12.5px; font-weight:700;
-  color:var(--gold); font-variant-numeric:tabular-nums; white-space:nowrap;
-}
-#unlock-overlay .lu-unit{ font-size:8px; margin-left:2px; color:color-mix(in srgb, var(--gold) 70%, transparent); }
+#unlock-overlay .lu-progress{ display:flex; align-items:center; gap:7px; margin-top:auto; min-width:0; }
 #unlock-overlay .lu-track{
-  position:relative; height:2px; margin:1px 12px 0;
-  background:rgba(246,241,230,0.10); border-radius:2px;
+  position:relative; flex:1 1 auto; height:7px; min-width:28px;
+  background:rgba(20,19,25,.12); border:1.5px solid var(--shop-ink); border-radius:2px; overflow:hidden;
 }
 #unlock-overlay .lu-track i{
   position:absolute; inset:0 auto 0 0; display:block; height:100%;
-  background:linear-gradient(90deg, color-mix(in srgb, var(--gold) 45%, transparent), var(--gold));
-  border-radius:2px; transition:width .35s ease;
+  background:linear-gradient(90deg, color-mix(in srgb,var(--exp-c,var(--shop-gold)) 70%, #fff), var(--exp-c,var(--shop-gold)));
 }
+#unlock-overlay .ls-unlock-card.ready .lu-track{ background:rgba(30,127,118,.16); }
+#unlock-overlay .ls-unlock-card.ready .lu-track i{ background:linear-gradient(90deg,var(--shop-teal),#2fb8a8); }
 #unlock-overlay .lu-need{
-  padding:0 12px;
-  font-family:'JetBrains Mono',monospace; font-size:8.5px; letter-spacing:0.03em;
-  color:rgba(246,241,230,0.6);
+  flex:0 0 auto; font-family:var(--shop-mono); font-size:7px; font-weight:700;
+  letter-spacing:.02em; color:rgba(20,19,25,.62); white-space:nowrap;
+  font-variant-numeric:tabular-nums;
 }
-
+#unlock-overlay .ls-unlock-card.ready .lu-need{ color:var(--shop-teal); }
 #unlock-overlay .ls-unlock-btn{
-  width:calc(100% - 24px); margin:0 12px; min-height:34px; padding:0 10px; flex-shrink:0;
-  border:1px solid rgba(246,241,230,0.16); border-radius:3px;
-  background:transparent; color:var(--ivory-2);
-  font-family:'JetBrains Mono',monospace; font-size:8.5px; font-weight:700;
-  letter-spacing:0.12em; text-transform:uppercase; cursor:pointer;
-  transition:background .18s ease, color .18s ease, border-color .18s ease;
+  width:100%; min-height:38px; margin:0; padding:0 8px;
+  border:2.5px solid var(--shop-line); border-radius:4px;
+  background:var(--shop-paper-2); color:var(--shop-ink);
+  box-shadow:3px 3px 0 rgba(0,0,0,.45);
+  font-family:var(--shop-mono); font-size:8.5px; font-weight:700;
+  letter-spacing:.12em; text-transform:uppercase; cursor:pointer;
+  transition:transform .12s var(--m-move),box-shadow .12s,background .18s;
 }
+#unlock-overlay .ls-unlock-btn:hover{ background:#fffaf0; }
+#unlock-overlay .ls-unlock-btn:active{ transform:translate(2px,2px); box-shadow:1px 1px 0 rgba(0,0,0,.45); }
 #unlock-overlay .ls-unlock-card.ready .ls-unlock-btn{
-  border-color:var(--gold); color:var(--ink);
-  background:linear-gradient(180deg, #f2d9a4, var(--gold));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,0.45);
+  background:var(--shop-red); color:var(--shop-paper);
+  border-color:var(--shop-line); box-shadow:3px 3px 0 var(--shop-line),inset 0 1px 0 rgba(255,255,255,.25);
 }
-#unlock-overlay .ls-unlock-card.ready .ls-unlock-btn:hover{ background:#f0d49b; border-color:#f0d49b; }
-#unlock-overlay .ls-unlock-btn[disabled]{ opacity:.55; cursor:not-allowed; }
-#unlock-overlay .ls-unlock-btn:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
-
+#unlock-overlay .ls-unlock-card.ready .ls-unlock-btn:hover{ background:var(--shop-red-2); }
+#unlock-overlay .ls-unlock-btn[disabled]{
+  background:rgba(20,19,25,.06); color:rgba(20,19,25,.48);
+  border-style:dashed; border-color:rgba(20,19,25,.28); box-shadow:none; cursor:not-allowed;
+}
+#unlock-overlay .ls-unlock-btn:focus-visible{ outline:3px solid var(--shop-red); outline-offset:2px; }
 #unlock-overlay .uo-empty{
-  grid-column:1 / -1; padding:40px 20px; text-align:center;
-  font-family:'Inter',sans-serif; font-size:12px; color:var(--ivory-3);
-  border:1px dashed rgba(246,241,230,0.12); border-radius:4px;
+  grid-column:1/-1; padding:38px 18px; text-align:center;
+  background:var(--shop-paper); color:var(--shop-ink);
+  border:2.5px solid var(--shop-line); border-radius:6px;
+  box-shadow:5px 6px 0 rgba(0,0,0,.4);
+  font-family:var(--shop-mono); font-size:10px; line-height:1.5;
+  text-transform:uppercase; letter-spacing:.06em;
 }
 
-#unlock-overlay .ls-scroll{ scrollbar-width:thin; scrollbar-color:rgba(246,241,230,0.16) transparent; }
-#unlock-overlay .ls-scroll::-webkit-scrollbar{ width:6px; }
-#unlock-overlay .ls-scroll::-webkit-scrollbar-thumb{ background:rgba(246,241,230,0.16); border-radius:3px; }
-#unlock-overlay .ls-scroll::-webkit-scrollbar-track{ background:transparent; }
-
-@media (max-width:560px){
-  #unlock-overlay .ls-unlocks{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
-  #unlock-overlay .lu-word{ font-size:13.5px; }
+@media (max-width:1100px){
+  #unlock-overlay .ls-unlocks{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width:820px){
+  #unlock-overlay .uo-head{ padding:calc(10px + var(--safe-top)) 12px 10px; gap:10px; }
+  #unlock-overlay .uo-back{ width:38px; height:38px; font-size:18px; }
+  #unlock-overlay .uo-title{ font-size:16px; }
+  #unlock-overlay .uo-bal{ min-width:70px; padding:5px 8px 4px; }
+  #unlock-overlay .uo-bal-v{ font-size:19px; }
+  #unlock-overlay .ls-scroll{ padding:12px 12px 30px; }
+  #unlock-overlay .uo-ledger{ grid-template-columns:1fr; gap:10px; padding:12px 14px 12px 18px; margin-bottom:14px; }
+  #unlock-overlay .uo-lead{ font-size:10.5px; line-height:1.45; }
+  #unlock-overlay .uo-facts{ justify-content:flex-start; }
+  #unlock-overlay .uo-fact{ align-items:flex-start; padding:0 14px 0 0; border-left:0; border-right:1.5px solid rgba(20,19,25,.18); }
+  #unlock-overlay .uo-fact:last-child{ border-right:0; }
+  #unlock-overlay .ls-unlocks{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 12px; }
+  #unlock-overlay .lu-product{ padding:0 3px; margin-bottom:-14px; }
+  #unlock-overlay .lu-sleeve{ padding:16px 8px 20px; }
+  #unlock-overlay .lu-word{ font-size:12px; }
+  #unlock-overlay .lu-card-body{ padding:20px 9px 9px; gap:6px; }
+  #unlock-overlay .lu-name{ font-size:12px; }
+  #unlock-overlay .lu-market{ font-size:8px; }
+  #unlock-overlay .lu-need{ font-size:6.5px; }
+  #unlock-overlay .lu-tag{ font-size:13px; padding:3px 6px 2px; right:0; }
+  #unlock-overlay .ls-unlock-btn{ min-height:36px; font-size:7.5px; letter-spacing:.08em; }
+}
+@media (max-width:380px){
+  #unlock-overlay .uo-title{ font-size:14px; }
+  #unlock-overlay .uo-bal-k{ display:none; }
+  #unlock-overlay .uo-bal-v{ margin-top:0; }
+  #unlock-overlay .lu-name{ font-size:12px; }
+  #unlock-overlay .lu-tag{ font-size:12px; }
+}
+@media (prefers-reduced-motion:reduce){
+  #unlock-overlay .ls-unlock-card,#unlock-overlay .uo-back,#unlock-overlay .ls-unlock-btn{ transition:none !important; }
 }
 
 /* Ten rarity chips no longer fit one line at 1080p. The row stays the app's horizontal scroller
