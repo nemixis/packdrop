@@ -13,8 +13,9 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   land and token); Collector Boosters are 16 cards with the Commander,
   Booster Fun, SOA rare/mythic and art/token slots. Server-side `pool_buckets`
   (24 buckets) and `pack_plans` (play + collector) are seeded, so `claim_pack`
-  opens SOS instead of rejecting it. Gated at 150 shards like other new sets;
-  the ledger value is Scryfall-derived because no TCGPlayer feed exists yet.
+  opens SOS instead of rejecting it. Four tcgpricedrop feeds (main, Mystical
+  Archive, Commander, Art Series) price it; unlock is market-derived at 1,550
+  shards (ledger 1,549).
 
 - **Packs opened, per set.** Every pull is a `pack_claims` row with its expansion,
   so the counts are read back from the server (one paged scan per session, cached)
@@ -64,6 +65,10 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   now travel in the local save (`showcase`), not only in `profiles.showcase`.
 
 ### Fixed
+- **Special Guests had no price.** `FEED_KEY_TO_EXPANSION` rewrote the published
+  `mtg-special-guests` filename to the Scryfall set code `spg`, which is not in
+  `PRICED_EXPANSIONS`; `loadPriceFeed` rejected it before fetching. The key now
+  maps to itself, so SPG cards (including SOS's 10 Special Guests) price normally.
 - The profile avatar painted as an empty ink box: the portrait-window rule sets
   `background:` as a shorthand, which wiped the `--pf-av-img` longhand the
   renderer writes.

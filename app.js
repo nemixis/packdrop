@@ -1828,6 +1828,10 @@
     // sheet), TMC (Commander) and ATMT (Art Series). Tokens follow the
     // tfin/teoe precedent and share the main set's feed.
     tmt: { tmt:'main', pza:'bonus', tmc:'commander', atmt:'art', ttmt:'main' },
+    // SOS spans SOS (main), SOA (Mystical Archive bonus sheet), SOC
+    // (Commander), ASOS (Art Series) and TSOS (tokens, sold inside the main
+    // group). Special Guests resolve through SHARED_FEED_KEYS.spg.
+    sos: { sos:'main', soa:'bonus', soc:'commander', asos:'art', spg:'special', tsos:'main' },
   };
 
   // "Special Guests" (spg) is a shared insert product line that appears
@@ -1925,7 +1929,11 @@
   // Universe card (the 'bonus' sub-pool of the Spider-Man expansion) showed
   // no price. Mapping 'spm-bonus' to itself keeps it in the key space the
   // guard recognises, so the filename arrives already valid.
-  const FEED_KEY_TO_EXPANSION = { 'mtg-special-guests': 'spg', 'spm-bonus': 'spm-bonus' };
+  // The Special Guests feed is published as the FILENAME 'mtg-special-guests'
+  // and that filename is what PRICED_EXPANSIONS lists; mapping it to the
+  // Scryfall set code 'spg' made the guard reject it and every SPG card
+  // unpriced (SOS exposes 10 of them per set).
+  const FEED_KEY_TO_EXPANSION = { 'mtg-special-guests': 'mtg-special-guests', 'spm-bonus': 'spm-bonus' };
   function priceFeedFilesFor(expCode){
     if(MERGED_FEED_KEYS[expCode]) return MERGED_FEED_KEYS[expCode];
     return [SHARED_FEED_KEYS[expCode] || expCode];
@@ -1995,7 +2003,11 @@
     // TMNT prices land in four published files (see PRICE_SUBPOOL_MAP.tmt):
     // the main set, the Source Material bonus sheet, the Commander deck and
     // the Art Series. Tokens share tmt-main, as they do for ff/eoe.
-    'tmt-main', 'tmt-bonus', 'tmt-commander', 'tmt-art']);
+    'tmt-main', 'tmt-bonus', 'tmt-commander', 'tmt-art',
+    // SOS prices land in four published files (see PRICE_SUBPOOL_MAP.sos):
+    // main set, Mystical Archive bonus sheet, Commander and Art Series.
+    // Tokens share sos-main; Special Guests use the shared feed.
+    'sos-main', 'sos-commander', 'sos-bonus', 'sos-art']);
   // A card at or above this real-world price triggers a bonus gold sparkle
   // burst at reveal, independent of its rarity tier — a "boring" common can
   // still be a $15 chase card, and that should feel special too.
@@ -17092,11 +17104,9 @@ function classifyTlaMainSet(cards){
         accent: '#8b5cf6', accentDim: '#3b2a63',
         bonusLabel: 'Mystical Archive',
         setRoles: { main:'sos', bonus:'soa', commander:'soc', extras:['spg','asos','tsos'] },
-        // Gated by default, same pattern as EOE/AH/TMT when first added —
-        // 150 shards until the set has been tested; free it later. No SOS
-        // price feed exists yet, so SET_VALUE_USD uses the capped Scryfall
-        // value (see the ledger table) rather than a TCGPlayer feed.
-        unlockCost: 150,
+        // Market-derived from the four SOS tcgpricedrop feeds (main,
+        // Mystical Archive, Commander, Art Series) — see UNLOCK_COST.
+        unlockCost: 1550,
         releaseDate: '2026-04-24', series: null
       },
     spm: {
@@ -17317,11 +17327,11 @@ function classifyTlaMainSet(cards){
   //   spm   27,004        973       975
   //   tla   11,470        963       965
   //   ecl    2,033        615       615
-  //   sos      382        310       150    Scryfall capped, no feed yet
+  //   sos    6,566      1,549     1,550    tcgpricedrop (4 SOS feeds)
   const SET_VALUE_USD = {
     cel: 1723, ah: 2206, blk: 2846, wht: 2610, meg: 1198, pfl: 480, pbl: 534, mep: 451, cri: 425,
     dlr: 739,
-    ff: 2955, eoe: 1666, spm: 973, tla: 963, ecl: 615, sos: 310,
+    ff: 2955, eoe: 1666, spm: 973, tla: 963, ecl: 615, sos: 1549,
     // TMNT: no price feed yet (the user is adding it), so the ledger shows
     // the derived value from the same $/card ladder as the other Magic sets.
     tmt: 900
@@ -17329,7 +17339,7 @@ function classifyTlaMainSet(cards){
   const UNLOCK_COST = {
     cel: 1725, ah: 2205, blk: 2400, wht: 2400, meg: 1200, pfl: 480, pbl: 535, mep: 450, cri: 425,
     dlr: 740,
-    ff: 2400, eoe: 1665, spm: 975, tla: 965, ecl: 615, sos: 150,
+    ff: 2400, eoe: 1665, spm: 975, tla: 965, ecl: 615, sos: 1550,
     tmt: 150
   };
   // A new player starts with one set per game already open: the newest of each TCG that

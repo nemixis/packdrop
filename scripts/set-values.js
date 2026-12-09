@@ -18,7 +18,7 @@
  * Then paste the two objects into index.html next to SET_VALUE_USD and bump the
  * pool cache key if the pools themselves changed (they do not for a price pass).
  */
-const BASE = 'https://cdn.jsdelivr.net/gh/nemixis/tcgpricedrop@main/prices/';
+const BASE = process.env.PRICE_FEED_BASE || 'https://cdn.jsdelivr.net/gh/nemixis/tcgpricedrop@main/prices/';
 
 // expansion code -> price feed files, and the per-card cap that applies to it
 const SETS = {
@@ -45,6 +45,7 @@ const SETS = {
   spm: { files: ['spm-main', 'spm-art', 'spm-bonus'], cap: 5 },
   tla: { files: ['tla-main', 'tla-art'], cap: 5 },
   ecl: { files: ['ecl-main', 'ecl-art'], cap: 5 },
+  sos: { files: ['sos-main', 'sos-bonus', 'sos-commander', 'sos-art'], cap: 5 },
 };
 
 const MIN = 150, MAX = 2400;
