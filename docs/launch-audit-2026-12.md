@@ -156,6 +156,16 @@ third-party IP monetisation.)
 | Probe accounts | **Deleted** | `probe-*`, `probe2-*`, `probe3-*`, `probe4-*` verified absent from `auth.users` |
 | P2 client-asserted earns | **Closed (server) / client built, not deployed** | `supabase/earns-2026-12.sql`: trigger on `pack_claims` feeds `collector_progress`; `claim_level_reward`, `claim_quest`, `claim_quest_bonus`, `atelier_claim` each pay from server-held facts (one claim per level / per quest-period / per commission+owned card); `recycle_copies` logs to `recycle_log`. Client adopts server XP (`progress_state`) and calls the RPCs; failed atelier craft pays 0. Verified end-to-end against the live DB on a probe account (level 2 at 317 XP, level reward +5, d_open +30, d_rare +20, atelier +10, recycle quest progress 1); probe deleted. Client build is local only — needs a push/deploy |
 
+## Applied 2026-12-15 — part 2 (remaining P1s)
+
+| Item | Status | Evidence |
+|---|---|---|
+| P1 #3 backup | **Closed (schema + functions)** | `supabase/schema-full-2026-12.sql` (76 KB): 29 tables, constraints, indexes, RLS + 17 policies, **48 functions with live bodies**, 3 economy views, triggers and the table/function ACL. Every function body checked against the live catalog by length (48/48 exact). Restore test into a scratch project and a data dump (`backup.sh --with-data`) are still owner actions — no CLI/DB password on this box |
+| P1 #4 password reset | **Resolved — no email dependency** | The in-app "Update password" calls `sb.auth.updateUser({ password })` on the live session (`app.js`…) — no email is sent. There is no forgot-password flow. Supabase's built-in SMTP only matters if a reset-by-email flow is added later; signup still auto-confirms |
+| P1 #5 legal notice | **Closed** | Settings → "Legal & credits" (fan-project / rights holders / data sources / MIT) in EN + FR (`settingsLegal`, `legalFan`, `legalArt`, `legalData`); auth gate carries a one-line "Unofficial, non-commercial fan project · Pokémon © … · MTG © Wizards of the Coast" footer (`authLegal`), in flow under the card on short laptop heights |
+| P2 reveal CTA / type floor / grey labels / Escape / FR leaks | **Closed** | UI audit pass (commit `21e71e3`, `a87022e`, `4bd5576`): see `.impeccable/audit/` reports — detector warnings 59 → 8 (remaining 8 are documented deliberate prompts) |
+| P2 open | wallet_spend reason lock · shared-link-in-session gate · signup confirmation/captcha · regression suites into repo | still open |
+
 ## Commands used for verification
 
 ```bash

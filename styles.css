@@ -3694,6 +3694,8 @@
     font-family:'Inter',sans-serif; font-size:11.5px; line-height:1.5;
     color:var(--text-dim); margin:-4px 0 12px;
   }
+  /* Legal copy has to be comfortably readable, not dimmed hint text. */
+  .settings-legal{ color:var(--text-2); }
   .settings-action{ gap:12px; }
   .settings-action-text{ display:flex; flex-direction:column; gap:3px; min-width:0; }
   .settings-action-sub{ font-size:11px; color:var(--text-dim); }

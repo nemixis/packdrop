@@ -2814,6 +2814,11 @@
       exBalance:'Balance', exSearch:'Search a card…', exSortCheap:'Cheapest first', exSortRich:'Most expensive', exSortNew:'Newest',
       collectorId:'Collector ID', bestPull:'Best pull', atWallet:'Varnish',
       dataExplainerLive:'Your collection is saved to your account. Export and Import are local backup copies; Reset clears this device\'s copy, never your account.',
+      settingsLegal:'Legal & credits',
+      legalFan:'PackDrop is an unofficial, non-commercial fan project. It is not affiliated with, endorsed by or sponsored by Nintendo, Creatures Inc., GAME FREAK, The Pokémon Company, Wizards of the Coast, Hasbro or Square Enix.',
+      legalArt:'Card artwork and data belong to their rights holders — Pokémon: © The Pokémon Company / Nintendo / Creatures Inc. / GAME FREAK; Magic: The Gathering: © Wizards of the Coast; Final Fantasy: © Square Enix. Shown for identification and fan use only; rights holders can request removal and it will be honoured.',
+      legalData:'Card data from TCGdex and Scryfall. Pull rates modelled from pullrates.com and TCGplayer studies. Application code is MIT-licensed.',
+      authLegal:'Unofficial, non-commercial fan project · Pokémon © Nintendo / Creatures / GAME FREAK / TPC · MTG © Wizards of the Coast',
       sortDefault:'Set order', sortPriceDesc:'Priciest', sortPriceAsc:'Cheapest',
       ownedAll:'All', ownedOnly:'Owned', ownedMissing:'Missing', loadingPrices:'Loading prices…'
     },
@@ -2931,6 +2936,11 @@
       exBalance:'Solde', exSearch:'Rechercher une carte…', exSortCheap:'Moins chères d\u2019abord', exSortRich:'Plus chères d\u2019abord', exSortNew:'Nouvelles',
       collectorId:'ID Collectionneur', bestPull:'Meilleur tirage', atWallet:'Vernis',
       dataExplainerLive:'Votre collection est enregistrée sur votre compte. Export et Import sont des copies de secours locales ; Réinitialiser efface la copie de cet appareil, jamais votre compte.',
+      settingsLegal:'Mentions légales et crédits',
+      legalFan:'PackDrop est un projet de fan non officiel et non commercial. Il n’est ni affilié, ni approuvé, ni sponsorisé par Nintendo, Creatures Inc., GAME FREAK, The Pokémon Company, Wizards of the Coast, Hasbro ou Square Enix.',
+      legalArt:'Les visuels et données des cartes appartiennent à leurs ayants droit — Pokémon : © The Pokémon Company / Nintendo / Creatures Inc. / GAME FREAK ; Magic: The Gathering : © Wizards of the Coast ; Final Fantasy : © Square Enix. Affichés à titre d’identification et d’usage de fan uniquement ; les ayants droit peuvent demander leur retrait, qui sera respecté.',
+      legalData:'Données des cartes : TCGdex et Scryfall. Taux de tirage modélisés d’après pullrates.com et les études TCGplayer. Le code de l’application est sous licence MIT.',
+      authLegal:'Projet de fan non officiel et non commercial · Pokémon © Nintendo / Creatures / GAME FREAK / TPC · MTG © Wizards of the Coast',
       sortDefault:'Ordre du set', sortPriceDesc:'Plus chères', sortPriceAsc:'Moins chères',
       ownedAll:'Toutes', ownedOnly:'Possédées', ownedMissing:'Manquantes', loadingPrices:'Chargement des prix…'
     }
