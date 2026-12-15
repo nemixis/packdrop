@@ -182,7 +182,7 @@
         '#pd-intro-row{display:flex;flex-direction:column;gap:8px;margin-top:16px;}'+
         '#pd-intro-row button{font:inherit;font-size:13px;font-weight:700;padding:11px 14px;border-radius:10px;cursor:pointer;'+
         'border:1px solid rgba(246,241,230,.18);background:transparent;color:#f6f1e6;}'+
-        '#pd-intro-go{background:#e8c46a;border-color:#e8c46a;color:#14100a;}';
+        '#pd-intro-row #pd-intro-go{background:#e8c46a;border-color:#e8c46a;color:#14100a;}';
       document.head.appendChild(iStyle);
 
       var introEl=document.createElement('div');
