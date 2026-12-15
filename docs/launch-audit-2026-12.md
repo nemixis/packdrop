@@ -153,8 +153,8 @@ third-party IP monetisation.)
 | P1 PUBLIC execute sweep | **Closed** | 25 functions revoked from `public, anon`; 10 internal helpers also revoked from `authenticated`; `anon` keeps only `leaderboard`, `public_profile`, `public_binder_cosmetics`, `seller_names`; `wallet_balance` now auth-only. As anon: `_bank_lock` → 42501; `leaderboard` / `public_profile` still 200 |
 | P1 smoke after lockdown | **Pass** | As a fresh probe account: `claim_pack` ×2 (free bank accrual), `my_inventory`, `cosmetic_catalogue`, `trade_gate_status`, `trade_ping`, `pullable_finishes` all answered normally |
 | P1 backup | **Partial** | `supabase/schema-snapshot-2026-12.sql` generated from the live catalog (22 tables, 45 constraints, 34 indexes, RLS + 17 policies, 5 sequences). Function bodies (41 KB) are NOT in it — no `supabase` CLI/login on this box, so `scripts/backup.sh` still needs one run by the owner. No restore test yet |
-| Probe accounts | **Deleted** | `probe-*`, `probe2-*`, `probe3-*` verified absent from `auth.users` |
-| P2 client-asserted earns | **Open (product decision)** | With `wallet_credit` closed, client-side quest / level-up / atelier shard rewards now pay nothing (arena already did — it had no cap row). Needs server-verifiable signals or a separate soft currency |
+| Probe accounts | **Deleted** | `probe-*`, `probe2-*`, `probe3-*`, `probe4-*` verified absent from `auth.users` |
+| P2 client-asserted earns | **Closed (server) / client built, not deployed** | `supabase/earns-2026-12.sql`: trigger on `pack_claims` feeds `collector_progress`; `claim_level_reward`, `claim_quest`, `claim_quest_bonus`, `atelier_claim` each pay from server-held facts (one claim per level / per quest-period / per commission+owned card); `recycle_copies` logs to `recycle_log`. Client adopts server XP (`progress_state`) and calls the RPCs; failed atelier craft pays 0. Verified end-to-end against the live DB on a probe account (level 2 at 317 XP, level reward +5, d_open +30, d_rare +20, atelier +10, recycle quest progress 1); probe deleted. Client build is local only — needs a push/deploy |
 
 ## Commands used for verification
 

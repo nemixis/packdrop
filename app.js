@@ -980,6 +980,22 @@
       return shards;
     }catch(e){ console.warn('[wallet] sync failed', e); return null; }
   }
+  // Server-owned XP. The trigger on pack_claims awards XP and level rewards are
+  // paid from this total, so the client adopts it instead of trusting its save.
+  async function syncProgress(){
+    if(!sb || !currentUserId) return null;
+    try{
+      const { data, error } = await sb.rpc('progress_state');
+      if(error || !data) return null;
+      if(typeof data.xp === 'number') collectorXp = Math.max(0, data.xp | 0);
+      if(Array.isArray(data.claimed_levels)){
+        data.claimed_levels.forEach(function(lv){ if(lv >= 2) claimedLevelRewards[lv] = true; });
+      }
+      updateLevelUI(false);
+      try{ renderLevelRewards(); }catch(_){}
+      return collectorXp;
+    }catch(e){ console.warn('[progress] sync failed', e); return null; }
+  }
   // Fire-and-forget earning: signed out it is the old local behaviour, signed in the server credits
   // and returns the authoritative balance.
   // Server crediting. The reason is a CAP KEY, not a free choice: a reason whose
@@ -1308,6 +1324,7 @@
     currentUserId = userId;
     currentUserEmail = email || null;
     walletSync().catch(()=>{});
+    syncProgress().catch(()=>{});
     // Load the cloud binder first: hydrating before it meant loadProfile replaced the collection
     // right after it had been filled, leaving every card unowned until the next re-render.
     const hadRemoteProfile = await loadProfile();
@@ -1589,7 +1606,7 @@
     const hadSave = await loadProfile(); // cloud if signed in, local guest save otherwise
     // A returning session has no sign-in event to hang the wallet sync off, so the mirror was only
     // refreshed after an explicit login — a reload showed 0 ◆ while the server held the balance.
-    if(currentUserId){ walletSync().catch(()=>{}); syncPackBank().catch(()=>{}); if(normalizeCollectionFinishes()) saveProfile().catch(()=>{}); hydrateClaims().catch(()=>{}); loadWishlist().catch(()=>{}); loadNotifications().catch(()=>{}); loadPackCounts().catch(()=>{}); loadShowcase().catch(()=>{}); preloadOwnedPools().catch(()=>{}); refreshGate(); refreshOpenSets(); syncUnlocks().catch(()=>{}); }
+    if(currentUserId){ walletSync().catch(()=>{}); syncProgress().catch(()=>{}); syncPackBank().catch(()=>{}); if(normalizeCollectionFinishes()) saveProfile().catch(()=>{}); hydrateClaims().catch(()=>{}); loadWishlist().catch(()=>{}); loadNotifications().catch(()=>{}); loadPackCounts().catch(()=>{}); loadShowcase().catch(()=>{}); preloadOwnedPools().catch(()=>{}); refreshGate(); refreshOpenSets(); syncUnlocks().catch(()=>{}); }
     if(!hadSave){
       // Brand-new player: follow the browser instead of asking. A language
       // screen before the game is the wrong first impression — the topbar
@@ -7385,13 +7402,27 @@ function classifyTlaMainSet(cards){
       if(packExp) PACK_COUNTS.byExp[packExp] = (PACK_COUNTS.byExp[packExp] || 0) + 1;
     }
     const levelBefore = levelForXp(collectorXp);
+    const xpBeforeLocal = collectorXp;
     collectorXp += xpEarned;
-    const levelAfter = levelForXp(collectorXp);
+    let levelAfter = levelForXp(collectorXp);
     shards += shardsEarned;
     bumpQuestProgress(qDelta);
     await persistProgress(); // saves collection + stats together in one unified write
+    let shownXp = xpEarned;
+    if(sb && currentUserId){
+      // The pack_claims trigger already paid the XP server-side; adopt its total
+      // so the level shown is the one level rewards are actually paid against.
+      try{
+        const pr = await sb.rpc('progress_state');
+        if(pr && !pr.error && pr.data && typeof pr.data.xp === 'number'){
+          collectorXp = pr.data.xp;
+          levelAfter = levelForXp(collectorXp);
+          shownXp = Math.max(0, collectorXp - xpBeforeLocal);
+        }
+      }catch(_){}
+    }
     const result = {
-      xpEarned, shardsEarned, newLevels: levelAfter - levelBefore,
+      xpEarned: shownXp, shardsEarned, newLevels: levelAfter - levelBefore,
       leveledUp: levelAfter > levelBefore, level: levelAfter
     };
     if(slots){ slots._committed = true; slots._commitResult = result; }
@@ -14809,34 +14840,49 @@ function classifyTlaMainSet(cards){
     renderQuests();
   }
 
-  async function claimLevelReward(lv){
-    if(claimedLevelRewards[lv]) return;
-    claimedLevelRewards[lv] = true;
-    bonusPacks += packsForLevel(lv);
-    earnShards(shardsForLevel(lv), 'quest');
+  // Server-verified: claim_level_reward checks the level against the server XP
+  // and pays one claim per level (shards + the bonus pack on every 3rd).
+  async function claimLevelReward(lv, opts){
+    if(claimedLevelRewards[lv]) return false;
+    if(sb && currentUserId){
+      try{
+        const { data, error } = await sb.rpc('claim_level_reward', { p_level: lv });
+        if(error) throw error;
+        if(data && data.ok){
+          claimedLevelRewards[lv] = true;
+          if(typeof data.shards === 'number'){ shards = Math.max(0, data.shards | 0); }
+          if(data.bonus_pack) await syncPackBank().catch(()=>{});
+        }
+      }catch(e){
+        if(!(opts && opts.quiet)) toast(uiLang==='fr' ? 'Récompense indisponible' : 'Reward unavailable');
+        return false;
+      }
+    } else {
+      claimedLevelRewards[lv] = true;
+      bonusPacks += packsForLevel(lv);
+      earnShards(shardsForLevel(lv), 'quest');
+    }
     await persistProgress();
     updateWalletUI();
     updateLevelUI(false);
     renderLevelRewards();
     renderProfileScreen();
     vibrate([12,20,12]);
+    return true;
   }
   async function claimAllLevelRewards(){
     const levels = unclaimedLevels();
     if(!levels.length) return;
-    levels.forEach(lv=>{
-      claimedLevelRewards[lv] = true;
-      bonusPacks += packsForLevel(lv);
-      earnShards(shardsForLevel(lv), 'quest');
-    });
+    let got = 0;
+    for(const lv of levels){ if(await claimLevelReward(lv, { quiet:true })) got++; }
     await persistProgress();
     updateWalletUI();
     updateLevelUI(false);
     renderLevelRewards();
     renderProfileScreen();
     toast(uiLang==='fr'
-      ? ('Récupéré ' + levels.length + ' récompense' + (levels.length>1?'s':'') + ' de niveau !')
-      : ('Claimed ' + levels.length + ' level reward' + (levels.length>1?'s':'') + '!'));
+      ? ('Récupéré ' + got + ' récompense' + (got>1?'s':'') + ' de niveau !')
+      : ('Claimed ' + got + ' level reward' + (got>1?'s':'') + '!'));
     vibrate([15,30,15,30,15]);
   }
 
@@ -15019,24 +15065,55 @@ function classifyTlaMainSet(cards){
     const def = QUEST_DEFS[kind].find(d => d.id === id);
     if (!def || q.claimed[id]) return;
     if ((q.progress[def.metric] || 0) < def.target) return;
+    const fr = uiLang === 'fr';
+    let paid = def.reward;
+    if (sb && currentUserId){
+      // Server-verified: claim_quest recomputes the progress from pack_claims /
+      // inventory / recycle_log for the current UTC period and pays the def.
+      try{
+        const { data, error } = await sb.rpc('claim_quest', { p_kind: kind, p_id: id });
+        if (error) throw error;
+        if (data && data.ok){
+          if (typeof data.shards === 'number') shards = Math.max(0, data.shards | 0);
+          if (data.reward != null) paid = data.reward;
+        }
+      }catch(e){
+        toast(fr ? 'Quête non validée par le serveur' : 'Quest not verified by the server');
+        return;
+      }
+    } else {
+      earnShards(def.reward, 'quest');
+    }
     q.claimed[id] = true;
-    earnShards(def.reward, 'quest');
     let bonusLine = '';
     const allDone = QUEST_DEFS[kind].every(d => q.claimed[d.id]);
     if (allDone && !q.bonusClaimed){
-      q.bonusClaimed = true;
       const b = QUEST_BONUS[kind];
-      if (b.shards) earnShards(b.shards, 'quest');
-      if (b.packs) bonusPacks += b.packs;
-      bonusLine = ' · ' + (b.label[uiLang] || b.label.en);
+      let bonusOk = true;
+      if (sb && currentUserId){
+        try{
+          const { data, error } = await sb.rpc('claim_quest_bonus', { p_kind: kind });
+          if (error) throw error;
+          if (data && data.ok){
+            if (typeof data.shards === 'number') shards = Math.max(0, data.shards | 0);
+            if (data.bonus_pack) await syncPackBank().catch(()=>{});
+          } else bonusOk = false;
+        }catch(e){ bonusOk = false; }
+      } else {
+        if (b.shards) earnShards(b.shards, 'quest');
+        if (b.packs) bonusPacks += b.packs;
+      }
+      if (bonusOk){
+        q.bonusClaimed = true;
+        bonusLine = ' · ' + (b.label[uiLang] || b.label.en);
+      }
     }
     try { await saveProfile(); } catch(e){ /* ignore */ }
     updateWalletUI();
     updateLevelUI(false);
     renderQuests();
     renderProfileScreen();
-    const fr = uiLang === 'fr';
-    toast((fr ? 'Quête récupérée — ' : 'Quest claimed — ') + def.reward + ' ' + t('shardsUnit') + bonusLine);
+    toast((fr ? 'Quête récupérée — ' : 'Quest claimed — ') + paid + ' ' + t('shardsUnit') + bonusLine);
     vibrate([12,20,12]);
   }
   function msUntilLocalMidnight(){
@@ -15897,8 +15974,23 @@ function classifyTlaMainSet(cards){
     res.failed = failed;
     res.rolled = targetGrade;
     res.success = succ;
-    const reward = Math.round((ATL_REWARD[(sel && sel.tier) || 'basic'] || 10) * (failed ? 0.5 : 1));
-    earnShards(reward, 'atelier');
+    // Server-verified: atelier_claim pays a successful craft once per
+    // (commission, card) the player actually owns. A failed attempt pays nothing.
+    let reward = 0;
+    if(!failed){
+      reward = ATL_REWARD[(sel && sel.tier) || 'basic'] || 10;
+      if(sb && currentUserId){
+        try{
+          const r = await sb.rpc('atelier_claim', { p_commission: a.commissionId, p_card_key: a.targetKey, p_grade: grade });
+          if(r && !r.error && r.data){
+            if(typeof r.data.shards === 'number') shards = Math.max(0, r.data.shards | 0);
+            reward = (r.data.already && !r.data.reward) ? 0 : (r.data.reward || 0);
+          } else reward = 0;
+        }catch(e){ reward = 0; }
+      } else {
+        earnShards(reward, 'atelier');
+      }
+    }
     if(typeof updateShardUi === 'function'){ try{ updateShardUi(); }catch(e){} }
     const key = a.targetKey;
     const stage = $('#mint-stage'); const tc = ownedCardByKey(key);
@@ -15924,9 +16016,10 @@ function classifyTlaMainSet(cards){
     mintDraft = { commission:null, target:null, j:[null,null,null,null], step:'family' };
     try{ await saveProfile(); }catch(e){}
     if(stage && tc){ stage.innerHTML = failed ? mintFailMarkup(tc, fam, reward) : mintRevealMarkup(tc, res, fam, grade); }
+    const rewLine = reward ? (' · +' + reward + ' ◆') : '';
     toast(failed
-      ? (uiLang==='fr'?('Échec — aucun décor · +' + reward + ' ◆'):('Attempt failed — no finish · +' + reward + ' ◆'))
-      : (uiLang==='fr'?('Décor obtenu — grade ' + grade + ' · +' + reward + ' ◆'):('Finish unlocked — grade ' + grade + ' · +' + reward + ' ◆')));
+      ? (uiLang==='fr'?('Échec — aucun décor'):('Attempt failed — no finish'))
+      : (uiLang==='fr'?('Décor obtenu — grade ' + grade + rewLine):('Finish unlocked — grade ' + grade + rewLine)));
     vibrate(failed ? [8,40,8] : [14,26,14]);
     if(stage && tc){ await new Promise(function(r){setTimeout(r, 1950);}); }
     renderMintScreen();
@@ -15953,7 +16046,7 @@ function classifyTlaMainSet(cards){
       <div class="mint-fail-card"><img src="${cardArt(c)}" alt=""><span class="mint-fail-stamp">✕</span></div>
       <h2 class="mint-fail-title">${fr?'Tentative échouée':'Attempt failed'}</h2>
       <p class="mint-fail-sub">${(c.name||'')}${famLbl?' · '+famLbl:''} · ${fr?'aucun décor obtenu':'no finish earned'}</p>
-      <p class="mint-fail-shards">+${reward} ◆</p>
+      ${reward ? `<p class="mint-fail-shards">+${reward} ◆</p>` : ''}
       <p class="mint-fail-hint">${fr?'Ajoutez des objets pour augmenter la réussite.':'Add items to raise your success rate.'}</p>
     </div>`;
   }

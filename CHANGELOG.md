@@ -4,6 +4,26 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
 
 ## Unreleased — playtest build
 
+### Changed
+- **Earns are server-side now.** The client never names an amount again. Three
+  RPCs replace the retired `wallet_credit` path:
+  - **XP / levels** — a trigger on `pack_claims` awards XP into
+    `collector_progress` (bucket → rarity → xp, +8 per new card, +50 first
+    pack of a set). The client adopts the server total after each pack and on
+    login; `claim_level_reward(level)` pays one claim per level (shards +
+    bonus pack every 3rd).
+  - **Quests** — `claim_quest(kind, id)` recomputes progress from
+    `pack_claims` / `inventory` / `recycle_log` for the current UTC period and
+    pays the server-owned `quest_defs` reward; `claim_quest_bonus(kind)` pays
+    the all-3 bonus (daily: +1 bonus pack, weekly: +250). `recycle_copies`
+    now logs recycled copies to `recycle_log` for the "recycle 5" quest.
+  - **Atelier** — `atelier_claim(commission, card_key, grade)` pays a
+    successful craft once per (commission, owned card). A failed attempt now
+    pays nothing (previously half).
+  - Arena earns are deliberately not wired (not live).
+  All new functions are revoked from `public`/`anon`; internal helpers and the
+  trigger are `postgres`-only. Migration: `supabase/earns-2026-12.sql`.
+
 ### Added
 - **Secrets of Strixhaven (SOS).** The 2026-04-24 Magic set is ported end to end:
   Scryfall main set (368 cards) with Play and Collector booster generators, the
