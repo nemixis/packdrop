@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T08:10:00Z",
+  "title": "Design System: PackDrop",
+  "extensions": {
+    "colorMeta": {
+      "red": { "role": "primary", "displayName": "Press Red", "canonical": "#F0452F", "tonalRamp": ["#2b0d09", "#5c1c13", "#8f2b1d", "#C42F1B", "#F0452F", "#f47360", "#f9a79b", "#fde0db"] },
+      "gold": { "role": "secondary", "displayName": "Spot Gold", "canonical": "#FFC63D", "tonalRamp": ["#2e2306", "#5c460c", "#8a6912", "#b88c18", "#FFC63D", "#ffd470", "#ffe3a3", "#fff4d8"] },
+      "teal": { "role": "secondary", "displayName": "Press Teal", "canonical": "#1E7F76", "tonalRamp": ["#0a2624", "#104743", "#165f5a", "#1E7F76", "#3aa59b", "#6bc2ba", "#a2ddd7", "#d9f3f0"] },
+      "ink": { "role": "neutral", "displayName": "Press Ink", "canonical": "#141319", "tonalRamp": ["#141319", "#1E1C26", "#2A2733", "#3c3847", "#5c5768", "#878294", "#b9b4c2", "#e9e6ee"] },
+      "paper": { "role": "neutral", "displayName": "Cream Stock", "canonical": "#F6EEDC", "tonalRamp": ["#3a3225", "#5f5340", "#8a7c63", "#b7a98d", "#d6c9ac", "#F6EEDC", "#faf4e8", "#fffbf2"] },
+      "night": { "role": "neutral", "displayName": "Night Void", "canonical": "#070910", "tonalRamp": ["#070910", "#0D1120", "#151A2C", "#222a45", "#3a4568", "#687397", "#a6aec8", "#e6e9f4"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Screen titles and CTA headings, always uppercase." },
+      "serif": { "displayName": "Serif", "purpose": "Editorial titles in the base dark shell." },
+      "ui": { "displayName": "UI Body", "purpose": "Descriptions, card names, blurbs." },
+      "mono": { "displayName": "Label Mono", "purpose": "Kickers, counters, prices, stamps, small labels." }
+    },
+    "shadows": [
+      { "name": "sticker", "value": "3px 3px 0 rgba(0,0,0,.55)", "purpose": "Small paper labels and chips." },
+      { "name": "card-hard", "value": "4px 5px 0 rgba(0,0,0,.5)", "purpose": "Paper cards and the atelier bench." },
+      { "name": "ink-offset", "value": "3px 3px 0 #141319", "purpose": "Summary banner and gold reward buttons." },
+      { "name": "card-frame", "value": "0 0 0 2px #141319, 0 0 0 7px #F6EEDC, 0 0 0 9px var(--rv-accent)", "purpose": "Card frames in reveal and collection." },
+      { "name": "float-sheet", "value": "0 24px 48px rgba(0,0,0,.5)", "purpose": "Floating sheets and modals in the base shell." }
+    ],
+    "motion": [
+      { "name": "stamp", "value": "cubic-bezier(.2,.9,.28,1.18)", "purpose": "Press/sticker pop: pack pull, poster stamp, toast, tab hook drop." },
+      { "name": "move", "value": "cubic-bezier(.2,.8,.3,1)", "purpose": "Ink-in moves, underline, sheen sweeps." },
+      { "name": "quick", "value": ".16s", "purpose": "Hover/active colour and shadow changes." },
+      { "name": "state", "value": ".26s", "purpose": "Toggle thumb, tab icon rotation." },
+      { "name": "enter", "value": ".48s", "purpose": "Screen/overlay entrance." }
+    ],
+    "breakpoints": [
+      { "name": "phone-xs", "value": "519px" },
+      { "name": "phone-lg", "value": "620px" },
+      { "name": "tablet", "value": "700px" },
+      { "name": "tablet-lg", "value": "900px" },
+      { "name": "desk-sm", "value": "1000px" },
+      { "name": "desk-rail", "value": "1100px" },
+      { "name": "desk-wide", "value": "1320px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button (Reveal CTA)",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The big red press CTA on the reveal summary and pack screen.",
+      "html": "<button class=\"ds-btn-primary\">Add to collection</button>",
+      "css": ".ds-btn-primary { font-family: 'Dela Gothic One', 'Fraunces', Georgia, serif; font-size: 19px; line-height: 1; letter-spacing: .02em; text-transform: uppercase; color: #F6EEDC; background: #F0452F; border: 2px solid #141319; border-radius: 10px; box-shadow: 4px 5px 0 rgba(0,0,0,.6); padding: 14px 24px; min-height: 58px; cursor: pointer; } .ds-btn-primary:hover { background: #f2563f; } .ds-btn-primary:active { transform: translate(2px,2px); box-shadow: 2px 3px 0 rgba(0,0,0,.6); } .ds-btn-primary:focus-visible { outline: 3px solid #FFC63D; outline-offset: 3px; }"
+    },
+    {
+      "name": "Paper Card",
+      "kind": "card",
+      "refersTo": "card-paper",
+      "description": "The atelier / exchange product card: cream stock, ink outline, hard shadow.",
+      "html": "<div class=\"ds-card-paper\"><span class=\"ds-card-paper__name\">Varnish</span><span class=\"ds-card-paper__blurb\">A glossy coat on every pull.</span></div>",
+      "css": ".ds-card-paper { display: flex; flex-direction: column; gap: 3px; padding: 8px 8px 9px; color: #141319; background: linear-gradient(170deg,#FBF5E6,#F6EEDC 56%,#E9D8B4); border: 2px solid #141319; border-radius: 8px; box-shadow: 3px 4px 0 rgba(0,0,0,.5); transition: transform .15s ease, box-shadow .15s ease; } .ds-card-paper:hover { transform: translateY(-3px); box-shadow: 4px 8px 0 rgba(0,0,0,.45); } .ds-card-paper__name { font-family: Inter, system-ui, sans-serif; font-size: 12.5px; font-weight: 800; line-height: 1.2; } .ds-card-paper__blurb { font-family: Inter, system-ui, sans-serif; font-size: 10px; line-height: 1.35; color: rgba(20,19,25,.6); }"
+    },
+    {
+      "name": "Active Tab",
+      "kind": "tab",
+      "refersTo": "tab-active",
+      "description": "The paper-filled active tab in the collection / binder / exchange rows.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab\">All</button><button class=\"ds-tab is-on\">Pokémon</button></div>",
+      "css": ".ds-tabs { display: flex; gap: 6px; } .ds-tab { flex: 0 0 auto; padding: 7px 14px 6px; background: transparent; color: rgba(246,238,220,.6); border: 2px solid rgba(246,238,220,.22); border-radius: 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; } .ds-tab.is-on { background: #F6EEDC; color: #141319; border-color: #141319; box-shadow: 2px 2px 0 rgba(0,0,0,.5); } .ds-tab:focus-visible { outline: 3px solid #FFC63D; outline-offset: 2px; }"
+    },
+    {
+      "name": "Input Field (Auth)",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Dark shell input used on the auth gate and settings.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field__label\">Email</span><input class=\"ds-input\" type=\"email\" placeholder=\"you@example.com\"></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; } .ds-field__label { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 9.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #6E7995; } .ds-input { font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #EEF2F9; background: #0D1120; border: 1px solid rgba(255,255,255,.075); border-radius: 8px; padding: 12px 14px; } .ds-input:focus { border-color: #4FD8DE; } .ds-input:focus-visible { outline: 3px solid #FFC63D; outline-offset: 2px; }"
+    },
+    {
+      "name": "Reveal Card Frame",
+      "kind": "card",
+      "description": "Framed card in the reveal overlay; the accent ring encodes rarity.",
+      "html": "<div class=\"ds-reveal-frame ds-reveal-frame--rare\"><div class=\"ds-reveal-frame__card\">Card art</div></div>",
+      "css": ".ds-reveal-frame { display: inline-block; } .ds-reveal-frame__card { width: 148px; aspect-ratio: 5/7; border-radius: 4px; background: #F6EEDC; border: 0; box-shadow: 0 0 0 2px #141319, 0 0 0 7px #F6EEDC, 0 0 0 9px #8A8375, 0 14px 26px -14px rgba(0,0,0,.8); } .ds-reveal-frame--uncommon .ds-reveal-frame__card { box-shadow: 0 0 0 2px #141319, 0 0 0 7px #F6EEDC, 0 0 0 9px #1E7F76, 0 14px 26px -14px rgba(0,0,0,.8); } .ds-reveal-frame--rare .ds-reveal-frame__card { box-shadow: 0 0 0 2px #141319, 0 0 0 7px #F6EEDC, 0 0 0 9px #FFC63D, 0 14px 26px -14px rgba(0,0,0,.8); } .ds-reveal-frame--mythic .ds-reveal-frame__card { box-shadow: 0 0 0 2px #141319, 0 0 0 7px #F6EEDC, 0 0 0 9px #F0452F, 0 14px 26px -14px rgba(0,0,0,.8); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Risograph Pack Shop",
+    "overview": "PackDrop looks like a small print shop pressed a trading-card game onto cheap cream stock: flat ink black, one loud red, one warm gold, one teal, halftone dots in the corners, stickers taped on slightly crooked. Every redesigned screen (packs, reveal, collection album, binders, exchange, atelier, rewards, leaderboard, profile) shares the same print vocabulary, with per-screen CSS prefixes carrying the identical values. The base app shell (auth gate, notifications, settings, some modal chrome) is a dark \"void\" theme with a cyan crystal accent; the print palette sits on top of it per screen.",
+    "keyCharacteristics": [
+      "Cream paper (#F6EEDC) on ink (#141319), with red (#F0452F), gold (#FFC63D) and teal (#1E7F76) as flat spot colours.",
+      "Black 2px borders and hard 3–6px offset shadows instead of blur.",
+      "Uppercase display and mono labels everywhere; small type is the house style.",
+      "Stickers, stamps and tape: rotated badges (rotate(-1.2deg) to rotate(-2.2deg)), dashed empty states.",
+      "Per-screen CSS variable prefixes, never a single shared token file."
+    ],
+    "rules": [
+      { "name": "The Ink Line Rule", "body": "Every paper surface carries a 2px solid var(--*-ink) border. A paper element without an ink outline does not exist in this system.", "section": "colors" },
+      { "name": "The One Loud Red Rule", "body": "Red is reserved for the primary action, the active stamp and rarity — never for body copy or large backgrounds.", "section": "colors" }
+    ],
+    "dos": [
+      "Do keep paper surfaces at #F6EEDC with a 2px solid #141319 border and a hard offset shadow.",
+      "Do use Dela Gothic One uppercase for titles and JetBrains Mono uppercase for labels and numbers.",
+      "Do keep the three spot colours flat: red #F0452F, gold #FFC63D, teal #1E7F76 — no gradients between them.",
+      "Do give every interactive control a 3px gold :focus-visible outline.",
+      "Do respect prefers-reduced-motion: reduce (the CSS already disables reveal/tab animations)."
+    ],
+    "donts": [
+      "Don't use blurred glass, neon glows or soft drop shadows on paper elements — the depth is the offset.",
+      "Don't introduce a new accent hue or a fourth spot colour; silver/bronze are leaderboard-only.",
+      "Don't use red for long text or large fills — it is the action and rarity colour.",
+      "Don't add a new per-screen variable prefix that copies values instead of referencing; the prefixed palettes are a known duplication to unify, not a pattern to extend."
+    ]
+  }
+}
