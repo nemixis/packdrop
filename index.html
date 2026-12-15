@@ -88,7 +88,7 @@
   </div>
 </div>
 
-<div id="list-overlay">
+<div id="list-overlay" role="dialog" aria-modal="true">
   <div class="list-box">
     <span class="list-kicker">List for sale</span>
     <h3 class="list-title" id="list-title">Card</h3>
@@ -110,7 +110,7 @@
   </div>
 </div>
 
-<div id="confirm-overlay">
+<div id="confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
   <div class="auth-box">
     <div class="auth-logo" id="confirm-icon" style="font-size:34px;">⚠️</div>
     <div class="auth-tagline" id="confirm-title">Delete this?</div>
@@ -782,7 +782,7 @@
 
   
 
-  <div id="binder-picker-overlay">
+  <div id="binder-picker-overlay" role="dialog" aria-modal="true">
     <div class="bp-header">
       <div class="bp-title" data-i18n="chooseCards">Choose cards</div>
       <button class="bp-close" id="bp-close" data-i18n="done">Done</button>
@@ -1044,7 +1044,7 @@
   </div>
 
 
-  <div id="unlock-overlay">
+  <div id="unlock-overlay" role="dialog" aria-modal="true">
     <div class="uo-head">
       <button class="uo-back" id="unlock-overlay-close" aria-label="Back">←</button>
       <div class="uo-head-copy">
@@ -1068,7 +1068,7 @@
     </div>
   </div>
 
-  <div id="recycle-overlay">
+  <div id="recycle-overlay" role="dialog" aria-modal="true">
     <div class="rc-panel">
       <div class="rc-head">
         <div>
@@ -1096,7 +1096,7 @@
     </div>
   </div>
 
-  <div id="cos-sheet" class="cos-sheet" aria-hidden="true">
+  <div id="cos-sheet" class="cos-sheet" role="dialog" aria-modal="true" aria-label="Cosmetics" aria-hidden="true">
     <div class="cos-panel">
       <div class="cos-title" data-i18n="customise">Customise</div>
       <div class="cos-row"><span class="cos-lbl" data-i18n="frame">Frame</span><div class="cos-sw-row" id="cos-frame"></div></div>
@@ -1111,7 +1111,7 @@
     </div>
   </div>
 
-  <div id="binder-name-modal">
+  <div id="binder-name-modal" role="dialog" aria-modal="true">
     <div class="bnm-panel">
       <div class="bnm-title" id="bnm-title" data-i18n="newBinder">New binder</div>
       <input type="text" id="bnm-input" placeholder="Binder name" data-i18n-placeholder="binderName" maxlength="30">
@@ -1128,7 +1128,7 @@
     </div>
   </div>
 
-  <div id="bd-action-modal">
+  <div id="bd-action-modal" role="dialog" aria-modal="true">
     <div class="bnm-panel">
       <div class="bnm-title" data-i18n="binderOptions">Binder options</div>
       <div class="bnm-actions" style="flex-direction:column; gap:8px;">
