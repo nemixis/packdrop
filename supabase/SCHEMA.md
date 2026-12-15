@@ -76,7 +76,7 @@ unlock_expansion(p_expansion text) [def]
 wallet_balance() [def]
 wallet_credit(p_amount bigint, p_reason text) [def]   -- service_role only, no client path
 wallet_import(p_amount bigint) [def]                  -- service_role only
-wallet_spend(p_amount bigint, p_reason text) [def]
+wallet_spend(p_amount bigint, p_reason text) [def]               -- service_role only, reason = unlock / unlock:<code>
 wishlist_matches(p_card_key text, p_lang text) [def]
 ```
 
@@ -106,9 +106,12 @@ wishlist_matches(p_card_key text, p_lang text) [def]
 - The atelier grade roll is still client-side (cosmetic only); the server bounds the payout to one claim per (commission, owned card) and records the claimed grade.
 - Quest periods are UTC (daily = 00:00 UTC, weekly = Monday 00:00 UTC); the
   client timers count local midnight. Small offset for non-UTC players.
-- `wallet_spend(p_amount, p_reason)` still takes a client reason string (self-only,
-  but it pollutes `wallet_events` reasons). Lock the reason set server-side.
-- No table DDL here — this is an inventory, not a dump. `supabase/earns-2026-12.sql`
-  and `supabase/schema-snapshot-2026-12.sql` (tables from the live catalog) are
-  the closest thing; run `scripts/backup.sh` (`pg_dump --schema-only`) to get a
-  real dump including function bodies before opening the doors.
+- `wallet_spend` is closed to client roles (`p2-2026-12.sql`): service_role only,
+  reason validated to `unlock` / `unlock:<code>`.
+- `supabase/schema-full-2026-12.sql` is the committed schema backup: 29 tables,
+  constraints, indexes, RLS + policies, 48 function bodies (length-verified
+  against the live catalog), 3 economy views, triggers, table + function ACL.
+  Restore test and a data dump (`scripts/backup.sh --with-data`) still owner-run.
+- Auth config (live): `site_url` = https://nemixis.github.io/packdrop/,
+  `uri_allow_list` = the same, `password_min_length` = 8, `mailer_autoconfirm` =
+  true until custom SMTP exists; CAPTCHA/HIBP not enabled.

@@ -1773,7 +1773,9 @@
   // the version panel so it never offers a version the game cannot hand out.
   let PULLABLE_CARD_FINISHES = {};    // expansion -> { cardId: Set<finish> }
   async function loadPullableFinishes(expCode){
-    if(!sb || PULLABLE_CARD_FINISHES[expCode]) return;
+    // authenticated-only RPC: a signed-out visitor must not fire it (the 401
+    // showed up as a console error on the sign-in gate).
+    if(!sb || !currentUserId || PULLABLE_CARD_FINISHES[expCode]) return;
     try{
       const { data, error } = await sb.rpc('pullable_finishes', { p_expansion: expCode });
       if(error || !data) return;
@@ -2726,7 +2728,7 @@
       settings:'Settings', settingsAudioHaptics:'Audio & Haptics', settingsSound:'Sound effects', settingsHaptics:'Haptics',
       settingsLanguage:'App Language', settingsPassword:'Password', settingsUpdatePassword:'Update password', settingsNewPasswordPh:'New password',
       authTaglineSignin:'Sign in to your collection', authTaglineSignup:'Create your collection',
-      authEmail:'Email', authPassword:'Password (min. 6 characters)', authSignIn:'Sign in', authSignUp:'Sign up',
+      authEmail:'Email', authPassword:'Password (min. 8 characters)', authSignIn:'Sign in', authSignUp:'Sign up',
       authNoAccount:'No account yet?', authHasAccount:'Already have an account?',
       authSwitchToSignup:'Sign up', authSwitchToSignin:'Sign in',
       authImportFound:'A save was found on this device.', authImportYes:'Import it into this account', authImportNo:'Start fresh instead',
@@ -2850,7 +2852,7 @@
       settings:'Paramètres', settingsAudioHaptics:'Audio et vibrations', settingsSound:'Effets sonores', settingsHaptics:'Vibrations',
       settingsLanguage:'Langue de l\u2019app', settingsPassword:'Mot de passe', settingsUpdatePassword:'Mettre à jour le mot de passe', settingsNewPasswordPh:'Nouveau mot de passe',
       authTaglineSignin:'Connecte-toi à ta collection', authTaglineSignup:'Crée ta collection',
-      authEmail:'Email', authPassword:'Mot de passe (6 caractères min.)', authSignIn:'Se connecter', authSignUp:'S\u2019inscrire',
+      authEmail:'Email', authPassword:'Mot de passe (8 caractères min.)', authSignIn:'Se connecter', authSignUp:'S\u2019inscrire',
       authNoAccount:'Pas encore de compte ?', authHasAccount:'Déjà un compte ?',
       authSwitchToSignup:'S\u2019inscrire', authSwitchToSignin:'Se connecter',
       authImportFound:'Une sauvegarde a été trouvée sur cet appareil.', authImportYes:'L\u2019importer dans ce compte', authImportNo:'Repartir de zéro',
@@ -3351,8 +3353,8 @@
     const err = $('#settings-password-error');
     err.textContent = '';
     if(!sb || !currentUserId) return;
-    if(!pw || pw.length < 6){
-      err.textContent = uiLang==='fr' ? 'Au moins 6 caractères.' : 'At least 6 characters.';
+    if(!pw || pw.length < 8){
+      err.textContent = uiLang==='fr' ? 'Au moins 8 caractères.' : 'At least 8 characters.';
       return;
     }
     const btn = $('#settings-password-save');
@@ -20808,6 +20810,16 @@ function classifyTlaMainSet(cards){
   function maybeOpenPublicProfileFromHash(){
     const m = /^#(?:p|u)\/([0-9a-fA-F-]{36})$/.exec(location.hash || '');
     if(!m) return false;
+    // A shared link opened mid-session (pasted hash, in-app navigation) lands
+    // under the sign-in gate, which was only ever skipped on a fresh page load.
+    // The visitor is a reader: lift the gate so the card is actually visible.
+    if(REQUIRE_ACCOUNT && !currentUserId){
+      const gate = $('#auth-screen');
+      if(gate && gate.classList.contains('active')){
+        gate.classList.remove('active');
+        const closeBtn = $('#auth-close'); if(closeBtn) closeBtn.style.display = 'none';
+      }
+    }
     openPublicProfileById(m[1]);
     return true;
   }
@@ -22480,6 +22492,17 @@ function classifyTlaMainSet(cards){
   // The studio and the public page are not tabs: the app's tab bar keeps the
   // Profile chip lit so the player still knows which room they came from.
   function backToProfile(){
+    // A signed-out visitor has no profile room to go back to: they arrived on a
+    // shared link. Return them to the sign-in gate and drop the link hash.
+    if(!currentUserId){
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(_){}
+      // Put the shell back on the landing screen under the gate, so signing in
+      // right afterwards does not land the player on someone else's card.
+      document.body.classList.remove('pc-bare');
+      showScreenId('packs-screen');
+      openAuthScreen('signin');
+      return;
+    }
     const tab = document.querySelector('.tab[data-tab="profile-screen"]');
     document.body.classList.remove('pc-bare');
     if(tab){ tab.click(); return; }
