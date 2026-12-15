@@ -65,19 +65,28 @@ wallet_import(p_amount bigint) [def]
 wallet_spend(p_amount bigint, p_reason text) [def]
 ```
 
-## Grants after hardening-2026-11.sql
+## Grants after hardening-2026-12.sql (live-verified)
 
-- `wallet_import` — **service_role only** (was minting 5000 shards from a client value).
-- Every other function — `authenticated` only. `anon` revoked everywhere it had
-  access; note the revoke has to be `from public`, not `from anon`, because the
-  default PUBLIC grant is what anon/authenticated inherit.
-- `public_profile` / `public_binder_cosmetics` still need `anon` if shared
-  profiles are meant to open without an account — verify before launch.
+- `wallet_credit` and `wallet_import` — **service_role only**. `wallet_credit`'s
+  `wallet_caps` rows (`quest`, `atelier`) were deleted in the same change; the table
+  is now empty, so any client call answers "permission denied" before reaching reason
+  validation. Verified as `anon` and as `authenticated`.
+- Pure internal helpers — **postgres / service_role only** (no client role):
+  `_bank_lock`, `_level_for_xp`, `_pack_cap`, `_pick`, `ensure_wallet`,
+  `listings_fill_expansion`, `trade_gate_ok`, `wishlist_matches`, `notification_state`,
+  `notify_wishlist`. Client never calls them; SECURITY DEFINER callers run as owner.
+- `anon` keeps execute on exactly four public reads: `leaderboard`,
+  `public_profile`, `public_binder_cosmetics`, `seller_names`.
+- Every other function — `authenticated` only. The 2026-11 pass locked only 7
+  functions; the rest still carried `=X/postgres` (PUBLIC) until 2026-12. When in
+  doubt read `pg_proc.proacl`, not the migration file.
 
 ## Known open items
 
-- `wallet_credit` still takes its reason from the client: quest 400, arena 300,
-  atelier 200, daily_login 100, badge 100 = 1100/day mintable with no gameplay.
-  The fix is one server-verified RPC per earn reason.
-- No table DDL here — this is an inventory, not a dump. Take a real `pg_dump
-  --schema-only` before opening the doors.
+- Closing `wallet_credit` removed the client-asserted quest / level / atelier shard
+  rewards (they now pay nothing). Replacing them needs either a server-verifiable
+  signal or a non-tradeable soft currency — a product decision, not a migration.
+- `wallet_spend(p_amount, p_reason)` still takes a client reason string (self-only,
+  but it pollutes `wallet_events` reasons). Lock the reason set server-side.
+- No table DDL here — this is an inventory, not a dump. Run `scripts/backup.sh`
+  (`pg_dump --schema-only`) and commit the output before opening the doors.
