@@ -288,7 +288,8 @@ body:has(#packs-screen.active) #app .worth-row{ display:none !important; }
   background:var(--shop-red);
   border:2.5px solid var(--shop-line);
   box-shadow:3px 3px 0 var(--shop-line);
-  color:var(--shop-paper);
+  /* ink on red is 4.9:1; cream on red was 3.2:1 */
+  color:var(--shop-ink);
   font-family:var(--shop-display);
   font-size:11px; letter-spacing:.02em;
   display:grid; place-items:center;
@@ -663,7 +664,7 @@ body:has(#packs-screen.active) #app .worth-row{ display:none !important; }
   background:var(--shop-ink);
   color:var(--shop-paper) !important;
   font-family:var(--shop-mono);
-  font-size:8px; font-weight:700; letter-spacing:.14em;
+  font-size:11px; font-weight:700; letter-spacing:.12em;
   padding:6px 3px;
   border-radius:4px;
   align-self:stretch;
@@ -676,19 +677,19 @@ body:has(#packs-screen.active) #app .worth-row{ display:none !important; }
 }
 #app #packs-screen .weekly-banner .wb-sub{
   font-family:var(--shop-mono);
-  font-size:9px; font-weight:700;
+  font-size:11px; font-weight:700;
   letter-spacing:.03em;
 }
 #app #packs-screen .weekly-banner .wb-game{
   font-family:var(--shop-mono);
-  font-size:7.5px; font-weight:700;
+  font-size:9.5px; font-weight:700;
   letter-spacing:.06em; text-transform:uppercase;
-  opacity:.7;
+  opacity:.85;
 }
 #app #packs-screen .weekly-banner .wb-clock{
   grid-area:clock;
   font-family:var(--shop-mono);
-  font-size:9px; font-weight:700;
+  font-size:11px; font-weight:700;
   text-align:right;
   letter-spacing:.04em;
 }
@@ -696,7 +697,7 @@ body:has(#packs-screen.active) #app .worth-row{ display:none !important; }
   grid-area:open;
   justify-self:end;
   font-family:var(--shop-mono);
-  font-size:10px; font-weight:700;
+  font-size:11px; font-weight:700;
   padding:5px 12px;
   line-height:1.2;
 }
@@ -771,6 +772,7 @@ body:has(#packs-screen.active) #app .worth-row{ display:none !important; }
   color:var(--shop-paper);
   border-radius:3px;
   padding:1px 3px;
+  font-size:9.5px;
   letter-spacing:.02em;
 }
 #app #packs-screen .sc-word{
@@ -781,7 +783,7 @@ body:has(#packs-screen.active) #app .worth-row{ display:none !important; }
 }
 #app #packs-screen .sc-word b{
   font-family:var(--shop-display);
-  font-size:9.5px; line-height:1.02;
+  font-size:11px; line-height:1.06;
   letter-spacing:-.01em;
   color:#fff;
   text-shadow:1px 1px 0 rgba(0,0,0,.65);
@@ -789,9 +791,10 @@ body:has(#packs-screen.active) #app .worth-row{ display:none !important; }
 #app #packs-screen .sc-word i{
   font-family:var(--shop-mono);
   font-style:normal;
-  font-size:6.5px; font-weight:700;
-  letter-spacing:.08em;
-  color:rgba(255,255,255,.9);
+  font-size:11px; font-weight:700;
+  letter-spacing:.04em;
+  line-height:1.05;
+  color:rgba(255,255,255,.92);
 }
 #app #packs-screen .sc-strip{
   position:absolute; left:0; right:0; bottom:0; height:13px;
@@ -801,7 +804,7 @@ body:has(#packs-screen.active) #app .worth-row{ display:none !important; }
 #app #packs-screen .sc-flag{
   position:absolute; right:3px; bottom:3px;
   font-family:var(--shop-mono);
-  font-size:7px; font-weight:700;
+  font-size:11px; font-weight:700;
   background:rgba(10,8,12,.82);
   color:var(--shop-gold);
   border:0;
@@ -812,13 +815,13 @@ body:has(#packs-screen.active) #app .worth-row{ display:none !important; }
 }
 #app #packs-screen .sc-name{
   font-family:var(--shop-mono);
-  font-size:8.5px; font-weight:700;
+  font-size:11px; font-weight:700;
   letter-spacing:.02em;
   text-transform:uppercase;
   color:var(--shop-paper-2);
   line-height:1.15;
   display:block;
-  height:24px;
+  height:26px;
   overflow:hidden;
   text-align:center;
 }
@@ -829,6 +832,17 @@ body:has(#packs-screen.active) #app .worth-row{ display:none !important; }
 }
 #app #packs-screen .shelf-card.active .sc-name{ color:var(--shop-gold); }
 #app #packs-screen .shelf-card.gated .sc-sleeve{ filter:saturate(.45) brightness(.8); }
+/* The gated filter dims the cover; the wordmark sits on its own ink plate so
+   the label keeps real contrast on every cover colour (was grey-on-gradient). */
+#app #packs-screen .shelf-card.gated .sc-word b,
+#app #packs-screen .shelf-card.gated .sc-word i{
+  display:inline-block;
+  background:var(--shop-ink);
+  color:var(--shop-paper);
+  padding:1px 4px;
+  border-radius:2px;
+  text-shadow:none;
+}
 #app #packs-screen .shelf-card:focus-visible{ outline:3px solid var(--shop-gold); outline-offset:2px; }
 
 /* ---------- ledger -------------------------------------------------------- */
@@ -859,9 +873,9 @@ body:has(#packs-screen.active) #app .worth-row{ display:none !important; }
 }
 #app #packs-screen .stat-chip .lbl{
   font-family:var(--shop-mono);
-  font-size:8px; font-weight:700; letter-spacing:.1em;
+  font-size:11px; font-weight:700; letter-spacing:.1em;
   text-transform:uppercase;
-  color:#8d8598;
+  color:#b9b1c4;
 }
 
 /* ---------- navigation: the dock ------------------------------------------ */
@@ -1124,9 +1138,9 @@ body:has(#packs-screen.active) .coach{ display:none !important; }
   #app #packs-screen .shelf-card{ width:104px; }
   #app #packs-screen .sc-sleeve{ width:104px; height:124px; }
   #app #packs-screen .sc-word b{ font-size:12px; }
-  #app #packs-screen .sc-word i{ font-size:8px; }
-  #app #packs-screen .sc-name{ font-size:9.5px; height:24px; }
-  #app #packs-screen .sc-flag{ font-size:8px; top:auto; bottom:5px; right:4px; }
+  #app #packs-screen .sc-word i{ font-size:11px; }
+  #app #packs-screen .sc-name{ font-size:11px; height:26px; }
+  #app #packs-screen .sc-flag{ font-size:11px; top:auto; bottom:5px; right:4px; }
 
   #app #packs-screen .stats-row{ margin:20px 0 0; padding:10px 0 0; grid-template-columns:repeat(3,minmax(0,1fr)); }
   #app #packs-screen .stat-chip .num{ font-size:28px; }

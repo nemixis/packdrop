@@ -60,8 +60,8 @@
     <button class="bd-back" id="auth-close" style="position:absolute; top:calc(14px + var(--safe-top)); left:16px;">‹</button>
     <div class="auth-logo">PackDrop</div>
     <div class="auth-tagline" id="auth-tagline" data-i18n="authTaglineSignin">Sign in to your collection</div>
-    <input type="email" id="auth-email" class="auth-input" autocomplete="email" data-i18n-placeholder="authEmail" placeholder="Email">
-    <input type="password" id="auth-password" class="auth-input" autocomplete="current-password" data-i18n-placeholder="authPassword" placeholder="Password">
+    <input type="email" id="auth-email" class="auth-input" autocomplete="email" aria-label="Email" data-i18n-placeholder="authEmail" placeholder="Email">
+    <input type="password" id="auth-password" class="auth-input" autocomplete="current-password" aria-label="Password" data-i18n-placeholder="authPassword" placeholder="Password">
     <div class="auth-error" id="auth-error"></div>
     <button class="btn primary" id="auth-submit" style="width:100%;" data-i18n="authSignIn">Sign in</button>
     <div class="auth-switch">
@@ -122,10 +122,10 @@
   </div>
 </div>
 
-<div id="settings-overlay">
+<div id="settings-overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title">
   <div class="bd-header">
     <button class="bd-back" id="settings-close">‹</button>
-    <div class="bd-name" data-i18n="settings">Settings</div>
+    <div class="bd-name" id="settings-title" data-i18n="settings">Settings</div>
     <div style="width:36px;"></div>
   </div>
   <div class="settings-body">
@@ -359,16 +359,16 @@
     <div class="ex-wrap">
       <header class="ex-head binder-head">
         <div class="ex-head-copy">
-          <span class="ex-kicker">Market</span>
+          <span class="ex-kicker" data-i18n="exKicker">Market</span>
           <div class="binder-title ex-title" id="ex-title">
-            <span class="title-static">The Exchange</span>
+            <span class="title-static" data-i18n="exTitle">The Exchange</span>
             <span class="title-sep"> // </span>
             <span class="title-scope" id="ex-title-scope">All sets</span>
           </div>
-          <p class="ex-lead" id="ex-lead">Every card here was opened by a real account. Buying moves it into your binder for good; selling pays shards into your wallet, minus a 5% fee.</p>
+          <p class="ex-lead" id="ex-lead" data-i18n="exLead">Every card here was opened by a real account. Buying moves it into your binder for good; selling pays shards into your wallet, minus a 5% fee.</p>
         </div>
         <div class="ex-wallet" id="ex-wallet" title="Your shards">
-          <span class="ex-wallet-k">Balance</span>
+          <span class="ex-wallet-k" data-i18n="exBalance">Balance</span>
           <span class="ex-wallet-v" id="ex-wallet-v">0 ◆</span>
         </div>
       </header>
@@ -381,11 +381,11 @@
 
       <div class="ex-view" id="ex-view-browse">
       <div class="ex-toolbar">
-        <input type="search" id="ex-search" class="ex-search" placeholder="Search a card…" autocomplete="off">
+        <input type="search" id="ex-search" class="ex-search" placeholder="Search a card…" data-i18n-placeholder="exSearch" autocomplete="off" aria-label="Search a card">
         <select id="ex-sort" class="ex-sort">
-          <option value="cheap">Cheapest first</option>
-          <option value="rich">Most expensive</option>
-          <option value="new">Newest</option>
+          <option value="cheap" data-i18n="exSortCheap">Cheapest first</option>
+          <option value="rich" data-i18n="exSortRich">Most expensive</option>
+          <option value="new" data-i18n="exSortNew">Newest</option>
         </select>
         <div class="ex-filterbar">
           <button class="scope-btn ex-scope-btn" id="ex-scope-btn" type="button">
@@ -430,7 +430,7 @@
 
   <div class="screen" id="collection-screen">
     <div class="binder-head">
-      <span class="ah-kicker">My album <b class="jp">マイアルバム</b></span>
+      <span class="ah-kicker"><span data-i18n="kickerMyAlbum">My album</span> <b class="jp">マイアルバム</b></span>
       <div class="binder-progress" id="binder-progress">0 / 0</div>
       <div class="binder-title">
         <span class="title-static" data-i18n="collection">Collection</span>
@@ -490,9 +490,9 @@
   <div class="screen" id="atelier-shop">
     <header class="at-head">
       <span class="at-kicker">Atelier <b class="jp">アトリエ</b></span>
-      <h1 class="at-title">The Atelier <span class="at-scope" id="shop-scope">Profile</span></h1>
+      <h1 class="at-title"><span data-i18n="atelierTitle">The Atelier</span> <span class="at-scope" id="shop-scope">Profile</span></h1>
       <div class="at-wallet" title="Varnish">
-        <span class="at-wallet-k">Varnish</span>
+        <span class="at-wallet-k" data-i18n="atWallet">Varnish</span>
         <span class="at-wallet-v"><span id="shop-bal">0</span><i>◈</i></span>
       </div>
     </header>
@@ -505,10 +505,10 @@
     </div>
     <div class="at-tabs" id="shop-tabs" role="tablist">
       <button class="at-tab is-on" data-shop-kind="profile" role="tab" aria-selected="true">
-        <span class="at-tab-k">Station 01</span><span class="at-tab-n">Profile</span>
+        <span class="at-tab-k" data-i18n="shopStation1">Station 01</span><span class="at-tab-n" data-i18n="shopProfile">Profile</span>
       </button>
       <button class="at-tab" data-shop-kind="binder" role="tab" aria-selected="false">
-        <span class="at-tab-k">Station 02</span><span class="at-tab-n">Binders</span>
+        <span class="at-tab-k" data-i18n="shopStation2">Station 02</span><span class="at-tab-n" data-i18n="shopBinders">Binders</span>
       </button>
     </div>
     <div class="at-grid" id="shop-grid"></div>
@@ -518,7 +518,7 @@
   <div class="screen" id="binders-screen">
     <div class="binder-head">
       <div class="binder-title">
-        <span class="ah-kicker">My shelf <b class="jp">マイバインダー</b></span>
+        <span class="ah-kicker"><span data-i18n="kickerMyShelf">My shelf</span> <b class="jp">マイバインダー</b></span>
         <span class="title-static" data-i18n="binders">Binders</span>
       </div>
       <div class="binder-progress" id="binder-shelf-count">0</div>
@@ -842,7 +842,7 @@
     <div class="ls-hero" id="ls-hero">
       <!-- The theme/banner pencil used to sit here; the Studio's Banner tray is the
            one owner of that choice now, so the card carries no edit affordance for it. -->
-      <div class="pf-id-top"><span>PACKDROP</span><span class="pf-id-top-r">COLLECTOR ID</span></div>
+      <div class="pf-id-top"><span>PACKDROP</span><span class="pf-id-top-r" data-i18n="collectorId">Collector ID</span></div>
       <div class="ls-hero-clip">
       <img class="ls-heroart" id="ls-hero-art" alt="">
       <div class="ls-hero-main">
@@ -884,7 +884,7 @@
     <button class="pf-best" id="pf-best" type="button" hidden>
       <span class="pf-best-art" id="pf-best-art" aria-hidden="true"></span>
       <span class="pf-best-body">
-        <span class="pf-best-k">Best pull</span>
+        <span class="pf-best-k" data-i18n="bestPull">Best pull</span>
         <b class="pf-best-name" id="pf-best-name"></b>
         <span class="pf-best-meta" id="pf-best-meta"></span>
       </span>
@@ -1014,7 +1014,7 @@
   <!-- Account sheet: the paperwork, kept off the showcase. The auth verbs are
        the SAME nodes the auth renderer already drives, moved here from the
        bottom of the profile screen so there is one set of them. -->
-  <div class="acct-sheet" id="account-sheet" aria-hidden="true">
+  <div class="acct-sheet" id="account-sheet" role="dialog" aria-modal="true" aria-labelledby="acct-k" aria-hidden="true">
     <div class="acct-panel">
       <div class="acct-head">
         <span class="acct-k" id="acct-k">Account</span>

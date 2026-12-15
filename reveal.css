@@ -644,3 +644,29 @@
   #reveal-overlay .reveal-pack .seal-ring,
   #reveal-overlay .summary-strip .strip-thumb:hover{ animation:none !important; transform:none !important; }
 }
+
+
+/* ===================== 8. LAPTOP-HEIGHT FIT =============================
+   At 1280x747 the summary sheet used to overflow the overlay: the footer's
+   "ADD TO COLLECTION" sat at y=772 while the viewport was 747 tall, so the
+   one action the whole reveal exists for was cut off. The sheet may now
+   shrink and scroll inside the space above a footer that never leaves. */
+#reveal-overlay .summary-view{
+  min-height:0;
+  overflow-y:auto;
+  justify-content:center;
+  justify-content:safe center;
+  scrollbar-width:none;
+}
+#reveal-overlay .summary-view::-webkit-scrollbar{ display:none; }
+@media (max-height: 860px){
+  #reveal-overlay .summary-showcase{ width:min(46vw, 19vh, 230px) !important; }
+  #reveal-overlay .summary-banner{
+    font-size:clamp(15px, 3.4vw, 22px) !important;
+    margin-bottom:9px !important;
+  }
+  #reveal-overlay .summary-strip{ margin-top:8px !important; padding:7px 4px 5px !important; }
+  #reveal-overlay .summary-strip .strip-thumb img{ width:44px; }
+  #reveal-overlay .summary-label,#reveal-overlay #summary-label{ margin-top:7px; }
+  #reveal-overlay #summary-xp{ margin-top:6px; padding-top:5px !important; }
+}

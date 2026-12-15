@@ -1286,7 +1286,7 @@
     100%{ transform:scale(1); }
   }
   .stat-chip .num{font-family:'JetBrains Mono',monospace; font-size:16px; font-weight:700; color:var(--text);}
-  .stat-chip .lbl{font-family:'JetBrains Mono',monospace; font-size:8.5px; color:var(--text-dim); letter-spacing:0.1em; text-transform:uppercase; margin-top:3px;}
+  .stat-chip .lbl{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text-dim); letter-spacing:0.1em; text-transform:uppercase; margin-top:3px;}
 
   /* ---------- reveal overlay (one-by-one) ---------- */
   #reveal-overlay{

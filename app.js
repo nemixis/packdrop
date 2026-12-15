@@ -2807,6 +2807,13 @@
       questsDailyKicker:'DAILY', questsDaily:'Daily missions', questsWeeklyKicker:'WEEKLY', questsWeekly:'Weekly missions',
       unlockedToast:'unlocked!', shardsUnit:'shards', renameBinder:'Rename binder', save:'Save',
       searchCards:'Search cards…', gameAll:'All Games', gameMtg:'Magic', gamePokemon:'Pokémon', setsBtn:'Sets',
+      kickerMyAlbum:'My album', kickerMyShelf:'My shelf',
+      shopStation1:'Station 01', shopProfile:'Profile', shopStation2:'Station 02', shopBinders:'Binders',
+      atelierTitle:'The Atelier', exTitle:'The Exchange', exKicker:'Market',
+      exLead:'Every card here was opened by a real account. Buying moves it into your binder for good; selling pays shards into your wallet, minus a 5% fee.',
+      exBalance:'Balance', exSearch:'Search a card…', exSortCheap:'Cheapest first', exSortRich:'Most expensive', exSortNew:'Newest',
+      collectorId:'Collector ID', bestPull:'Best pull', atWallet:'Varnish',
+      dataExplainerLive:'Your collection is saved to your account. Export and Import are local backup copies; Reset clears this device\'s copy, never your account.',
       sortDefault:'Set order', sortPriceDesc:'Priciest', sortPriceAsc:'Cheapest',
       ownedAll:'All', ownedOnly:'Owned', ownedMissing:'Missing', loadingPrices:'Loading prices…'
     },
@@ -2917,6 +2924,13 @@
       cardsUnit:'cartes', cardSingular:'carte', xpToNextLevel:'XP avant le niveau suivant', bonusPackSingular:'booster bonus',
       unlockedToast:'débloqué !', shardsUnit:'éclats', renameBinder:'Renommer le classeur', save:'Enregistrer',
       searchCards:'Rechercher des cartes…', gameAll:'Tous les jeux', gameMtg:'Magic', gamePokemon:'Pokémon', setsBtn:'Extensions',
+      kickerMyAlbum:'Mon album', kickerMyShelf:'Mon classeur',
+      shopStation1:'Station 01', shopProfile:'Profil', shopStation2:'Station 02', shopBinders:'Classeurs',
+      atelierTitle:'L\u2019Atelier', exTitle:'L\u2019Échange', exKicker:'Marché',
+      exLead:'Chaque carte ici a été ouverte par un vrai compte. L\u2019acheter l\u2019ajoute définitivement à votre classeur ; la vendre crédite votre portefeuille en éclats, moins 5 % de frais.',
+      exBalance:'Solde', exSearch:'Rechercher une carte…', exSortCheap:'Moins chères d\u2019abord', exSortRich:'Plus chères d\u2019abord', exSortNew:'Nouvelles',
+      collectorId:'ID Collectionneur', bestPull:'Meilleur tirage', atWallet:'Vernis',
+      dataExplainerLive:'Votre collection est enregistrée sur votre compte. Export et Import sont des copies de secours locales ; Réinitialiser efface la copie de cet appareil, jamais votre compte.',
       sortDefault:'Ordre du set', sortPriceDesc:'Plus chères', sortPriceAsc:'Moins chères',
       ownedAll:'Toutes', ownedOnly:'Possédées', ownedMissing:'Manquantes', loadingPrices:'Chargement des prix…'
     }
@@ -2994,6 +3008,14 @@
       el.textContent = t(key);
     });
     $$('[data-i18n-placeholder]').forEach(el=>{ el.placeholder = t(el.dataset.i18nPlaceholder); });
+    updateDataExplainer();
+  }
+  // Settings > Your Data: the device-only wording is true for a guest save and
+  // false for a signed-in account (wallet + inventory live in Postgres).
+  function updateDataExplainer(){
+    const note = document.querySelector('#settings-data-section .settings-note');
+    if(!note) return;
+    note.textContent = currentUserId ? t('dataExplainerLive') : t('dataExplainer');
   }
   async function applyUiLang(){
     // <html lang> drives screen-reader pronunciation; it must follow the switch.
@@ -3012,6 +3034,8 @@
     updateBinderToolbarButtons();
     renderBinder();
     renderBindersList();
+    try{ renderColTabs(); }catch(_){}
+    try{ renderCollectionGames(); }catch(_){}
     if($('#binder-detail-overlay').classList.contains('active')) renderBinderDetail();
     // The room's own strings (tray labels, the "drop a card" hints, the hand
     // chip, the drawer's action) are generated in JS, so the [data-i18n] sweep
@@ -3238,11 +3262,34 @@
   $('#confirm-cancel-btn').addEventListener('click', ()=> closeConfirm(false));
   $('#confirm-overlay').addEventListener('click', (e)=>{ if(e.target.id==='confirm-overlay') closeConfirm(false); });
 
+  // ---------------- one Escape contract for the overlays that lack one -----
+  // Escape must take the topmost visible overlay's own close control (its close
+  // path carries cleanup), never a bare class toggle. Overlays with their own
+  // Escape handler are excluded so one press can never close two layers.
+  (function(){
+    const SELF_HANDLED = ['exp-sheet','scope-sheet','wish-sheet','notif-panel','odds-overlay','avatar-sheet','reveal-overlay','pd-intro'];
+    const CLOSE_SEL = '#acct-close,#settings-close,[id*="cancel"],[id$="-close"],[id$="-back"],[id*="dismiss"],[id$="-done"],.bd-back,.pp-close,.pp-back';
+    document.addEventListener('keydown', function(e){
+      if(e.key !== 'Escape' || e.defaultPrevented) return;
+      const open = [...document.querySelectorAll('[id*="overlay"],[id*="sheet"],[id*="modal"]')].filter(function(el){
+        if(!el.isConnected || SELF_HANDLED.indexOf(el.id) !== -1) return false;
+        const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+        const shown = cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity) > 0.01 && cs.pointerEvents !== 'none' && r.width > 0 && r.height > 0;
+        return shown || el.getAttribute('aria-hidden') === 'false';
+      });
+      if(!open.length) return;
+      open.sort(function(a,b){ return (parseInt(getComputedStyle(b).zIndex,10)||0) - (parseInt(getComputedStyle(a).zIndex,10)||0); });
+      const btn = open[0].querySelector(CLOSE_SEL);
+      if(btn){ btn.click(); e.preventDefault(); }
+    });
+  })();
+
   // ---------------- settings ----------------
   function updateSettingsPasswordVisibility(){
     $('#settings-password-section').style.display = currentUserId ? '' : 'none';
   }
   function openSettings(){
+    updateDataExplainer();
     $('#settings-sound-toggle').checked = soundEnabled;
     $('#settings-haptics-toggle').checked = hapticsEnabled;
     $('#settings-new-password').value = '';
@@ -17715,7 +17762,11 @@ function classifyTlaMainSet(cards){
     // so the click never fired — "I can't click back on Pokémon". Only rewrite
     // when the state actually differs.
     const cur = gamesHost.querySelector('.ag-chip.on');
-    if(gamesHost.children.length === 3 && cur && cur.dataset.cg === binderGameFilter) return;
+    // The guard must include the language: keyed on the filter alone, a
+    // language switch left the old English labels painted ("ALL GAMES" in FR).
+    const gkey = uiLang + '|' + binderGameFilter;
+    if(gamesHost.children.length === 3 && cur && gamesHost.dataset.gkey === gkey) return;
+    gamesHost.dataset.gkey = gkey;
     const opts = [['all', t('gameAll')], ['pokemon', t('gamePokemon')], ['mtg', t('gameMtg')]];
     gamesHost.innerHTML = opts.map(function(o){
       const on = binderGameFilter === o[0];
@@ -19530,7 +19581,7 @@ function classifyTlaMainSet(cards){
     const fr = uiLang === 'fr';
     const defs = [
       ['binders', fr ? 'Classeurs' : 'Binders'],
-      ['wishlist', (fr ? 'Wishlist' : 'Wishlist') + (WISH.items.length ? ' ' + WISH.items.length : '')]
+      ['wishlist', (fr ? 'Liste de souhaits' : 'Wishlist') + (WISH.items.length ? ' ' + WISH.items.length : '')]
     ];
     host.innerHTML = defs.map(function(d){
       return `<button class="col-tab${COL.tab === d[0] ? ' on' : ''}" data-coltab="${d[0]}" type="button">${d[1]}</button>`;

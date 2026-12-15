@@ -174,7 +174,7 @@
         'background:radial-gradient(120% 90% at 50% 0%,rgba(30,34,52,.96),rgba(4,5,9,.97));padding:20px;}'+
         '#pd-intro-card{width:min(430px,100%);background:#14161f;border:1px solid rgba(246,241,230,.14);border-radius:18px;'+
         'padding:22px;color:#f6f1e6;box-shadow:0 40px 80px -40px #000;text-align:left;}'+
-        '#pd-intro-kick{font-family:\'JetBrains Mono\',monospace;font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;'+
+        '#pd-intro-kick{font-family:\'JetBrains Mono\',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;'+
         'color:#e8c46a;margin-bottom:8px;}'+
         '#pd-intro-card h2{margin:0 0 8px;font-family:Fraunces,serif;font-weight:900;font-size:24px;line-height:1.15;}'+
         '#pd-intro-card p{margin:0 0 10px;font-size:13px;line-height:1.55;color:rgba(246,241,230,.7);}'+
@@ -212,6 +212,15 @@
       document.getElementById('pd-intro-go').addEventListener('click', function(){
         track('intro_cta', null);
         closeIntro();
+        // A first-time visitor has no account: the gate opens in sign-in mode
+        // by default, so this CTA has to flip it to sign-up or the promise
+        // ("open my first pack") lands on a form that asks them to sign in.
+        try{
+          var gate=document.getElementById('auth-screen');
+          var submit=document.getElementById('auth-submit');
+          var sw=document.getElementById('auth-switch-btn');
+          if(gate && gate.classList.contains('active') && submit && /sign in/i.test(submit.textContent) && sw) sw.click();
+        }catch(_){}
         var t=document.querySelector('.tab[data-tab="packs-screen"]');
         if(t) t.click();
       });

@@ -264,9 +264,9 @@
 }
 #auth-screen .auth-tagline,
 #account-nudge-overlay .auth-tagline{
-  font-family:var(--cx-mono); font-size:9px; font-weight:700;
-  letter-spacing:.16em; text-transform:uppercase;
-  color:rgba(20,19,25,.6);
+  font-family:var(--cx-mono); font-size:11px; font-weight:700;
+  letter-spacing:.14em; text-transform:uppercase;
+  color:rgba(20,19,25,.78);
 }
 #auth-screen .auth-input,
 #account-nudge-overlay .auth-input{
@@ -279,14 +279,14 @@
   min-height:44px;
 }
 #auth-screen .auth-input::placeholder,
-#account-nudge-overlay .auth-input::placeholder{ color:rgba(20,19,25,.45); }
+#account-nudge-overlay .auth-input::placeholder{ color:rgba(20,19,25,.7); }
 #auth-screen .auth-input:focus,
 #account-nudge-overlay .auth-input:focus{
   outline:2px solid var(--cx-red); outline-offset:2px;
 }
 #auth-screen .auth-error,
 #account-nudge-overlay .auth-error{
-  font-family:var(--cx-mono); font-size:9.5px; font-weight:700;
+  font-family:var(--cx-mono); font-size:11px; font-weight:700;
   letter-spacing:.06em; color:var(--cx-red-2);
 }
 /* one filled control on the surface, the same slab as every other CTA */
@@ -296,7 +296,8 @@
   background-image:linear-gradient(100deg,transparent 42%,rgba(255,255,255,.28) 50%,transparent 58%);
   border:2px solid var(--cx-ink);
   border-radius:4px;
-  color:var(--cx-paper);
+  /* ink on red measures 4.9:1; cream on the red gradient was 2.3:1 */
+  color:var(--cx-ink);
   font-family:'Dela Gothic One',Georgia,serif;
   font-size:15px; letter-spacing:.02em; text-transform:uppercase;
   box-shadow:4px 5px 0 rgba(0,0,0,.55);
@@ -307,22 +308,23 @@
   border:2px solid rgba(20,19,25,.55);
   border-radius:4px;
   color:var(--cx-ink);
-  font-family:var(--cx-mono); font-size:10px; font-weight:700;
+  font-family:var(--cx-mono); font-size:11px; font-weight:700;
   letter-spacing:.12em; text-transform:uppercase;
   min-height:44px;
 }
 #auth-screen .auth-switch,
 #account-nudge-overlay .auth-switch{
-  font-family:var(--cx-mono); font-size:9.5px; font-weight:700;
+  font-family:var(--cx-mono); font-size:11px; font-weight:700;
   letter-spacing:.08em; text-transform:uppercase;
-  color:rgba(20,19,25,.62);
+  color:rgba(20,19,25,.78);
 }
 #auth-screen .auth-switch button,
 #account-nudge-overlay .auth-switch button{
   background:transparent !important;
   border:0 !important;
   padding:0 2px !important;
-  color:var(--cx-red) !important;
+  /* deep red on paper is 4.9:1; the bright red link was 2.6:1 */
+  color:var(--cx-red-2) !important;
   font:inherit; font-weight:800;
   letter-spacing:inherit;
   text-decoration:underline;
