@@ -23,7 +23,7 @@
  * so the default is always "let the browser do it".
  */
 
-const VERSION = 'v63';
+const VERSION = 'v64';
 const SHELL_CACHE = 'packdrop-shell-' + VERSION;
 const FONT_CACHE = 'packdrop-fonts-' + VERSION;
 // Deliberately NOT tied to VERSION: shipping a new build must not throw away
@@ -53,6 +53,7 @@ const SHELL = [
   './leaderboard.min.css',
   './reveal.min.css',
   './chrome.min.css',
+  './mobile.min.css',
   './boot.js',
   './app.min.js',
   './manifest.json',

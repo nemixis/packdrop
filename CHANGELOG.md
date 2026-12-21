@@ -25,6 +25,17 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   trigger are `postgres`-only. Migration: `supabase/earns-2026-12.sql`.
 
 ### Fixed
+- **The Next/Add button stayed hidden after an automatic flip.** The auto-flip
+  path only marked the card idle and never revealed the primary CTA, so a
+  booster ended on a face-up card with no button until you tapped the card. The
+  CTA now appears on the flip's end — listener attached before the animation
+  starts (a reduced-motion flip would otherwise fire before it existed) — with
+  a 2.6s watchdog if the event is lost, and the duplicate listener is gone.
+- **The 40px touch floor was desktop-only.** It lived inside
+  `@media (min-width:1100px)`, so a phone shipped 26–36px chips and 6–9px
+  labels. New `mobile.css` (≤1099px, linked last) carries the phone floor:
+  40px controls, 44 for the primary row actions, the profile header and ID-card
+  controls, and a 10px floor for the micro labels. Service worker `v64`.
 - **The first card of a booster stayed face-down.** The flip waited for an
   `rsEnter` animationend that fired ~120ms before the listener was attached,
   so the card never flipped and only a manual tap revealed it. The flip now

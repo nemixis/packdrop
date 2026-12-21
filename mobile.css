@@ -1,0 +1,77 @@
+/* ============================================================================
+   PACKDROP — PHONE PASS (v64)
+   ----------------------------------------------------------------------------
+   The 40px touch floor and the readable type floor live inside the desktop
+   block (@media min-width:1100px), so a phone shipped with 26–36px chips and
+   6–9px labels. This layer is the phone side of the same rule: a 40px control
+   floor (44 for the primary row actions), and real type for the micro labels.
+
+   Everything is scoped to ≤1099px, the last breakpoint before the
+   1100px touch floor, so there is no jump at 900 where a tablet would lose
+   the same targets a phone has and linked last, after chrome.css. Selectors
+   repeat the per-screen wrapper (.booster-lang, .binder-head) because that
+   wrapper is what gives the old rules their specificity. font-size carries
+   !important: several screen rules key on a wrapper class and win the cascade
+   on a bare class, and a label that stays 6px is not a styling preference.
+
+   Measurements that drove it: 320/360/390/430 sweeps — shelf-chip 26px,
+   shelf-arrow 29px, lang-pill 25×14, pd-odds-cap 16px, ag-chip 34px,
+   ex-sellbar-btn 28px, dl-claim-btn 36px, lb-tab 36px, col-tab 36px,
+   pf-studio-btn/pp-share-btn 30px, pf-ach-all 15px, pf-ed 20px. 768px tablets
+   still measured with the phone sizes, so the layer stops at the 900px breakpoint.
+   ========================================================================== */
+
+@media (max-width:1099px){
+
+  /* --- Packs: the set rack, the language menu, the odds caption ----------- */
+  #app #packs-screen .booster-lang .lang-pill{
+    min-height:40px; padding:0 10px; font-size:11px !important;
+  }
+  #app #packs-screen .pd-odds-cap{
+    min-height:40px; display:inline-flex; align-items:center; font-size:11px !important;
+  }
+  #app #packs-screen .shelf-chip{ min-height:36px; font-size:11px !important; }
+  #app #packs-screen .shelf-arrow{ width:36px; height:36px; }
+
+  /* --- Collection: filter chips and the set picker ------------------------ */
+  #app #collection-screen .ag-chip{ min-height:40px; font-size:11px !important; }
+  #app #collection-screen .album-sets-btn{ min-height:40px; font-size:11px !important; }
+
+  /* --- Binders: the tab strip ------------------------------------------- */
+  #app #binders-screen .col-tab{ min-height:40px; font-size:11px !important; }
+
+  /* --- Exchange: board tabs, chips, and the sell action ------------------- */
+  #app #exchange-screen .ex-tab{ min-height:40px; font-size:11px !important; }
+  #app #exchange-screen .ex-chip{ min-height:36px; font-size:11px !important; }
+  #app #exchange-screen .ex-sellbar-btn{
+    min-height:44px; padding:12px 16px; font-size:10px !important;
+  }
+
+  /* --- Rewards: the claim row is the primary action of the day ----------- */
+  #app #achievements-screen .dl-claim-btn{ min-height:44px; font-size:11px !important; }
+
+  /* --- Leaderboard: the board switch ------------------------------------- */
+  #app #leaderboard-screen .lb-tab{ min-height:40px; font-size:11px !important; }
+
+  /* --- Profile: header actions and the small controls inside the ID card - */
+  #app #profile-screen .binder-head .pf-studio-btn,
+  #app #profile-screen .binder-head .pp-share-btn{ min-height:36px; font-size:10px !important; }
+  #app #profile-screen .binder-head .icon-gear{ width:36px; min-height:36px; }
+  #app #profile-screen .pf-ach-all{
+    min-height:36px; padding:7px 10px; font-size:10px !important;
+  }
+  #app #profile-screen .pf-ed{ width:36px; height:36px; font-size:12px !important; }
+  #app #profile-screen .ls-name-edit{ width:30px; height:40px; }
+
+  /* --- Type: 6–9px labels become readable on a phone --------------------- */
+  #app #achievements-screen :is(.dl-day-day, .dl-day-label, .dl-day-rwd){
+    font-size:10px !important; line-height:1.25;
+  }
+  #app #exchange-screen :is(.ex-wallet-k, .sb-label, .sb-caret){
+    font-size:10px !important;
+  }
+  #app #atelier-shop :is(.at-wallet-k, .at-tab-k){ font-size:10px !important; }
+  #app #profile-screen :is(.ls-wallet-lbl, .pf-id-top-r, .pf-case-n){
+    font-size:10px !important;
+  }
+}

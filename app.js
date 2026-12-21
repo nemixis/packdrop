@@ -13902,11 +13902,25 @@ function classifyTlaMainSet(cards){
       if(!el) return;
       let tier = revealTier(currentPull[revealIndex]).tier;
       let started = false;
+      let ctaWatchdog = 0;
+      const revealCta = () => {
+        const btn = $('#advance-btn');
+        if(!btn) return;
+        btn.textContent = (revealIndex === currentPull.length - 1) ? t('addToCollectionBtn') : t('nextCard');
+        btn.classList.remove('hidden');
+        syncShareBtn();
+      };
       const onFlipEnd = function onFlipEnd(e){
         if(e.animationName === 'flipCard' || e.animationName === 'flipCardBig'){
           el.removeEventListener('animationend', onFlipEnd);
           el.classList.remove('flip-t0','flip-t1','flip-t2','flip-t3','flip-t4');
           el.classList.add('idle-flipped');
+          clearTimeout(ctaWatchdog);
+          // The auto-flip path used to stop at idle-flipped: the card was
+          // face-up and the only move left was tapping it. The Next/Add
+          // button is the primary action and must be on screen the moment the
+          // flip lands, on the same beat as the manual tap path.
+          revealCta();
         }
       };
       const startFlip = function(){
@@ -13914,7 +13928,14 @@ function classifyTlaMainSet(cards){
         started = true;
         tier = revealTier(currentPull[revealIndex]).tier;
         if(tier >= 3) spawnPackFX();
+        // Listen before starting: a reduced-motion flip (0.001ms) or an
+        // animation that already finished would fire animationend before this
+        // listener existed, and the CTA would never appear.
+        el.addEventListener('animationend', onFlipEnd);
         el.classList.add('flipped','t' + tier,'flip-t' + tier);
+        // Belt and braces: if the animation event is lost (backgrounded tab,
+        // interrupted animation) the CTA still lands, just late.
+        ctaWatchdog = setTimeout(revealCta, 2600);
         // The next tap advances the pack, not a second flip of the same card.
         el.dataset.autoFlipped = '1';
         // The wrapper carries the tier for the rays and the ambient glow — on
@@ -13927,7 +13948,6 @@ function classifyTlaMainSet(cards){
         const singleEl = $('#reveal-single');
         if(singleEl) singleEl.style.visibility = '';
         $('#rs-hint').style.display = 'none';
-        el.addEventListener('animationend', onFlipEnd);
         sfxFlip(currentPull[revealIndex].rarity, currentPull[revealIndex].foil, tier >= 2);
         const glowEl = $('#rs-glow');
         if(glowEl) glowEl.style.setProperty('--glow-c', revealTier(currentPull[revealIndex]).cfg.glow);
