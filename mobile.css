@@ -74,4 +74,37 @@
   #app #profile-screen :is(.ls-wallet-lbl, .pf-id-top-r, .pf-case-n){
     font-size:10px !important;
   }
+
+  /* --- Binder room: header tools and the printed micro labels ------------- */
+  #app #binder-detail-overlay .bd-header{ gap:6px; }
+  #app #binder-detail-overlay .bd-back,
+  #app #binder-detail-overlay .bd-visibility,
+  #app #binder-detail-overlay .bd-share,
+  #app #binder-detail-overlay .bd-menu{ width:40px; height:40px; }
+  #app #binder-detail-overlay :is(.bdh span, .bd-slotnum, .bd-page-tab, .bd-page-num, .bd-pagelabel, .bd-eyebrow){
+    font-size:10px !important;
+  }
+
+  /* The dock is the one control you always need in a binder. On a phone it
+     pins above the tab bar instead of sitting under the fold, and the screen
+     keeps bottom padding so the last page can be scrolled clear of it. */
+  #app #binder-detail-overlay .bd-dock{
+    position:fixed; left:8px; right:8px; bottom:calc(16px + var(--tabbar-clearance));
+    margin:0; z-index:9;
+  }
+  #app #binders-screen.is-detail{ padding-bottom:calc(120px + var(--tabbar-clearance)); }
+
+  /* --- Binder shelf: the printed meta on the cards and the new-binder tile - */
+  #app #binders-screen :is(.ah-kicker, .br-meta, .nbt-lbl){
+    font-size:10px !important;
+  }
+}
+
+/* At 320 the five 40px tools leave too little room for the binder name. */
+@media (max-width:359px){
+  #app #binder-detail-overlay .bd-back,
+  #app #binder-detail-overlay .bd-visibility,
+  #app #binder-detail-overlay .bd-share,
+  #app #binder-detail-overlay .bd-menu{ width:36px; height:36px; }
+  #app #binder-detail-overlay .bd-name{ font-size:13px; }
 }

@@ -36,6 +36,11 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   labels. New `mobile.css` (≤1099px, linked last) carries the phone floor:
   40px controls, 44 for the primary row actions, the profile header and ID-card
   controls, and a 10px floor for the micro labels. Service worker `v64`.
+- **The binder room was still laid out for a wide screen.** Its header tools
+  were 28px, the printed page/slot labels 6–8.5px, and the dock sat under the
+  tab bar or below the fold on short screens. `mobile.css` now gives the header
+  36–40px tools, 10px labels, pins the dock above the tab bar with scroll room
+  so the last page clears it, and bumps the shelf meta. Service worker `v65`.
 - **The first card of a booster stayed face-down.** The flip waited for an
   `rsEnter` animationend that fired ~120ms before the listener was attached,
   so the card never flipped and only a manual tap revealed it. The flip now
