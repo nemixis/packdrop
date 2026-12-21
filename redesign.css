@@ -1027,6 +1027,7 @@ body:has(#packs-screen.active) .coach{ display:none !important; }
     grid-template-columns:minmax(0,1fr) 420px;
     grid-template-areas:
       "game   side"
+      "toggle side"
       "pack   side"
       "rackhead rackhead"
       "rack   rack"
@@ -1077,8 +1078,10 @@ body:has(#packs-screen.active) .coach{ display:none !important; }
   #app #packs-screen .pd-seal{ width:54px; height:54px; font-size:12px; }
   #app #packs-screen .pd-sub{ font-size:10.5px; margin-top:12px; }
 
-  /* Play / Collector rides the top row beside the game sign, not below the hero */
-  #app #packs-screen .toggle-row{ grid-area:game; justify-self:end; align-self:start; padding:0; }
+  /* Play / Collector rides its own row under the game sign — it must not
+     share the game cell, or the pill covers the Pokémon chip and eats the
+     click (measured at 1280px: the toggle sat at the same x/y as the switcher). */
+  #app #packs-screen .toggle-row{ grid-area:toggle; justify-self:start; align-self:start; padding:0; }
   #app #packs-screen .booster-toggle{ width:auto; min-width:262px; }
   #app #packs-screen .bt-opt{ font-size:10.5px; padding:7px 12px; }
 

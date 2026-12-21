@@ -44,6 +44,11 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   overlay now has its own switcher: the other game switches and closes the
   modal, and tapping the active game dismisses it. Both switchers share one
   delegated handler, so a re-render can't detach the click listener.
+- **The Pokémon chip was unclickable on desktop.** At 1100px+ the Play/Collector
+  toggle was assigned to the same grid cell as the game switcher and sat on
+  top of it (measured at 1280px: the toggle pill covered the switcher's right
+  edge and swallowed the click). The toggle now has its own row under the
+  switcher, so both chips are clickable.
 
 ### Added
 - **Secrets of Strixhaven (SOS).** The 2026-04-24 Magic set is ported end to end:
