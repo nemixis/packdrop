@@ -3397,12 +3397,19 @@
 
   /* toast */
   #toast{
-    position:absolute; left:50%; top:calc(14px + var(--safe-top));
-    transform:translateX(-50%) translateY(-140%);
+    position:fixed; left:50%; top:calc(14px + var(--safe-top));
+    transform:translateX(-50%) translateY(-160%);
     background:var(--void-3); border:1px solid var(--border);
     padding:9px 16px; border-radius:20px; font-family:'JetBrains Mono',monospace;
-    font-size:11.5px; z-index:50; transition:transform 0.35s cubic-bezier(.2,.8,.3,1.2);
-    white-space:nowrap;
+    font-size:11.5px; z-index:50;
+    /* Long errors ("Couldn't load <set> — check your connection and try
+       again") must stay on a 320px screen: the old nowrap pill was ~490px
+       wide and hung half off each edge. Fixed, not absolute, so a transformed
+       ancestor can't drag it off the viewport. */
+    max-width:calc(100vw - 24px); width:max-content; max-width:calc(100vw - 24px);
+    white-space:normal; text-align:center; line-height:1.35;
+    overflow-wrap:anywhere;
+    transition:transform 0.35s cubic-bezier(.2,.8,.3,1.2);
     backdrop-filter:blur(10px);
     box-shadow:0 14px 34px -12px rgba(0,0,0,0.55);
   }

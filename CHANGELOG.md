@@ -40,7 +40,13 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   were 28px, the printed page/slot labels 6–8.5px, and the dock sat under the
   tab bar or below the fold on short screens. `mobile.css` now gives the header
   36–40px tools, 10px labels, pins the dock above the tab bar with scroll room
-  so the last page clears it, and bumps the shelf meta. Service worker `v65`.
+  so the last page scrolls clear of it, and bumps the shelf meta. Service worker `v65`.
+  - **A failed set load could strand the screen.** The toast was a nowrap pill
+  (~490px) that hung half off a 320px screen, and a load that threw or hung
+  left the full-screen loader up until its watchdog. The toast now wraps inside
+  the viewport and is fixed to it; every set load goes through a 15s guard that
+  always closes the loader and reports "couldn't load" vs "taking too long".
+  Service worker `v66`.
 - **The first card of a booster stayed face-down.** The flip waited for an
   `rsEnter` animationend that fired ~120ms before the listener was attached,
   so the card never flipped and only a manual tap revealed it. The flip now

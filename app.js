@@ -11320,6 +11320,26 @@ function classifyTlaMainSet(cards){
     $('#expansion-loader').classList.remove('active');
   }
 
+  // Every path that opens the full-screen loader must close it, including a
+  // throw and a load that never settles. The watchdog only hides the overlay;
+  // this also tells the caller the set did not come through, so the player gets
+  // a message instead of a silent return to the old set. 15s matches the
+  // watchdog: slower than that is a retry, not a load.
+  async function loadExpansionWithGuard(code, label){
+    showExpansionLoader(label);
+    let timedOut = false;
+    const guard = new Promise(resolve => setTimeout(() => { timedOut = true; resolve(false); }, 15000));
+    try{
+      const ok = await Promise.race([loadExpansionPools(code), guard]);
+      return { ok: !!ok, timedOut };
+    }catch(e){
+      console.warn('[expansion] load threw', e);
+      return { ok: false, timedOut: false };
+    }finally{
+      hideExpansionLoader();
+    }
+  }
+
   function renderGameSwitcher(){
     const html = Object.keys(GAMES).map(g=>{
       const exp = Object.values(EXPANSIONS).find(e=>e.game===g);
@@ -11901,11 +11921,11 @@ function classifyTlaMainSet(cards){
       return false;
     }
     if(!pools[code]){
-      showExpansionLoader(expLabel(code));
-      const ok = await loadExpansionPools(code);
-      hideExpansionLoader();
-      if(!ok){
-        toast((uiLang==='fr'?"Impossible de charger ":"Couldn't load ") + expLabel(code) + (uiLang==='fr'?" — réessayez":" — try again"));
+      const g = await loadExpansionWithGuard(code, expLabel(code));
+      if(!g.ok){
+        toast(g.timedOut
+          ? (uiLang==='fr'?"Ce set prend trop de temps — réessayez":"This set is taking too long — try again")
+          : (uiLang==='fr'?"Impossible de charger ":"Couldn't load ") + expLabel(code) + (uiLang==='fr'?" — réessayez":" — try again"));
         return false;
       }
     }
@@ -18695,11 +18715,11 @@ function classifyTlaMainSet(cards){
     if(exp && !isExpansionUnlocked(exp)){ closeScopeSheet(); showUnlockOverlay(); return; }
     if(exp && !pools[exp]){
       closeScopeSheet();
-      showExpansionLoader(expLabel(exp));
-      const ok = await loadExpansionPools(exp);
-      hideExpansionLoader();
-      if(!ok){
-        toast((uiLang==='fr'?'Impossible de charger ':'Couldn\'t load ') + expLabel(exp) + (uiLang==='fr'?' — réessayez':' — try again'));
+      const g = await loadExpansionWithGuard(exp, expLabel(exp));
+      if(!g.ok){
+        toast(g.timedOut
+          ? (uiLang==='fr'?"Cet ensemble prend trop de temps — réessayez":"This set is taking too long — try again")
+          : (uiLang==='fr'?'Impossible de charger ':'Couldn\'t load ') + expLabel(exp) + (uiLang==='fr'?' — réessayez':' — try again'));
         return;
       }
     }
