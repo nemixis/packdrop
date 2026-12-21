@@ -34,11 +34,11 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   wrap carried a `filter: drop-shadow`, which flattens the `preserve-3d` flip
   in engines that honour it; the shadow is now a `box-shadow` on the same box,
   so the 3D flip survives.
-- **The game switch could leave the chips on the old game.** The handler
-  awaited the pool/language step before re-rendering, so a slow or failed step
-  left `currentGame` and the chips out of sync and the switch-back returned
-  early. The target game is now committed and painted before any await, and a
-  failed load reverts with its UI.
+- **The game switch could feel locked.** The handler awaited the new set's
+  pool before repainting, so the chips kept the old game during the fetch and
+  a tap on the other chip was dropped as "already there" — which read as the
+  new game being locked. The switch is now immediate; the pool loads in the
+  background and only refreshes the pack count.
 
 ### Added
 - **Secrets of Strixhaven (SOS).** The 2026-04-24 Magic set is ported end to end:

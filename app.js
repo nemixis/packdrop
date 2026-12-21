@@ -11327,33 +11327,46 @@ function classifyTlaMainSet(cards){
       return `<button class="game-chip${g===currentGame?' active':''}" data-game="${g}" ${style}>${GAMES[g].label}</button>`;
     }).join('');
   }
-  $('#game-switcher').addEventListener('click', async (e)=>{
+  let gameLoadToken = 0;
+  $('#game-switcher').addEventListener('click', (e)=>{
     const btn = e.target.closest('.game-chip');
     if(!btn) return;
     const g = btn.dataset.game;
     if(g === currentGame) return;
     const firstExp = Object.keys(EXPANSIONS).find(k=>EXPANSIONS[k].game===g && EXPANSIONS[k].openable!==false && isExpansionUnlocked(k))
       || Object.keys(EXPANSIONS).find(k=>EXPANSIONS[k].game===g && EXPANSIONS[k].openable!==false);
+    if(!firstExp){ toast(uiLang==='fr' ? 'Aucun set disponible' : 'No sets available'); return; }
     if(!isExpansionUnlocked(firstExp)){
       showUnlockOverlay();
       return;
     }
-    if(!pools[firstExp]){
-      showExpansionLoader(expLabel(firstExp));
-      const ok = await loadExpansionPools(firstExp);
-      hideExpansionLoader();
-      if(!ok){ toast((uiLang==='fr'?"Impossible de charger ":"Couldn't load ") + expLabel(firstExp) + (uiLang==='fr'?" — réessayez":" — try again")); return; }
-    }
+    // Switch first, load second. The pool is only needed to fill in the pack's
+    // card count and the pack detail; the switcher, the expansion rail and the
+    // sleeve are all data-driven without it. Waiting here used to leave the
+    // chips showing the old game for the length of the fetch, so a tap on the
+    // other chip during that window hit the stale currentGame and was dropped —
+    // which read as the new game being locked. Commit and paint synchronously,
+    // then fetch the pool in the background; a late success only refreshes the
+    // pack visual for the set still on screen.
+    const token = ++gameLoadToken;
     currentGame = g;
     currentExpansion = firstExp;
     expandedSeriesKey = null;
     applyExpansionTheme(firstExp);
-    await ensureValidLangForContext();
     renderGameSwitcher();
     renderExpansionSwitcher();
     updateBoosterUiForExpansion();
     renderPackVisual();
     vibrate(12);
+    ensureValidLangForContext().catch(function(){});
+    if(!pools[firstExp]){
+      loadExpansionPools(firstExp).then(function(ok){
+        if(!ok || token !== gameLoadToken) return;
+        if(currentGame === g && currentExpansion === firstExp) renderPackVisual();
+      }).catch(function(){
+        if(token === gameLoadToken) toast(uiLang==='fr' ? 'Impossible de charger le set — réessayez' : "Couldn't load the set — try again");
+      });
+    }
   });
 
   function updateBoosterUiForExpansion(){
