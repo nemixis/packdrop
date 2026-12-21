@@ -39,6 +39,11 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   a tap on the other chip was dropped as "already there" — which read as the
   new game being locked. The switch is now immediate; the pool loads in the
   background and only refreshes the pack count.
+- **The unlock screen trapped the game switcher.** Opening the unlock overlay
+  covered the packs-screen toggle, so the other game looked unclickable. The
+  overlay now has its own switcher: the other game switches and closes the
+  modal, and tapping the active game dismisses it. Both switchers share one
+  delegated handler, so a re-render can't detach the click listener.
 
 ### Added
 - **Secrets of Strixhaven (SOS).** The 2026-04-24 Magic set is ported end to end:

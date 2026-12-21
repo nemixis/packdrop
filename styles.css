@@ -8512,6 +8512,7 @@
 #unlock-overlay .ls-scroll::-webkit-scrollbar{ width:6px; }
 #unlock-overlay .ls-scroll::-webkit-scrollbar-thumb{ background:rgba(246,238,220,.18); border-radius:3px; }
 #unlock-overlay .ls-scroll::-webkit-scrollbar-track{ background:transparent; }
+#unlock-overlay .game-switcher{ margin:0 0 12px; }
 #unlock-overlay .uo-ledger{
   position:relative; overflow:hidden;
   display:grid; grid-template-columns:minmax(0,1fr) auto; gap:18px; align-items:center;

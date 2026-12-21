@@ -11321,17 +11321,19 @@ function classifyTlaMainSet(cards){
   }
 
   function renderGameSwitcher(){
-    $('#game-switcher').innerHTML = Object.keys(GAMES).map(g=>{
+    const html = Object.keys(GAMES).map(g=>{
       const exp = Object.values(EXPANSIONS).find(e=>e.game===g);
       const style = g===currentGame ? `style="--game-c:${exp.accent}; --game-c-dim:${exp.accentDim}"` : '';
       return `<button class="game-chip${g===currentGame?' active':''}" data-game="${g}" ${style}>${GAMES[g].label}</button>`;
     }).join('');
+    $('#game-switcher').innerHTML = html;
+    // The unlock screen carries its own switcher so a player is never stranded
+    // on a modal with the game toggle sitting behind it.
+    const u = $('#unlock-switcher');
+    if(u) u.innerHTML = html;
   }
   let gameLoadToken = 0;
-  $('#game-switcher').addEventListener('click', (e)=>{
-    const btn = e.target.closest('.game-chip');
-    if(!btn) return;
-    const g = btn.dataset.game;
+  function switchGame(g){
     if(g === currentGame) return;
     const firstExp = Object.keys(EXPANSIONS).find(k=>EXPANSIONS[k].game===g && EXPANSIONS[k].openable!==false && isExpansionUnlocked(k))
       || Object.keys(EXPANSIONS).find(k=>EXPANSIONS[k].game===g && EXPANSIONS[k].openable!==false);
@@ -11358,6 +11360,10 @@ function classifyTlaMainSet(cards){
     updateBoosterUiForExpansion();
     renderPackVisual();
     vibrate(12);
+    // A switch from the unlock screen closes the modal so the new game is
+    // actually visible; the overlay's own switcher is the way out.
+    const overlay = $('#unlock-overlay');
+    if(overlay && overlay.classList.contains('active')) overlay.classList.remove('active');
     ensureValidLangForContext().catch(function(){});
     if(!pools[firstExp]){
       loadExpansionPools(firstExp).then(function(ok){
@@ -11367,6 +11373,23 @@ function classifyTlaMainSet(cards){
         if(token === gameLoadToken) toast(uiLang==='fr' ? 'Impossible de charger le set — réessayez' : "Couldn't load the set — try again");
       });
     }
+  }
+  // One delegated handler for both switchers (packs screen + unlock screen).
+  // Delegating on document keeps the chips live even if a re-render replaces
+  // either container, and the unlock switcher is reachable while its modal is open.
+  document.addEventListener('click', (e)=>{
+    const btn = e.target.closest('#game-switcher .game-chip, #unlock-switcher .game-chip');
+    if(!btn) return;
+    const g = btn.dataset.game;
+    // On the unlock screen, tapping the already-active game is "back": close
+    // the modal instead of doing nothing. Switching to the other game closes
+    // it too, inside switchGame.
+    if(btn.closest('#unlock-switcher') && g === currentGame){
+      const overlay = $('#unlock-overlay');
+      if(overlay && overlay.classList.contains('active')) overlay.classList.remove('active');
+      return;
+    }
+    switchGame(g);
   });
 
   function updateBoosterUiForExpansion(){
@@ -23316,6 +23339,7 @@ async function renderProfileScreen(){
   }
 
   function showUnlockOverlay(){
+    renderGameSwitcher(); // populate the switcher inside the modal too
     renderProfileScreen(); // keeps #ls-unlocks fresh even if Profile was never opened first
     $('#unlock-overlay').classList.add('active');
   }
