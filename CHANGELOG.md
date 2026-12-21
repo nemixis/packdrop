@@ -47,6 +47,12 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   the viewport and is fixed to it; every set load goes through a 15s guard that
   always closes the loader and reports "couldn't load" vs "taking too long".
   Service worker `v66`.
+- **The error pill could still run past the screen edge.** On phones the toast
+  now spans the width (≤600px) and wraps at the screen edge. Magic's language
+  menu also read the expansion key as the Scryfall set code (ff vs fin), so it
+  could fall back to English; it now scans the correct set
+  (`setRoles.main`) with one paginated request and re-scans when the menu opens.
+  Service worker `v67`.
 - **The first card of a booster stayed face-down.** The flip waited for an
   `rsEnter` animationend that fired ~120ms before the listener was attached,
   so the card never flipped and only a manual tap revealed it. The flip now

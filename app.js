@@ -2646,33 +2646,50 @@
   // exist. One search per language per set, cached on the box.
   const MTG_SET_LANGS = {};
   let MTG_SET_LANGS_LOADING = {};
+  // The expansion key is not the Scryfall set code: ff is Final Fantasy but the
+  // Scryfall set is fin (setRoles.main), so querying set:ff found the wrong
+  // set and the menu stayed English. Ask Scryfall for the set's prints once,
+  // paginate, and collect the languages actually printed — one request instead
+  // of seven, so a rate-limited language cannot silently disappear.
+  function mtgScryfallCode(code){
+    const exp = EXPANSIONS[code];
+    return (exp && exp.setRoles && exp.setRoles.main) || code;
+  }
   function mtgSetLangCacheRead(code){
-    try{ const raw = localStorage.getItem('pd:mtglangs-v1:'+code); if(raw) return JSON.parse(raw); }catch(e){}
+    try{ const raw = localStorage.getItem('pd:mtglangs-v2:'+code); if(raw) return JSON.parse(raw); }catch(e){}
     return null;
   }
-  async function loadMtgSetLanguages(code){
-    if(MTG_SET_LANGS[code] || MTG_SET_LANGS_LOADING[code]) return MTG_SET_LANGS[code] || null;
-    const cached = mtgSetLangCacheRead(code);
-    if(cached && cached.length){ MTG_SET_LANGS[code] = cached; return cached; }
+  async function scanMtgSetLanguages(code){
+    const found = new Set(['en']);
+    let url = 'https://api.scryfall.com/cards/search?' + new URLSearchParams({
+      q: 'set:' + mtgScryfallCode(code), unique: 'prints', page: '1'
+    }).toString();
+    for(let page=0; page<8 && url; page++){
+      try{
+        const res = await fetch(url);
+        if(!res.ok) break;
+        const j = await res.json();
+        (j.data || []).forEach(c => { if(c && c.lang) found.add(c.lang); });
+        url = j.next_page || null;
+      }catch(e){ break; }
+    }
+    return LANGUAGES.filter(l => found.has(l.code)).map(l => l.code);
+  }
+  async function loadMtgSetLanguages(code, force){
+    if(!force && (MTG_SET_LANGS[code] || MTG_SET_LANGS_LOADING[code])) return MTG_SET_LANGS[code] || null;
+    if(!force){
+      const cached = mtgSetLangCacheRead(code);
+      if(cached && cached.length){ MTG_SET_LANGS[code] = cached; return cached; }
+    }
     MTG_SET_LANGS_LOADING[code] = true;
     try{
-      const found = ['en'];
-      await Promise.all(LANGUAGES.map(async l=>{
-        if(l.code === 'en') return;
-        try{
-          const res = await fetch('https://api.scryfall.com/cards/search?unique=prints&q=' +
-            encodeURIComponent('set:'+code+' lang:'+l.code) + '&include_extras=false');
-          if(!res.ok) return;
-          const j = await res.json();
-          if(j.data && j.data.length) found.push(l.code);
-        }catch(e){}
-      }));
+      const found = await scanMtgSetLanguages(code);
       MTG_SET_LANGS[code] = found;
-      try{ localStorage.setItem('pd:mtglangs-v1:'+code, JSON.stringify(found)); }catch(e){}
+      try{ localStorage.setItem('pd:mtglangs-v2:'+code, JSON.stringify(found)); }catch(e){}
+      return found;
     } finally {
       MTG_SET_LANGS_LOADING[code] = false;
     }
-    return MTG_SET_LANGS[code];
   }
   function languagesForCurrentContext(){
     const exp = EXPANSIONS[currentExpansion];
@@ -12382,15 +12399,23 @@ function classifyTlaMainSet(cards){
     // clear localStorage, so a short list would otherwise stick for good.
     // Re-check on demand; it is six small requests on a user action.
     const code = currentExpansion;
-    const pool = pools[code];
     const exp = EXPANSIONS[code];
-    if(!exp || exp.game !== 'pokemon' || !pool || !pool.tcgdexSetId) return;
-    const langs = await detectAndCacheTcgdexLanguages(code, pool.tcgdexSetId);
-    if(!langs || !langs.length) return;
-    if((pool.languages || []).join() !== langs.join()){
-      pool.languages = langs;
-      sSetCache(poolCacheKey(code), packPool(pool)).catch(()=>{});
+    if(!exp) return;
+    if(exp.game === 'pokemon'){
+      const pool = pools[code];
+      if(!pool || !pool.tcgdexSetId) return;
+      const langs = await detectAndCacheTcgdexLanguages(code, pool.tcgdexSetId);
+      if(!langs || !langs.length) return;
+      if((pool.languages || []).join() !== langs.join()){
+        pool.languages = langs;
+        sSetCache(poolCacheKey(code), packPool(pool)).catch(()=>{});
+      }
+      renderLangMenu();
+      return;
     }
+    // Magic: re-scan on every open so a short/stale cache cannot keep the menu
+    // at English. The scan uses the Scryfall set code and is cheap (1-2 requests).
+    await loadMtgSetLanguages(code, true);
     renderLangMenu();
   });
   $('#lang-menu').addEventListener('click', async (e)=>{

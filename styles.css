@@ -3415,6 +3415,16 @@
   }
   #toast.show{transform:translateX(-50%) translateY(0%);}
 
+  /* Phones: a full-width bar that wraps at the screen edge, so a long error
+     can never run past the left or right limit regardless of 100vw/zoom. */
+  @media (max-width:600px){
+    #toast{
+      left:12px; right:12px; width:auto; max-width:none;
+      transform:translateY(-160%);
+    }
+    #toast.show{ transform:translateY(0); }
+  }
+
   /* Storage-budget warning. Deliberately a persistent banner rather than a
      toast: the player has to act (export, then free space), and a 1.8s
      toast would vanish before they read it. */
