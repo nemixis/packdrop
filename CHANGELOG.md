@@ -24,6 +24,22 @@ Notable changes to PackDrop. Dates are commit dates, not release dates.
   All new functions are revoked from `public`/`anon`; internal helpers and the
   trigger are `postgres`-only. Migration: `supabase/earns-2026-12.sql`.
 
+### Fixed
+- **The first card of a booster stayed face-down.** The flip waited for an
+  `rsEnter` animationend that fired ~120ms before the listener was attached,
+  so the card never flipped and only a manual tap revealed it. The flip now
+  starts on the 620ms beat (still waiting for rsEnter if it is genuinely
+  running), and the first tap after it advances instead of re-flipping.
+- **The reveal card could show its back after the flip in Firefox.** The card
+  wrap carried a `filter: drop-shadow`, which flattens the `preserve-3d` flip
+  in engines that honour it; the shadow is now a `box-shadow` on the same box,
+  so the 3D flip survives.
+- **The game switch could leave the chips on the old game.** The handler
+  awaited the pool/language step before re-rendering, so a slow or failed step
+  left `currentGame` and the chips out of sync and the switch-back returned
+  early. The target game is now committed and painted before any await, and a
+  failed load reverts with its UI.
+
 ### Added
 - **Secrets of Strixhaven (SOS).** The 2026-04-24 Magic set is ported end to end:
   Scryfall main set (368 cards) with Play and Collector booster generators, the

@@ -8001,8 +8001,13 @@
   #reveal-overlay .reveal-single{ perspective:1400px; }
   #reveal-overlay .rs-card-wrap{
     width:min(80vw, 46vh, 380px); aspect-ratio:5/7;
+    border-radius:10px;
     animation:rvRise .85s cubic-bezier(.16,.85,.24,1) both, rvFloat 7s ease-in-out 1.1s infinite;
-    filter:drop-shadow(0 50px 70px rgba(0,0,0,.78));
+    /* No filter here: a filter on the perspective element flattens the card's
+       3D, and Firefox then shows the back (or nothing) once the flip ends.
+       The shadow is a box-shadow on the same box, which does not touch
+       transform-style. */
+    box-shadow:0 50px 70px rgba(0,0,0,.78);
   }
   #reveal-overlay .rs-card{
     border-radius:10px;

@@ -13855,26 +13855,17 @@ function classifyTlaMainSet(cards){
     // before the card flips so the reveal reads as one motion (crack -> card).
     triggerPackCrack();
     renderCurrentSingle();
-    // After the crack lands (0.62s), the card flips open to reveal the art.
-    // The player then skips/advance; the first tap is spent on the crack.
+    // After the crack lands (0.62s) the card flips open by itself. The flip
+    // must not wait on the card's entrance animation: rsEnter runs 0.5s and
+    // the old listener was attached at 620ms, i.e. after it had already ended,
+    // so the card sat on its back forever and only a manual tap revealed it.
+    // Start the flip on the beat; wait for rsEnter only while it is still
+    // running, and never past the sleeve beat.
     (function openAfterCrack(){
-      const me = this;
       const el = $('#rs-card');
       if(!el) return;
-      const onEnter = function onEnterEnd(e){
-        if(e.animationName === 'rsEnter'){
-          el.removeEventListener('animationend', onEnterEnd);
-          el.classList.remove('rs-card-enter');
-          el.classList.add('flipped','t' + tier);
-          el.addEventListener('animationend', onFlipEnd);
-          sfxFlip(currentPull[revealIndex].rarity, currentPull[revealIndex].foil, tier >= 2);
-          const glowEl = $('#rs-glow');
-          if(glowEl) glowEl.style.setProperty('--glow-c', revealTier(currentPull[revealIndex]).cfg.glow);
-          $('#rs-hint').style.display = 'none';
-          coachDoneFor(1);
-        }
-      };
-      let tier;
+      let tier = revealTier(currentPull[revealIndex]).tier;
+      let started = false;
       const onFlipEnd = function onFlipEnd(e){
         if(e.animationName === 'flipCard' || e.animationName === 'flipCardBig'){
           el.removeEventListener('animationend', onFlipEnd);
@@ -13882,11 +13873,14 @@ function classifyTlaMainSet(cards){
           el.classList.add('idle-flipped');
         }
       };
-      setTimeout(()=>{
-        if(!el) return;
+      const startFlip = function(){
+        if(started) return;
+        started = true;
         tier = revealTier(currentPull[revealIndex]).tier;
         if(tier >= 3) spawnPackFX();
-        el.classList.add('flipped','t' + tier);
+        el.classList.add('flipped','t' + tier,'flip-t' + tier);
+        // The next tap advances the pack, not a second flip of the same card.
+        el.dataset.autoFlipped = '1';
         // The wrapper carries the tier for the rays and the ambient glow — on
         // this path (the pack opens the card by itself) nothing else stamped it,
         // so a first-card mythic got no rays at all.
@@ -13896,12 +13890,33 @@ function classifyTlaMainSet(cards){
         if(rpEl) rpEl.classList.remove('active');
         const singleEl = $('#reveal-single');
         if(singleEl) singleEl.style.visibility = '';
-        el.addEventListener('animationend', onEnter);
-        // The animation event is the usual signal that the card has landed, but a
-        // backgrounded tab or an interrupted animation drops it — and the hint
-        // tour then stalls on this card for good. A timer backs it up.
-        setTimeout(function(){ if(coachStep === 1) coachDoneFor(1); }, 3000);
+        $('#rs-hint').style.display = 'none';
+        el.addEventListener('animationend', onFlipEnd);
+        sfxFlip(currentPull[revealIndex].rarity, currentPull[revealIndex].foil, tier >= 2);
+        const glowEl = $('#rs-glow');
+        if(glowEl) glowEl.style.setProperty('--glow-c', revealTier(currentPull[revealIndex]).cfg.glow);
+        coachDoneFor(1);
+      };
+      let enterDone = false;
+      const onEnterEnd = function(e){
+        if(e.animationName !== 'rsEnter') return;
+        enterDone = true;
+        el.removeEventListener('animationend', onEnterEnd);
+        el.classList.remove('rs-card-enter');
+      };
+      el.addEventListener('animationend', onEnterEnd);
+      setTimeout(function(){
+        if(started) return;
+        // If rsEnter never fired (backgrounded tab, interrupted animation, or
+        // already finished before we listened) the 620ms sleeve beat is over —
+        // flip anyway instead of leaving the card face-down.
+        if(enterDone || !el.getAnimations().some(a => a.animationName === 'rsEnter')) startFlip();
+        else setTimeout(startFlip, 900); // rsEnter hung: don't stall the reveal
       }, 620);
+      // The hint tour also can't rely on the animation event firing: a
+      // backgrounded tab or an interrupted animation drops it, and the coach
+      // would stall on this card for good.
+      setTimeout(function(){ if(coachStep === 1) coachDoneFor(1); }, 3000);
     })();
     // The pack hint described the thing the player just did — retire it, and
     // show the flip hint now that there is a card on screen to point at.
@@ -14098,6 +14113,9 @@ function classifyTlaMainSet(cards){
 
     let opened = false;
     cardEl.addEventListener('click', ()=>{
+      // The pack opens the card by itself; the first tap after that advances
+      // instead of flipping the same card a second time.
+      if(cardEl.dataset.autoFlipped === '1'){ advanceReveal(); return; }
       if(!opened){
         opened = true;
         revealCurrentCard(cardEl, s, total);
