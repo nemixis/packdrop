@@ -23,7 +23,7 @@
  * so the default is always "let the browser do it".
  */
 
-const VERSION = 'v67';
+const VERSION = 'v68';
 const SHELL_CACHE = 'packdrop-shell-' + VERSION;
 const FONT_CACHE = 'packdrop-fonts-' + VERSION;
 // Deliberately NOT tied to VERSION: shipping a new build must not throw away

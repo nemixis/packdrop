@@ -19658,7 +19658,7 @@ function classifyTlaMainSet(cards){
       if(t.dataset.tab==='binders-screen'){ renderBindersList(); renderColTabs(); loadWishlist().catch(function(){}); }
       if(t.dataset.tab==='achievements-screen') renderAchievementsScreen();
       if(t.dataset.tab==='profile-screen') renderProfileScreen();
-      if(t.dataset.tab==='leaderboard-screen') renderLeaderboard();
+      if(t.dataset.tab==='leaderboard-screen') renderLeaderboard(true);
       if(t.dataset.tab==='packs-screen'){ refreshStats(); renderExpansionSwitcher(); renderPullRail(); }
       // Tapping the Mint tab is itself the thing the Mint hint describes.
       if(t.dataset.tab==='mint-screen') coachDoneFor(4);
@@ -20655,6 +20655,14 @@ function classifyTlaMainSet(cards){
       if(error) throw error;
       data = d;
     }catch(e){ console.warn('[profile] load failed', e); }
+    if(data && data.id !== userId){
+      let retry = null;
+      try{
+        const again = await sb.rpc('public_profile', { p_user_id: userId });
+        if(!again.error && again.data && again.data.id === userId) retry = again.data;
+      }catch(_){}
+      data = retry;
+    }
     if(!data){
       body.dataset.ppReady = '';
       body.innerHTML = `<div class="pp-empty">${fr ? 'Profil introuvable.' : 'Profile not found.'}</div>`;
@@ -20891,16 +20899,24 @@ function classifyTlaMainSet(cards){
     // and it builds its hero asynchronously too — paint after it lands.
     setTimeout(function(){ try{ applyCosmetics(); }catch(_){} }, 150);
   }
+  function closePublicScreen(){
+    const s = $('#public-screen'); if(!s) return;
+    s.classList.remove('active');
+    s.setAttribute('aria-hidden','true');
+    document.body.classList.remove('pc-bare');
+    try{ history.replaceState(null, '', location.pathname + location.search); }catch(_){}
+  }
+
   function closePublicProfile(){
     const sheet = $('#public-profile'); if(!sheet) return;
     sheet.classList.remove('active');
     sheet.setAttribute('aria-hidden','true');
     try{ history.replaceState(null, '', location.pathname + location.search); }catch(_){}
   }
-  async function openPublicProfileById(userId){
+  async function openPublicProfileById(userId, opts){
     if(!userId) return;
     if(!/^[0-9a-fA-F-]{36}$/.test(userId)) return;
-    await openPublicScreen(userId, { fromLink: true });
+    await openPublicScreen(userId, Object.assign({ fromLink: true }, opts || {}));
   }
 
   // tapping the best-pull plate opens the normal inspection page
@@ -21091,7 +21107,18 @@ function classifyTlaMainSet(cards){
 
     // ---- public page ---------------------------------------------------
     const pubBack = $('#pub-back');
-    if(pubBack) pubBack.addEventListener('click', function(){ backToProfile(); });
+    if(pubBack) pubBack.addEventListener('click', function(){
+      // Opened from the leaderboard: back goes back to the leaderboard, not to
+      // the visitor's own profile (which used to make every back feel like the
+      // click had opened the wrong card). A shared link keeps the old path.
+      if(PUB.returnScreen === 'leaderboard-screen' && $('#public-screen').classList.contains('active')){
+        closePublicScreen();
+        showScreenId('leaderboard-screen');
+        renderLeaderboard();
+        return;
+      }
+      backToProfile();
+    });
     const pubOwn = $('#pub-own');
     if(pubOwn) pubOwn.addEventListener('click', function(){ backToProfile(); });
 
@@ -22631,11 +22658,12 @@ function classifyTlaMainSet(cards){
   // ==========================================================================
   //  PUBLIC PAGE
   // ==========================================================================
-  const PUB = { userId: null, data: null, loading: false };
+  const PUB = { userId: null, data: null, loading: false, returnScreen: null };
 
   async function openPublicScreen(userId, opts){
     opts = opts || {};
     PUB.userId = userId || null;
+    PUB.returnScreen = opts.returnScreen || null;
     const isOwn = !userId || userId === currentUserId;
     const scrub = document.getElementById('pub-back');
     if(scrub) scrub.hidden = isOwn && !opts.fromLink;
@@ -22679,6 +22707,23 @@ function classifyTlaMainSet(cards){
         }
       }
       d = PUB.data;
+      // Never paint a profile that does not belong to the id that was clicked:
+      // a stale row would otherwise show the same wrong card for every click.
+      if(d && d.id !== userId){
+        let retry = null;
+        try{
+          const again = await sb.rpc('public_profile', { p_user_id: userId });
+          if(!again.error && again.data && again.data.id === userId) retry = again.data;
+        }catch(_){}
+        if(retry){
+          d = retry;
+          PUB.data = retry;
+        }else{
+          host.innerHTML = '<div class="pub-msg"><b>' + (fr ? 'Profil introuvable' : 'Profile not found') + '</b>'
+            + '<span>' + (fr ? 'Ce profil n’a pas pu être chargé.' : 'That profile could not be loaded.') + '</span></div>';
+          return;
+        }
+      }
       if(d && d.hidden){
         host.innerHTML = '<div class="pub-msg"><b>' + (fr ? 'Ce profil est privé' : 'This profile is private') + '</b>'
           + '<span>' + (fr ? 'Son propriétaire a désactivé le partage.' : 'Its owner turned sharing off.') + '</span></div>';
@@ -24133,9 +24178,10 @@ async function renderProfileScreen(){
       LB.data = data;
     }catch(e){
       console.warn('[leaderboard] load failed', e);
+      LB.busy = false;
+      if(LB.data){ paintLeaderboard(); return; }
       LB.data = null;
       if(list) list.innerHTML = `<div class="lb-empty">${fr ? "Impossible de charger le classement." : "Couldn't load the ranking."}</div>`;
-      LB.busy = false;
       return;
     }
     LB.busy = false;
@@ -24146,7 +24192,7 @@ async function renderProfileScreen(){
     const b = e.target.closest('.lb-name-btn');
     if(!b || !b.dataset.uid) return;
     e.stopPropagation();
-    try{ openPublicProfileById(b.dataset.uid); }catch(_){}
+    try{ openPublicProfileById(b.dataset.uid, { returnScreen: 'leaderboard-screen' }); }catch(_){}
   };
   $('#lb-list').addEventListener('click', lbOpenProfile);
   $('#lb-podium').addEventListener('click', lbOpenProfile);
